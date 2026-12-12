@@ -1,11 +1,12 @@
 import { Flame, TrendingDown, TrendingUp } from 'lucide-react';
-import { useRadar } from '../../api';
+import { useRadar, useRelease } from '../../api';
 import { Card } from '../../components/Card';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorState } from '../../components/ErrorState';
 import { Skeleton } from '../../components/Skeleton';
 import { fmtNumber } from '../../components/format';
 import { cx } from '../../components/cx';
+import { SoundMap } from './SoundMap';
 
 function Delta({ uses, delta }: { uses: number; delta: number }) {
   const pct = uses > 0 ? Math.round((delta / uses) * 100) : 0;
@@ -25,6 +26,7 @@ function Delta({ uses, delta }: { uses: number; delta: number }) {
 
 export function RadarPage() {
   const radar = useRadar();
+  const release = useRelease();
   const sounds = [...(radar.data ?? [])].sort((a, b) => b.delta24h - a.delta24h);
   const highlights = sounds.slice(0, 5);
 
@@ -47,6 +49,8 @@ export function RadarPage() {
         <EmptyState title="No sounds tracked" description="The radar fills in from the daily snapshot of sound usage." />
       ) : (
         <>
+          <SoundMap sounds={sounds} currentArtist={release.data?.artist?.name} />
+
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {sounds.map((sound) => (
               <Card key={sound.id} className="transition hover:-translate-y-0.5">
