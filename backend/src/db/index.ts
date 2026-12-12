@@ -12,7 +12,7 @@ const DDL = `
 CREATE TABLE IF NOT EXISTS artists (id TEXT PRIMARY KEY, name TEXT NOT NULL, image_url TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS releases (id TEXT PRIMARY KEY, artist_id TEXT NOT NULL, title TEXT NOT NULL, release_date TEXT NOT NULL, cover_url TEXT NOT NULL, audio_url TEXT NOT NULL, lyrics TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS hooks (id TEXT PRIMARY KEY, release_id TEXT NOT NULL, start_sec INTEGER NOT NULL, end_sec INTEGER NOT NULL, label TEXT NOT NULL, score INTEGER NOT NULL, scores TEXT NOT NULL, lyric_line TEXT NOT NULL, chosen INTEGER NOT NULL);
-CREATE TABLE IF NOT EXISTS bounties (id TEXT PRIMARY KEY, release_id TEXT NOT NULL, hook_id TEXT NOT NULL, title TEXT NOT NULL, brief TEXT NOT NULL, status TEXT NOT NULL, platforms TEXT NOT NULL, rules TEXT NOT NULL, budget REAL NOT NULL, spent REAL NOT NULL, starts_at TEXT NOT NULL, ends_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS bounties (id TEXT PRIMARY KEY, release_id TEXT NOT NULL, hook_id TEXT NOT NULL, title TEXT NOT NULL, brief TEXT NOT NULL, status TEXT NOT NULL, platforms TEXT NOT NULL, rules TEXT NOT NULL, sponsor TEXT, budget REAL NOT NULL, spent REAL NOT NULL, starts_at TEXT NOT NULL, ends_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS clippers (id TEXT PRIMARY KEY, handle TEXT NOT NULL, platform TEXT NOT NULL, followers INTEGER NOT NULL, token TEXT NOT NULL UNIQUE);
 CREATE TABLE IF NOT EXISTS submissions (id TEXT PRIMARY KEY, bounty_id TEXT NOT NULL, clipper_id TEXT NOT NULL, url TEXT NOT NULL, platform TEXT NOT NULL, views INTEGER NOT NULL, likes INTEGER NOT NULL, bot_score INTEGER NOT NULL, flagged INTEGER NOT NULL, status TEXT NOT NULL, estimated_payout REAL NOT NULL, payout REAL, submitted_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS view_points (bounty_id TEXT NOT NULL, date TEXT NOT NULL, views INTEGER NOT NULL);
@@ -26,6 +26,12 @@ export function openDb() {
   const sqlite = new Database(DB_PATH);
   sqlite.pragma('journal_mode = WAL');
   sqlite.exec(DDL);
+  sqlite.transaction(() => {
+    const columns = sqlite.pragma('table_info(bounties)') as { name: string }[];
+    if (!columns.some((column) => column.name === 'sponsor')) {
+      sqlite.exec('ALTER TABLE bounties ADD COLUMN sponsor TEXT');
+    }
+  }).immediate();
   return drizzle(sqlite, { schema });
 }
 export type Db = ReturnType<typeof openDb>;
