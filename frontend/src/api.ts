@@ -81,6 +81,7 @@ import { useCallback, useRef, useState } from 'react';
 export interface CopilotContext {
   route: string;
   objectId?: string;
+  currency?: 'USD' | 'EUR' | 'RON';
 }
 
 export interface CopilotToolCall {

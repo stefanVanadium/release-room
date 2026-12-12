@@ -11,7 +11,7 @@ process.env.DB_PATH = ':memory:';
 process.env.NODE_ENV = 'test';
 const { buildApp } = await import('../app');
 
-const payload = { conversationId: null, message: 'Aprobă clipul', context: { route: '/bounties/bounty-1' } };
+const payload = { conversationId: null, message: 'Aprobă clipul', context: { route: '/bounties/bounty-1', currency: 'USD' } };
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -22,6 +22,8 @@ describe('AI chat', () => {
   it('rejects invalid chat and confirmation input', async () => {
     const app = buildApp();
     try {
+      const invalidCurrency = await app.inject({ method: 'POST', url: '/api/ai/chat', payload: { ...payload, context: { route: '/', currency: 'GBP' } } });
+      expect(invalidCurrency.statusCode).toBe(400);
       for (const url of ['/api/ai/chat', '/api/ai/confirm']) {
         const response = await app.inject({ method: 'POST', url, payload: {} });
         expect(response.statusCode).toBe(400);
@@ -67,6 +69,7 @@ describe('AI chat', () => {
 
       const chat = await app.inject({ method: 'POST', url: '/api/ai/chat', payload });
       expect(chat.body).toContain('event: confirm');
+      expect(chat.body).toContain(`Aprobă ${before.clipper.handle}: ${before.views} views, ${before.estimatedPayout.toFixed(2)} USD`);
       expect(chat.body).not.toContain('event: done');
       expect((await detail()).submissions).toContainEqual(expect.objectContaining({ id: before.id, payout: null }));
       const conversationId = JSON.parse(chat.body.split('\n')[1].slice('data: '.length)).conversationId;
@@ -81,6 +84,10 @@ describe('AI chat', () => {
       }));
       expect((await confirm()).statusCode).toBe(409);
       expect(stream).toHaveBeenCalledTimes(2);
+      expect(stream.mock.calls[0][0].system).toContain(new Date().toISOString().slice(0, 10));
+      expect(stream.mock.calls[0][0].system).toContain('release-1');
+      expect(stream.mock.calls[0][0].system).toContain('\"currency\":\"USD\"');
+      expect(stream.mock.calls[1][0].system).toContain('\"currency\":\"USD\"');
       expect(stream.mock.calls[0][0]).toMatchObject({
         model: 'claude-opus-5-5', output_config: { effort: 'low' }, fallbacks: 'default',
       });
@@ -146,6 +153,32 @@ describe('AI chat', () => {
     try {
       const res = await app.inject({ method: 'POST', url: '/api/ai/chat', payload });
       expect(res.body).toContain('event: navigate\ndata: {"route":"/hooks"}');
+    } finally { await app.close(); }
+  });
+
+  it('navigates once after a live bounty creation and never after refusal', async () => {
+    vi.stubEnv('ANTHROPIC_API_KEY', 'test-key');
+    vi.stubEnv('DEMO_REPLAY', '0');
+    const app = buildApp();
+    try {
+      const hooks = (await app.inject('/api/hooks')).json();
+      const call = { type: 'tool_use', id: 'create', name: 'create_bounty', input: { hookId: hooks[0].id, budget: 500, platforms: [{ platform: 'tiktok', ratePer1k: 1, minViews: 0, maxPayout: 100 }] } };
+      const answer = (content: object[]) => ({ on: vi.fn(), finalMessage: async () => ({ stop_reason: 'tool_use', content }) });
+      stream.mockReturnValueOnce(answer([call]));
+      const start = await app.inject({ method: 'POST', url: '/api/ai/chat', payload });
+      const conversationId = JSON.parse(start.body.split('\n')[1].slice(6)).conversationId;
+      stream.mockImplementationOnce((request: { messages: { content: { content: string }[] }[] }) => {
+        const result = request.messages.at(-1)!.content[0];
+        const id = JSON.parse(result.content).id;
+        return answer([{ type: 'tool_use', id: 'nav', name: 'navigate', input: { route: `/bounties/${id}` } }]);
+      }).mockReturnValueOnce(answer([]));
+      const accepted = await app.inject({ method: 'POST', url: '/api/ai/confirm', payload: { conversationId, callId: 'create', approve: true } });
+      expect(accepted.body.match(/event: navigate/g)).toHaveLength(1);
+      stream.mockReturnValueOnce(answer([call])).mockReturnValueOnce(answer([]));
+      const again = await app.inject({ method: 'POST', url: '/api/ai/chat', payload });
+      const otherId = JSON.parse(again.body.split('\n')[1].slice(6)).conversationId;
+      const refused = await app.inject({ method: 'POST', url: '/api/ai/confirm', payload: { conversationId: otherId, callId: 'create', approve: false } });
+      expect(refused.body).not.toContain('event: navigate');
     } finally { await app.close(); }
   });
 
