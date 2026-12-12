@@ -15,6 +15,7 @@ import {
 } from './fields';
 
 const STEPS = ['Model', 'Details', 'Platforms', 'Rules', 'Budget'] as const;
+const MIN_BUDGET = 50;
 const DAY = 24 * 60 * 60 * 1000;
 
 type Model = 'cpm' | 'target-view';
@@ -90,6 +91,7 @@ export function BountyNewPage() {
     if (step === 3 && !activePlatforms.every(validPlatformRow)) return 'Rate $0.5–10 /1k, min views > 0, max payout ≥ $1.';
     if (step === 4 && rules.length > 6) return 'At most 6 rules.';
     if (step === 5 && (!startDate || !endDate || endDate < startDate)) return 'Choose a start date and an end date on or after it.';
+    if (step === 5 && budget < MIN_BUDGET) return `Budget must be at least $${MIN_BUDGET}.`;
     if (step === 5 && budget < maxPayout) return 'Budget must cover the largest max payout.';
     if (step === 5 && activePlatforms.length > 0 && budget < totalMin) return 'Budget must cover the cheapest approval per platform.';
     return null;
@@ -215,7 +217,7 @@ export function BountyNewPage() {
                         onChange={(e) => setEnabled((en) => ({ ...en, [r.platform]: e.target.checked }))} />
                       Enable {PLATFORM_LABEL[r.platform]}
                     </label>
-                    <div className="mt-3 grid grid-cols-2 gap-2">
+                    <div className="mt-3 grid grid-cols-1 gap-2">
                       <NumInput label="Rate $/1k" value={r.ratePer1k} disabled={!enabled[r.platform]} onChange={(v) => updatePlatform(r.platform, { ratePer1k: v })} />
                       <NumInput label="Min views" value={r.minViews} disabled={!enabled[r.platform]} onChange={(v) => updatePlatform(r.platform, { minViews: v })} />
                       <NumInput label="Max payout" value={r.maxPayout} disabled={!enabled[r.platform]} onChange={(v) => updatePlatform(r.platform, { maxPayout: v })} />
@@ -285,8 +287,8 @@ export function BountyNewPage() {
                   <input
                     type="range"
                     aria-label="Total budget slider"
-                    min={0}
-                    max={maxBudget}
+                    min={MIN_BUDGET}
+                    max={Math.max(maxBudget, MIN_BUDGET)}
                     step={0.01}
                     value={Math.min(budget, maxBudget)}
                     onChange={(e) => setBudget(Number(e.target.value))}
@@ -299,7 +301,7 @@ export function BountyNewPage() {
                       aria-label="Total budget in dollars"
                       inputMode="decimal"
                       value={budget}
-                      min={0}
+                      min={MIN_BUDGET}
                       onChange={(e) => setBudget(Number(e.target.value))}
                       className="w-24 bg-transparent text-right font-mono tabular-nums outline-none"
                     />
