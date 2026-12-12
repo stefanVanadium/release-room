@@ -61,18 +61,6 @@ export function CopilotDock({
   }, [messages, loading]);
 
   useEffect(() => {
-    const onKeyDown = (e: globalThis.KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'j') {
-        e.preventDefault();
-        onToggleOpen?.(!open);
-        requestAnimationFrame(() => inputRef.current?.focus());
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onToggleOpen]);
-
-  useEffect(() => {
     const onAsk = (e: Event) => {
       const custom = e as CustomEvent<{ prompt?: string }>;
       onToggleOpen?.(true);

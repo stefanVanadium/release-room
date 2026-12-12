@@ -19,9 +19,27 @@ function formatConfirm(confirm: CopilotPendingConfirm): {
     };
   }
 
+const PLATFORM_LABELS: Record<string, string> = {
+  tiktok: 'TikTok',
+  instagram: 'Reels',
+  youtube: 'YouTube Shorts',
+};
+
+function formatPlatform(entry: unknown): string {
+  const raw =
+    typeof entry === 'string'
+      ? entry
+      : entry && typeof entry === 'object' && 'platform' in entry
+        ? String((entry as { platform: unknown }).platform)
+        : '';
+  return PLATFORM_LABELS[raw.toLowerCase()] ?? raw;
+}
+
   if (confirm.name === 'create_bounty') {
     const budget = input.budget != null ? `${input.budget} €` : '';
-    const platforms = Array.isArray(input.platforms) ? input.platforms.join(', ') : '';
+    const platforms = Array.isArray(input.platforms)
+      ? input.platforms.map(formatPlatform).filter(Boolean).join(', ')
+      : '';
     const hookId = input.hookId ? `hook ${String(input.hookId)}` : '';
     const parts = [budget, platforms, hookId].filter(Boolean);
     return {

@@ -13,6 +13,7 @@ export function CopilotSlot({ children }: { children?: ReactNode }) {
     const onAsk = () => setOpen(true);
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'j') {
+        e.preventDefault();
         setOpen((v) => !v);
       }
     };
