@@ -38,6 +38,7 @@ export function CopilotDock({
   const location = useLocation();
   const bounty = useMatch('/bounties/:id/*');
   const objectId = location.pathname === '/bounties/new' ? undefined : bounty?.params.id;
+  const releaseId = new URLSearchParams(location.search).get('release') || undefined;
   const navigate = useNavigate();
   const [currency] = useCurrency();
   const [lang] = useLang();
@@ -47,6 +48,7 @@ export function CopilotDock({
     currency,
     lang,
     ...(objectId ? { objectId } : {}),
+    ...(releaseId ? { releaseId } : {}),
   };
 
   const { messages, loading, error, sendMessage, respondConfirm, stop, reset } = useCopilot({

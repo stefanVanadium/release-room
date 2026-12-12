@@ -147,6 +147,53 @@ describe('AI chat', () => {
     } finally { await app.close(); }
   });
 
+  it('scopes reads and confirmation to the selected release', async () => {
+    vi.stubEnv('DEMO_REPLAY', '1');
+    const app = buildApp();
+    try {
+      const send = (message: string, context: object, conversationId: string | null = null) => app.inject({ method: 'POST', url: '/api/ai/chat', payload: { conversationId, message, context } });
+      const context = { route: '/hooks', releaseId: 'release-2', lang: 'en' };
+      expect((await send('hello', { ...context, releaseId: 'missing' })).statusCode).toBe(404);
+      const start = await send('Which hook?', context);
+      expect(start.body).toContain('hook-6');
+      const conversationId = JSON.parse(start.body.split('\n')[1].slice(6)).conversationId;
+      const choose = await send('Choose it', context, conversationId);
+      expect(choose.body).toContain('event: confirm');
+      expect(choose.body).toContain('hook-6');
+      expect((await send('Choose it', { ...context, releaseId: 'release-1' }, conversationId)).statusCode).toBe(409);
+      const callId = JSON.parse(choose.body.match(/event: confirm\ndata: (.+)/)![1]).callId;
+      await app.inject({ method: 'POST', url: '/api/ai/confirm', payload: { conversationId, callId, approve: true } });
+      const hooks = (await app.inject('/api/hooks')).json();
+      expect(hooks.find((h: { id: string }) => h.id === 'hook-6').chosen).toBe(true);
+      expect(hooks.find((h: { id: string }) => h.id === 'hook-1').chosen).toBe(true);
+      const bounty = await send('Launch a €500 bounty on TikTok and Reels', context, conversationId);
+      const bountyCall = JSON.parse(bounty.body.match(/event: confirm\ndata: (.+)/)![1]);
+      expect(bountyCall.input.hookId).toBe('hook-6');
+      await app.inject({ method: 'POST', url: '/api/ai/confirm', payload: { conversationId, callId: bountyCall.callId, approve: true } });
+      expect((await app.inject('/api/bounties')).json()).toContainEqual(expect.objectContaining({ releaseId: 'release-2', hookId: 'hook-6', budget: 500 }));
+    } finally { await app.close(); }
+  });
+
+  it('scopes live tool results and rejects a hook from another release', async () => {
+    vi.stubEnv('DEMO_REPLAY', '0');
+    vi.stubEnv('ANTHROPIC_API_KEY', 'test-key');
+    const app = buildApp();
+    try {
+      stream.mockReturnValueOnce({ on: vi.fn(), finalMessage: async () => ({ stop_reason: 'tool_use', content: [
+        { type: 'tool_use', id: 'list', name: 'list_hooks', input: {} },
+        { type: 'tool_use', id: 'choose', name: 'choose_hook', input: { hookId: 'hook-1' } },
+      ] }) }).mockReturnValueOnce({ on: vi.fn(), finalMessage: async () => ({ stop_reason: 'end_turn', content: [] }) });
+      const chat = await app.inject({ method: 'POST', url: '/api/ai/chat', payload: { ...payload, context: { route: '/hooks', releaseId: 'release-2' } } });
+      expect(stream.mock.calls[0][0].system).toContain('release-2');
+      const conversationId = JSON.parse(chat.body.split('\n')[1].slice(6)).conversationId;
+      await app.inject({ method: 'POST', url: '/api/ai/confirm', payload: { conversationId, callId: 'choose', approve: true } });
+      const results = stream.mock.calls[1][0].messages.at(-1).content;
+      expect(JSON.parse(results[0].content).every((hook: { releaseId: string }) => hook.releaseId === 'release-2')).toBe(true);
+      expect(results[1].is_error).toBe(true);
+      expect((await app.inject('/api/hooks')).json().find((hook: { id: string }) => hook.id === 'hook-1').chosen).toBe(true);
+    } finally { await app.close(); }
+  });
+
   it('replays the scenario offline with real tools and confirmations', async () => {
     vi.stubEnv('ANTHROPIC_API_KEY', '');
     vi.stubEnv('DEMO_REPLAY', '1');
