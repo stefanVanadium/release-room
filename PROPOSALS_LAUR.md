@@ -13,3 +13,7 @@
 ## 3. Creare Bounty — slider-ul de buget (`/bounties/new`, pasul Budget)
 - Când se setează un `maxPayout` foarte mare, slider-ul de la tab-ul de buget nu acoperă tot bugetul necesar.
 - **Propunere:** scala slider-ului să fie relativă la cel mai mare `maxPayout` / buget necesar și să existe și opțiunea de valoare custom (input numeric liber).
+
+## 4. Creare Bounty — setarea datei (`/bounties/new`)
+- Lipsește din interfață selecția perioadei campaniei (`startsAt` / `endsAt` sunt hardcodate în `frontend/src/pages/bounties/wizard/index.tsx`, L101–112, la `now` și `now + 14 zile`).
+- **Propunere:** adăugare câmpuri de dată (start / end) în wizard.
