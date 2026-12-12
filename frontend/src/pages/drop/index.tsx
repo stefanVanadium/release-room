@@ -56,117 +56,111 @@ export function DropPage() {
   };
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col bg-canvas">
-      <header className="flex h-row items-center gap-2 border-b border-line bg-white px-4 font-semibold">
-        <span className="h-3 w-3 rounded-sm bg-brand" /> Release Room
-      </header>
+    <div className="space-y-4">
+      <div>
+        <Badge tone="brand">Live drop</Badge>
+        <h1 className="mt-2 text-2xl font-semibold leading-tight">{SHOW.title}</h1>
+        <p className="text-sm text-ink-muted">
+          {SHOW.venue} · {SHOW.date}
+        </p>
+      </div>
 
-      <main className="flex-1 space-y-4 p-4">
-        <div>
-          <Badge tone="brand">Live drop</Badge>
-          <h1 className="mt-2 text-lg font-semibold leading-tight">{SHOW.title}</h1>
-          <p className="text-sm text-ink-muted">
-            {SHOW.venue} · {SHOW.date}
-          </p>
+      <Card>
+        <p className="text-sm">
+          You were in the room. Drop the clip you filmed and it goes straight into tonight's pool for the
+          official edit — no app, no account.
+        </p>
+        <p className="mt-3 text-xs text-ink-muted">{poolLine}</p>
+      </Card>
+
+      {poolCount > 0 && (
+        <div className="flex items-center gap-2 rounded border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-900">
+          <PartyPopper className="h-4 w-4 shrink-0" />
+          <span>Got it — your clip is in the pool.</span>
         </div>
+      )}
 
-        <Card>
-          <p className="text-sm">
-            You were in the room. Drop the clip you filmed and it goes straight into tonight's pool for the
-            official edit — no app, no account.
-          </p>
-          <p className="mt-3 text-xs text-ink-muted">{poolLine}</p>
+      <form onSubmit={submit} className="space-y-3">
+        <Card title="Your clip">
+          <input
+            ref={inputRef}
+            type="file"
+            accept="video/*,image/*"
+            className="hidden"
+            onChange={(e) => pick(e.target.files?.[0] ?? null)}
+          />
+          {file ? (
+            <div className="space-y-3">
+              <div className="flex items-center gap-3">
+                {preview ? (
+                  <img src={preview} alt="" className="h-14 w-14 rounded object-cover" />
+                ) : (
+                  <div className="flex h-14 w-14 items-center justify-center rounded bg-brand-soft text-brand">
+                    {isVideo ? <Film className="h-5 w-5" /> : <ImageIcon className="h-5 w-5" />}
+                  </div>
+                )}
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-sm font-medium">{file.name}</div>
+                  <div className="text-xs text-ink-muted">{fmtSize(file.size)}</div>
+                </div>
+                <Button type="button" variant="ghost" onClick={() => pick(null)} className="h-11 px-3 text-sm">
+                  Change
+                </Button>
+              </div>
+              {problem && <p className="text-sm text-red-700">{problem}</p>}
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => inputRef.current?.click()}
+              className="flex w-full flex-col items-center gap-2 rounded border border-dashed border-line bg-white px-4 py-8 text-sm text-ink-muted hover:bg-canvas"
+            >
+              <Upload className="h-5 w-5" />
+              Pick a video or photo from your phone
+              <span className="text-xs">under {MAX_MB} MB</span>
+            </button>
+          )}
+          {touched && !file && <p className="mt-2 text-sm text-red-700">Choose the clip first.</p>}
         </Card>
 
-        {poolCount > 0 && (
-          <div className="flex items-center gap-2 rounded border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-900">
-            <PartyPopper className="h-4 w-4 shrink-0" />
-            <span>Got it — your clip is in the pool.</span>
-          </div>
-        )}
+        <Card title="Credit (optional)">
+          <label className="block text-xs font-medium uppercase tracking-wide text-ink-muted" htmlFor="handle">
+            Your @ or name
+          </label>
+          <input
+            id="handle"
+            value={handle}
+            onChange={(e) => setHandle(e.target.value)}
+            autoComplete="off"
+            placeholder="@yourname"
+            className="mt-1 h-11 w-full rounded border border-line bg-white px-3 text-sm"
+          />
+          <p className="mt-2 text-xs text-ink-muted">So the team can credit you if your clip makes the edit.</p>
+        </Card>
 
-        <form onSubmit={submit} className="space-y-3">
-          <Card title="Your clip">
+        <Card title="Permission">
+          <label className="flex cursor-pointer items-start gap-3 text-sm">
             <input
-              ref={inputRef}
-              type="file"
-              accept="video/*,image/*"
-              className="hidden"
-              onChange={(e) => pick(e.target.files?.[0] ?? null)}
+              type="checkbox"
+              checked={consent}
+              onChange={(e) => setConsent(e.target.checked)}
+              className="mt-0.5 h-5 w-5 shrink-0 rounded border-line accent-brand"
             />
-            {file ? (
-              <div className="space-y-3">
-                <div className="flex items-center gap-3">
-                  {preview ? (
-                    <img src={preview} alt="" className="h-14 w-14 rounded object-cover" />
-                  ) : (
-                    <div className="flex h-14 w-14 items-center justify-center rounded bg-brand-soft text-brand">
-                      {isVideo ? <Film className="h-5 w-5" /> : <ImageIcon className="h-5 w-5" />}
-                    </div>
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-medium">{file.name}</div>
-                    <div className="text-xs text-ink-muted">{fmtSize(file.size)}</div>
-                  </div>
-                  <Button type="button" variant="ghost" onClick={() => pick(null)} className="h-9 px-2 text-xs">
-                    Change
-                  </Button>
-                </div>
-                {problem && <p className="text-sm text-red-700">{problem}</p>}
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => inputRef.current?.click()}
-                className="flex w-full flex-col items-center gap-2 rounded border border-dashed border-line bg-white px-4 py-8 text-sm text-ink-muted hover:bg-canvas"
-              >
-                <Upload className="h-5 w-5" />
-                Pick a video or photo from your phone
-                <span className="text-xs">under {MAX_MB} MB</span>
-              </button>
-            )}
-            {touched && !file && <p className="mt-2 text-sm text-red-700">Choose the clip first.</p>}
-          </Card>
+            <span>
+              I filmed this and I let {SHOW.artist} and the label use it for marketing, on socials and in the
+              official edit. Non-exclusive, no payment.
+            </span>
+          </label>
+          {touched && !consent && <p className="mt-2 text-sm text-red-700">We need your permission to use the clip.</p>}
+        </Card>
 
-          <Card title="Credit (optional)">
-            <label className="block text-xs font-medium uppercase tracking-wide text-ink-muted" htmlFor="handle">
-              Your @ or name
-            </label>
-            <input
-              id="handle"
-              value={handle}
-              onChange={(e) => setHandle(e.target.value)}
-              autoComplete="off"
-              placeholder="@yourname"
-              className="mt-1 h-11 w-full rounded border border-line bg-white px-3 text-sm"
-            />
-            <p className="mt-2 text-xs text-ink-muted">So the team can credit you if your clip makes the edit.</p>
-          </Card>
-
-          <Card title="Permission">
-            <label className="flex cursor-pointer items-start gap-3 text-sm">
-              <input
-                type="checkbox"
-                checked={consent}
-                onChange={(e) => setConsent(e.target.checked)}
-                className="mt-0.5 h-5 w-5 shrink-0 rounded border-line accent-[#0a5fd8]"
-              />
-              <span>
-                I filmed this and I let {SHOW.artist} and the label use it for marketing, on socials and in the
-                official edit. Non-exclusive, no payment.
-              </span>
-            </label>
-            {touched && !consent && <p className="mt-2 text-sm text-red-700">We need your permission to use the clip.</p>}
-          </Card>
-
-          <Button type="submit" disabled={touched && !ready} className={cx('h-11 w-full', !ready && 'opacity-90')}>
-            <Check className="h-4 w-4" /> Drop my clip
-          </Button>
-          <p className="pb-4 text-center text-xs text-ink-muted">
-            Demo: the file stays on this device — the show pool is simulated.
-          </p>
-        </form>
-      </main>
+        <Button type="submit" disabled={touched && !ready} className={cx('h-11 w-full', !ready && 'opacity-90')}>
+          <Check className="h-4 w-4" /> Drop my clip
+        </Button>
+        <p className="pb-4 text-center text-xs text-ink-muted">
+          Demo: the file stays on this device — the show pool is simulated.
+        </p>
+      </form>
     </div>
   );
 }

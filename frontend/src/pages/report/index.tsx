@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router';
 import {
   Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts';
-import type { StreamPoint } from '@rr/shared/types';
+import type { BountyStatus, StreamPoint } from '@rr/shared/types';
 import { useBounty, useReport } from '../../api';
 import { Badge } from '../../components/Badge';
 import { Card } from '../../components/Card';
@@ -12,15 +12,15 @@ import { ErrorState } from '../../components/ErrorState';
 import { Kpi } from '../../components/Kpi';
 import { Skeleton } from '../../components/Skeleton';
 import { Table } from '../../components/Table';
+import { chart, fmtCompact, fmtDate, fmtMoney, fmtNumber, fmtPercent } from '../../components/format';
 
-const usd = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
-/** Round money ($2, $150) or non-round with cents ($1.50): never `$2.00`, never a squeezed `$1.5`. */
-const usd0 = (n: number) => (Number.isInteger(n) ? usd(n).replace(/\.00$/, '') : usd(n));
-const num = (n: number) => n.toLocaleString('en-US');
-const compact = (n: number) => n.toLocaleString('en-US', { notation: 'compact', maximumFractionDigits: 1 });
-const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const axis = { fontSize: 11, fill: chart.muted } as const;
 
-const axis = { fontSize: 11, fill: '#6b6760' } as const;
+const STATUS_TONE: Record<BountyStatus, 'neutral' | 'success' | 'warning'> = {
+  draft: 'neutral',
+  active: 'success',
+  ended: 'warning',
+};
 
 /** Daily average of the 28 points before bountyStart — the flat line the lift is measured against. */
 function baselineAvg(streams: StreamPoint[], startsAt: string): number | null {
@@ -44,16 +44,24 @@ export function ReportPage() {
   const base = startsAt ? baselineAvg(streams, startsAt) : null;
   const lift = report.data?.lift ?? null;
   const startLabel = startsAt ? startsAt.slice(0, 10) : '';
+  const budgetPct = bounty.data && bounty.data.budget > 0 ? Math.round((100 * bounty.data.spent) / bounty.data.budget) : null;
 
   return (
     <div className="space-y-4">
       <header className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <h1 className="text-xl font-semibold">{bounty.data?.title ?? 'Campaign report'}</h1>
-          <p className="text-sm text-ink-muted">
-            {bounty.data
-              ? `${day(bounty.data.startsAt)} → ${day(bounty.data.endsAt)} · ${bounty.data.status}`
-              : 'Views, cost and streaming lift for this bounty.'}
+          <p className="flex items-center gap-2 text-sm text-ink-muted">
+            {bounty.data ? (
+              <>
+                <span>
+                  {fmtDate(bounty.data.startsAt)} → {fmtDate(bounty.data.endsAt)}
+                </span>
+                <Badge tone={STATUS_TONE[bounty.data.status]}>{bounty.data.status}</Badge>
+              </>
+            ) : (
+              'Views, cost and streaming lift for this bounty.'
+            )}
           </p>
         </div>
         <Link
@@ -73,23 +81,23 @@ export function ReportPage() {
           </div>
         ) : (
           <>
-            <Kpi label="Views" value={compact(totalViews)} hint={`${views.length} days of clipper views`} />
+            <Kpi label="Views" value={fmtCompact(totalViews)} hint={`${views.length} days of clipper views`} />
             <Kpi
               label="Effective CPM"
-              value={cpm === null ? '—' : usd(cpm)}
+              value={cpm === null ? '—' : fmtMoney(cpm, true)}
               hint="spent per 1,000 approved views"
             />
             <Kpi
               label="Streaming lift"
-              value={lift === null ? '—' : `${lift >= 0 ? '+' : ''}${(lift * 100).toFixed(0)}%`}
+              value={fmtPercent(lift)}
               hint="daily streams vs 28-day baseline"
             />
             <Kpi
               label="Budget used"
-              value={bounty.data ? `${usd0(Math.round(bounty.data.spent))} / ${usd0(bounty.data.budget)}` : '—'}
+              value={budgetPct === null ? '—' : `${budgetPct}%`}
               hint={
                 bounty.data
-                  ? `${usd(bounty.data.spent)} of ${usd(bounty.data.budget)} paid to clippers`
+                  ? `${fmtMoney(bounty.data.spent)} of ${fmtMoney(bounty.data.budget)} paid to clippers`
                   : undefined
               }
             />
@@ -114,18 +122,18 @@ export function ReportPage() {
                 <AreaChart data={views} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
                   <defs>
                     <linearGradient id="viewsFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#0a5fd8" stopOpacity={0.28} />
-                      <stop offset="100%" stopColor="#0a5fd8" stopOpacity={0.02} />
+                      <stop offset="0%" stopColor={chart.primary} stopOpacity={0.28} />
+                      <stop offset="100%" stopColor={chart.primary} stopOpacity={0.02} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid vertical={false} stroke="#e6e1d8" />
-                  <XAxis dataKey="date" tickFormatter={day} tick={axis} tickLine={false} axisLine={false} minTickGap={28} />
-                  <YAxis tickFormatter={num} tick={axis} tickLine={false} axisLine={false} width={52} />
+                  <CartesianGrid vertical={false} stroke={chart.grid} />
+                  <XAxis dataKey="date" tickFormatter={fmtDate} tick={axis} tickLine={false} axisLine={false} minTickGap={28} />
+                  <YAxis tickFormatter={fmtNumber} tick={axis} tickLine={false} axisLine={false} width={52} />
                   <Tooltip
-                    formatter={(value: number) => [num(value), 'views']}
-                    labelFormatter={(value: string) => day(value)}
+                    formatter={(value: number) => [fmtNumber(value), 'views']}
+                    labelFormatter={(value: string) => fmtDate(value)}
                   />
-                  <Area type="monotone" dataKey="views" stroke="#0a5fd8" strokeWidth={2} fill="url(#viewsFill)" />
+                  <Area type="monotone" dataKey="views" stroke={chart.primary} strokeWidth={2} fill="url(#viewsFill)" />
                 </AreaChart>
               </ResponsiveContainer>
             )}
@@ -141,35 +149,35 @@ export function ReportPage() {
                 <AreaChart data={streams} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
                   <defs>
                     <linearGradient id="streamsFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#0a5fd8" stopOpacity={0.2} />
-                      <stop offset="100%" stopColor="#0a5fd8" stopOpacity={0.02} />
+                      <stop offset="0%" stopColor={chart.primary} stopOpacity={0.2} />
+                      <stop offset="100%" stopColor={chart.primary} stopOpacity={0.02} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid vertical={false} stroke="#e6e1d8" />
-                  <XAxis dataKey="date" tickFormatter={day} tick={axis} tickLine={false} axisLine={false} minTickGap={28} />
-                  <YAxis tickFormatter={num} tick={axis} tickLine={false} axisLine={false} width={52} />
+                  <CartesianGrid vertical={false} stroke={chart.grid} />
+                  <XAxis dataKey="date" tickFormatter={fmtDate} tick={axis} tickLine={false} axisLine={false} minTickGap={28} />
+                  <YAxis tickFormatter={fmtNumber} tick={axis} tickLine={false} axisLine={false} width={52} />
                   <Tooltip
-                    formatter={(value: number) => [num(value), 'streams']}
-                    labelFormatter={(value: string) => day(value)}
+                    formatter={(value: number) => [fmtNumber(value), 'streams']}
+                    labelFormatter={(value: string) => fmtDate(value)}
                   />
                   {base !== null && (
                     <ReferenceLine
                       y={Math.round(base)}
-                      stroke="#6b6760"
+                      stroke={chart.muted}
                       strokeDasharray="4 4"
-                      label={{ value: 'baseline', position: 'insideTopLeft', fill: '#6b6760', fontSize: 11 }}
+                      label={{ value: 'baseline', position: 'insideTopLeft', fill: chart.muted, fontSize: 11 }}
                     />
                   )}
                   {startLabel && startLabel >= (streams[0]?.date ?? '') && (
                     <ReferenceLine
                       x={startLabel}
-                      stroke="#0a5fd8"
+                      stroke={chart.primary}
                       strokeDasharray="3 3"
                       strokeOpacity={0.7}
-                      label={{ value: 'bounty start', position: 'insideTopRight', fill: '#0a5fd8', fontSize: 11 }}
+                      label={{ value: 'bounty start', position: 'insideTopRight', fill: chart.primary, fontSize: 11 }}
                     />
                   )}
-                  <Area type="monotone" dataKey="streams" stroke="#0a5fd8" strokeWidth={2} fill="url(#streamsFill)" />
+                  <Area type="monotone" dataKey="streams" stroke={chart.primary} strokeWidth={2} fill="url(#streamsFill)" />
                 </AreaChart>
               </ResponsiveContainer>
             )}
@@ -195,8 +203,8 @@ export function ReportPage() {
                 header: 'Platform',
                 render: (row) => <Badge tone="brand">{row.clipper.platform}</Badge>,
               },
-              { key: 'views', header: 'Views', align: 'right', render: (row) => num(row.views) },
-              { key: 'payout', header: 'Paid', align: 'right', render: (row) => usd(row.payout) },
+              { key: 'views', header: 'Views', align: 'right', render: (row) => fmtNumber(row.views) },
+              { key: 'payout', header: 'Paid', align: 'right', render: (row) => fmtMoney(row.payout, true) },
             ]}
           />
         )}

@@ -10,13 +10,7 @@ import { EmptyState } from '../../components/EmptyState';
 import { ErrorState } from '../../components/ErrorState';
 import { Skeleton } from '../../components/Skeleton';
 import { cx } from '../../components/cx';
-
-const usd = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
-/** Round money ($2, $150) or non-round with cents ($1.50): never `$2.00`, never a squeezed `$1.5`. */
-const usd0 = (n: number) => (Number.isInteger(n) ? usd(n).replace(/\.00$/, '') : usd(n));
-const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-const day = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+import { fmtDate, fmtMoney, fmtNumber, fmtRate, fmtTime, fmtWindow } from '../../components/format';
 
 const CLIP_HOSTS = ['tiktok.com', 'instagram.com', 'youtube.com', 'youtu.be'];
 
@@ -42,13 +36,17 @@ function SubmissionRow({ sub }: { sub: Submission }) {
       <div className="min-w-0">
         <div className="truncate text-sm">{sub.url.replace(/^https?:\/\/(www\.)?/, '')}</div>
         <div className="text-xs text-ink-muted">
-          {day(sub.submittedAt)} · {sub.views.toLocaleString('en-US')} views
+          {fmtDate(sub.submittedAt)} · {fmtNumber(sub.views)} views
         </div>
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1">
         <Badge tone={statusTone[sub.status]}>{sub.status}</Badge>
         <span className="font-mono text-sm tabular-nums">
-          {sub.payout === null ? `~${usd(sub.estimatedPayout)}` : usd(sub.payout)}
+          {sub.payout === null ? (
+            <span className="text-ink-muted">≈ {fmtMoney(sub.estimatedPayout, true)}</span>
+          ) : (
+            fmtMoney(sub.payout, true)
+          )}
         </span>
       </div>
     </li>
@@ -77,7 +75,7 @@ function HookPlayer({ src, hook }: { src: string; hook: Hook }) {
   if (failed) {
     return (
       <p className="text-sm text-ink-muted">
-        Use the {mmss(hook.startSec)}–{mmss(hook.endSec)} window of the song.
+        Use the {fmtWindow(hook.startSec, hook.endSec)} window of the song.
       </p>
     );
   }
@@ -93,9 +91,7 @@ function HookPlayer({ src, hook }: { src: string; hook: Hook }) {
         {playing ? <Square className="h-4 w-4" /> : <Play className="h-4 w-4" />}
       </Button>
       <div className="text-sm">
-        <div className="font-medium">
-          {mmss(hook.startSec)}–{mmss(hook.endSec)}
-        </div>
+        <div className="font-mono font-medium tabular-nums">{fmtWindow(hook.startSec, hook.endSec)}</div>
         <div className="text-xs text-ink-muted">{hook.lyricLine}</div>
       </div>
       <audio
@@ -152,7 +148,7 @@ function SubmitForm({ token, bounty, exhausted }: { token: string; bounty: Bount
           >
             {bounty.platforms.map((p) => (
               <option key={p.platform} value={p.platform}>
-                {p.platform} — {usd0(p.ratePer1k)}/1k views
+                {p.platform} — {fmtRate(p.ratePer1k)}/1k views
               </option>
             ))}
           </select>
@@ -178,7 +174,7 @@ function SubmitForm({ token, bounty, exhausted }: { token: string; bounty: Bount
         {submit.isError && <p className="text-sm text-red-700">{submit.error.message}</p>}
         {submit.isSuccess && submit.data && (
           <p className="text-sm text-green-800">
-            Sent. Estimated earning: {usd(submit.data.estimatedPayout)} — paid after review.
+            Sent. Estimated earning: {fmtMoney(submit.data.estimatedPayout, true)} — paid after review.
           </p>
         )}
 
@@ -188,7 +184,7 @@ function SubmitForm({ token, bounty, exhausted }: { token: string; bounty: Bount
 
         {rate && (
           <p className="text-xs text-ink-muted">
-            Paid from {rate.minViews.toLocaleString('en-US')} views, capped at {usd0(rate.maxPayout)} per clip.
+            Paid from {fmtNumber(rate.minViews)} views, capped at {fmtRate(rate.maxPayout)} per clip.
           </p>
         )}
       </form>
@@ -221,17 +217,27 @@ export function ClipperPage() {
   }
 
   if (home.isError) {
+    const linkIsDead = /not found|404/i.test(home.error.message);
     return (
       <div className="space-y-4">
-        <ErrorState message={home.error.message} onRetry={() => home.refetch()} />
-        <p className="text-center text-sm text-ink-muted">
-          Ask the artist team for a new link.
-        </p>
+        {linkIsDead ? (
+          <EmptyState
+            title="This link doesn't work"
+            description="It may have expired. Ask the artist team for a new link."
+          />
+        ) : (
+          <ErrorState message={home.error.message} onRetry={() => home.refetch()} />
+        )}
       </div>
     );
   }
 
   const exhausted = !bounty || bounty.status !== 'active' || bounty.spent >= bounty.budget;
+  const paid = mySubs.filter((s) => s.status === 'approved').reduce((a, s) => a + (s.payout ?? 0), 0);
+  const pending = mySubs
+    .filter((s) => s.status === 'submitted')
+    .reduce((a, s) => a + s.estimatedPayout, 0);
+  const myViews = mySubs.reduce((a, s) => a + s.views, 0);
 
   return (
     <div className="space-y-4">
@@ -240,11 +246,40 @@ export function ClipperPage() {
         <p className="text-sm text-ink-muted">Pick the sound below, post a clip, send the link.</p>
       </div>
 
+      {mySubs.length > 0 && (
+        <Card title="Your earnings">
+          <dl className="grid grid-cols-3 gap-3 text-sm">
+            <div>
+              <dt className="text-xs uppercase tracking-wide text-ink-muted">Clips</dt>
+              <dd className="font-mono text-lg font-semibold tabular-nums">{mySubs.length}</dd>
+            </div>
+            <div>
+              <dt className="text-xs uppercase tracking-wide text-ink-muted">Views</dt>
+              <dd className="font-mono text-lg font-semibold tabular-nums">{fmtNumber(myViews)}</dd>
+            </div>
+            <div className="text-right">
+              <dt className="text-xs uppercase tracking-wide text-ink-muted">Paid</dt>
+              <dd className="font-mono text-lg font-semibold tabular-nums">{fmtMoney(paid, true)}</dd>
+              {pending > 0 && (
+                <dd className="text-xs text-ink-muted">≈ {fmtMoney(pending, true)} waiting</dd>
+              )}
+            </div>
+          </dl>
+        </Card>
+      )}
+
       {bounty ? (
         <Card title={bounty.title}>
           <p className="text-sm text-ink-muted">{bounty.brief}</p>
+          {bounty.rules.length > 0 && (
+            <ul className="mt-3 list-inside list-disc space-y-1 text-xs text-ink-muted">
+              {bounty.rules.map((rule) => (
+                <li key={rule}>{rule}</li>
+              ))}
+            </ul>
+          )}
           <p className="mt-2 text-xs text-ink-muted">
-            {bounty.status === 'active' ? `Ends ${day(bounty.endsAt)}` : 'Campaign closed'}
+            {bounty.status === 'active' ? `Ends ${fmtDate(bounty.endsAt)}` : 'Campaign closed'}
           </p>
         </Card>
       ) : (
@@ -269,13 +304,6 @@ export function ClipperPage() {
               </div>
             </div>
             <HookPlayer src={release.data.audioUrl} hook={hook} />
-            {bounty && bounty.rules.length > 0 && (
-              <ul className="list-inside list-disc space-y-1 text-xs text-ink-muted">
-                {bounty.rules.map((rule) => (
-                  <li key={rule}>{rule}</li>
-                ))}
-              </ul>
-            )}
           </div>
         ) : release.isLoading || hooks.isLoading ? (
           <Skeleton className="h-24" />
@@ -286,7 +314,7 @@ export function ClipperPage() {
 
       {bounty && <SubmitForm token={token} bounty={bounty} exhausted={exhausted} />}
 
-      <Card title="Your clips">
+      <Card title={mySubs.length > 0 ? `Your clips · ${mySubs.length}` : 'Your clips'}>
         {subs.isLoading ? (
           <Skeleton className="h-20" />
         ) : subs.isError ? (
