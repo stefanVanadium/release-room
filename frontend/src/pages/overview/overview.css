@@ -141,7 +141,8 @@
   pointer-events: none;
 }
 
-.ov-play {
+.ov-play,
+.ov-play.glass {
   position: absolute;
   left: 14px;
   right: 14px;
