@@ -25,8 +25,8 @@ export default {
         'on-sky': 'rgb(var(--on-sky) / <alpha-value>)',
       },
       fontFamily: {
-        sans: ['Geist', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+        sans: ['Geist', 'system-ui', '"Segoe UI"', 'Roboto', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
       },
       borderRadius: { DEFAULT: '0.75rem' },
       height: { row: '50px', control: '36px' },

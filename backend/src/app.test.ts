@@ -7,6 +7,43 @@ const { buildApp } = await import('./app');
 describe('api', () => {
   const app = buildApp();
 
+  it.each([
+    ['GET', '/api/bounties/%20'],
+    ['GET', '/api/bounties/%20/report'],
+    ['GET', '/api/c/%20'],
+    ['GET', '/api/c/%20/submissions'],
+    ['POST', '/api/c/%20/submissions'],
+    ['POST', '/api/hooks/%20/choose'],
+    ['POST', '/api/submissions/%20/review'],
+    ['POST', '/api/timeline/%20/toggle'],
+    ['GET', '/api/release?unexpected=1'],
+    ['HEAD', '/api/release?unexpected=1'],
+    ['POST', '/api/hooks/hook-1/choose?unexpected=1'],
+    ['POST', '/api/ai/chat?unexpected=1'],
+  ] as const)('rejects invalid parameters or query: %s %s', async (method, url) => {
+    const response = await app.inject({ method, url });
+    expect(response.statusCode).toBe(400);
+  });
+
+  it.each(['/api/hooks/hook-1/choose', '/api/timeline/task-1/toggle'])('rejects unexpected bodies on %s', async (url) => {
+    for (const payload of [{ extra: true }, [], null, 'unexpected']) {
+      const response = await app.inject({ method: 'POST', url, payload: JSON.stringify(payload), headers: { 'content-type': 'application/json' } });
+      expect(response.statusCode).toBe(400);
+    }
+  });
+
+  it('accepts empty bodies and preserves unknown-route and unknown-id responses', async () => {
+    for (const payload of [undefined, {}]) {
+      for (const url of ['/api/hooks/unknown-id/choose', '/api/timeline/unknown-id/toggle']) {
+        expect((await app.inject({ method: 'POST', url, payload })).statusCode).toBe(404);
+      }
+    }
+    expect((await app.inject('/api/bounties/unknown-id')).statusCode).toBe(404);
+    expect((await app.inject('/api/c/opaque-token_123')).statusCode).toBe(404);
+    expect((await app.inject('/api/unknown?unexpected=1')).statusCode).toBe(404);
+    expect((await app.inject({ method: 'HEAD', url: '/api/release' })).statusCode).toBe(200);
+  });
+
   it('serves the seeded release and report', async () => {
     const rel = (await app.inject('/api/release')).json();
     expect(rel.title).toBe('Neon Hearts');
@@ -64,5 +101,39 @@ describe('api', () => {
 
     await app.inject({ method: 'POST', url: `/api/submissions/${pending.id}/review`, payload: { status: 'rejected' } });
     expect(await series()).toBe(approvedViews);
+  });
+  it('scopes community messages, comments and picks to the right bounty and creator', async () => {
+    const detail = (await app.inject('/api/bounties/bounty-1')).json();
+    const own = detail.submissions[0];
+    const other = detail.submissions.find((s: { clipperId: string }) => s.clipperId !== own.clipperId);
+    const token = own.clipper.token;
+    const portal = `/api/c/${token}/bounties/bounty-1`;
+    const send = (url: string, payload: object) => app.inject({ method: 'POST', url, payload });
+    expect((await app.inject('/api/c/invalid/bounties/bounty-1/messages')).statusCode).toBe(404);
+    expect((await app.inject(`/api/c/${token}/bounties/bounty-2/community`)).statusCode).toBe(400);
+    expect((await send(`${portal}/messages`, { body: '  ' })).statusCode).toBe(400);
+    expect((await send(`${portal}/messages`, { body: 'x'.repeat(2001) })).statusCode).toBe(400);
+    const message = (await send(`${portal}/messages`, { body: '  Hello <world>  ', authorName: 'forged' })).json();
+    expect(message).toMatchObject({ authorRole: 'clipper', authorName: own.clipper.handle, body: 'Hello <world>', bountyId: 'bounty-1' });
+    const artist = (await send('/api/bounties/bounty-1/messages', { body: ' Thanks! ' })).json();
+    expect(artist).toMatchObject({ authorRole: 'artist', authorName: 'Mara Vane', body: 'Thanks!' });
+    expect((await app.inject(`${portal}/messages`)).json()).toContainEqual(message);
+    expect((await app.inject('/api/bounties/bounty-3/messages')).json()).not.toContainEqual(message);
+    expect((await send(`/api/submissions/${own.id}/comments`, {})).statusCode).toBe(400);
+    const comment = (await send(`/api/submissions/${own.id}/comments`, { body: ' Nice! ', reaction: 'heart' })).json();
+    expect(comment).toMatchObject({ submissionId: own.id, body: 'Nice!', reaction: 'heart' });
+    const ownSubs = (await app.inject(`/api/c/${token}/submissions`)).json();
+    expect(ownSubs.find((s: { id: string }) => s.id === own.id).comments).toContainEqual(comment);
+    expect(ownSubs.some((s: { id: string }) => s.id === other.id)).toBe(false);
+    const pick = (submissionId: string) => app.inject({ method: 'PUT', url: '/api/bounties/bounty-1/clip-of-week', payload: { submissionId } });
+    expect((await pick('bounty-3-sub-2')).statusCode).toBe(400);
+    expect((await pick(detail.submissions.find((s: { status: string }) => s.status !== 'approved').id)).statusCode).toBe(400);
+    const approved = detail.submissions.find((s: { status: string }) => s.status === 'approved');
+    expect((await pick(approved.id)).statusCode).toBe(200);
+    const community = (await app.inject(`${portal}/community`)).json();
+    expect(community.clipOfWeek).toEqual({ id: approved.id, url: approved.url, handle: approved.clipper.handle, views: approved.views, platform: approved.platform });
+    expect(community.leaderboard[0]).toHaveProperty('payout');
+    expect(JSON.stringify(community)).not.toContain('token');
+    expect((await app.inject('/api/bounties/bounty-1')).json().submissions.find((s: { id: string }) => s.id === own.id).comments).toContainEqual(comment);
   });
 });

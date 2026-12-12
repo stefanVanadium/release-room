@@ -109,6 +109,11 @@ export function seed(db: Db) {
     budget: 3000, spent, startsAt: BOUNTY_START, endsAt: BOUNTY_END,
   }).run();
 
+  db.insert(schema.bountyMessages).values([
+    { id: 'message-1', bountyId: 'bounty-1', authorRole: 'artist', authorName: 'Mara Vane', body: 'Excited to see your city at night!', createdAt: '2026-12-01T10:00:00Z' },
+    { id: 'message-2', bountyId: 'bounty-1', authorRole: 'clipper', authorName: clippers[0].handle, body: 'Looking forward to creating with this sound.', createdAt: '2026-12-02T10:00:00Z' },
+  ]).run();
+
   // ViewPoints: each submission's views spread over days from its submission date (decaying)
   const days = Array.from({ length: 14 }, (_, d) => addDays(BOUNTY_START, d));
   const daily = new Map(days.map((d) => [d, 0]));

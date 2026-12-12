@@ -22,11 +22,24 @@ export function buildApp() {
   const services = createServices(db);
 
   app.register(async (api) => {
+    const params = z.record(z.string(), z.string().refine((value) => value.trim().length > 0));
+    const query = z.strictObject({});
+    const emptyBody = query.optional();
+
+    api.addHook('preValidation', async (req) => {
+      if (!req.routeOptions.url) return;
+      params.parse(req.params);
+      query.parse(req.query);
+    });
+
     api.get('/release', async () => services.getRelease());
 
     api.get('/hooks', async () => services.listHooks());
 
-    api.post<{ Params: { id: string } }>('/hooks/:id/choose', async (req) => services.chooseHook(req.params.id));
+    api.post<{ Params: { id: string } }>('/hooks/:id/choose', async (req) => {
+      emptyBody.parse(req.body);
+      return services.chooseHook(req.params.id);
+    });
 
     api.get('/bounties', async () => services.listBounties());
 
@@ -35,6 +48,14 @@ export function buildApp() {
     api.get<{ Params: { id: string } }>('/bounties/:id', async (req) => services.getBountyDetail(req.params.id));
 
     api.post<{ Params: { id: string } }>('/submissions/:id/review', async (req) => services.reviewSubmission(req.params.id, reviewBody.parse(req.body).status));
+
+    api.get<{ Params: { id: string } }>('/bounties/:id/messages', async (req) => services.listBountyMessages(req.params.id));
+    api.post<{ Params: { id: string } }>('/bounties/:id/messages', async (req, reply) => reply.status(201).send(services.postBountyMessage(req.params.id, req.body)));
+    api.post<{ Params: { id: string } }>('/submissions/:id/comments', async (req, reply) => reply.status(201).send(services.postSubmissionComment(req.params.id, req.body)));
+    api.put<{ Params: { id: string } }>('/bounties/:id/clip-of-week', async (req) => services.pickClip(req.params.id, req.body));
+    api.get<{ Params: { token: string; bountyId: string } }>('/c/:token/bounties/:bountyId/messages', async (req) => services.listBountyMessages(req.params.bountyId, req.params.token));
+    api.post<{ Params: { token: string; bountyId: string } }>('/c/:token/bounties/:bountyId/messages', async (req, reply) => reply.status(201).send(services.postBountyMessage(req.params.bountyId, req.body, req.params.token)));
+    api.get<{ Params: { token: string; bountyId: string } }>('/c/:token/bounties/:bountyId/community', async (req) => services.getCommunity(req.params.token, req.params.bountyId));
 
     api.get<{ Params: { id: string } }>('/bounties/:id/report', async (req) => services.getReport(req.params.id));
 
@@ -49,7 +70,10 @@ export function buildApp() {
 
     api.get('/timeline', async () => services.listTimeline());
 
-    api.post<{ Params: { id: string } }>('/timeline/:id/toggle', async (req) => services.toggleTask(req.params.id));
+    api.post<{ Params: { id: string } }>('/timeline/:id/toggle', async (req) => {
+      emptyBody.parse(req.body);
+      return services.toggleTask(req.params.id);
+    });
 
     api.get('/radar', async () => services.getRadar());
     registerAiRoutes(api, services);

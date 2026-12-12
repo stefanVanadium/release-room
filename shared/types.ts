@@ -58,7 +58,13 @@ export interface ReleaseResponse extends Release { artist: Artist }
 /** POST /bounties body: Bounty without id/spent */
 export type CreateBountyBody = Omit<Bounty, 'id' | 'spent'>;
 
-export type SubmissionWithClipper = Submission & { clipper: Clipper };
+export interface BountyMessage { id: string; bountyId: string; authorRole: 'artist' | 'clipper'; authorName: string; body: string; createdAt: string }
+export interface SubmissionComment { id: string; submissionId: string; body?: string; reaction?: 'heart'; createdAt: string }
+export interface CommunityResponse {
+  leaderboard: { handle: string; views: number; payout: number }[];
+  clipOfWeek: { id: string; url: string; handle: string; views: number; platform: Platform } | null;
+}
+export type SubmissionWithClipper = Submission & { clipper: Clipper; comments: SubmissionComment[] };
 
 /** GET /bounties/:id */
 export interface BountyDetailResponse extends Bounty { submissions: SubmissionWithClipper[] }

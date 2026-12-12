@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import { useT } from '../lib/i18n';
 import { useCurrency } from '../lib/currency';
+import { formatShortcut } from '../lib/platform';
 import { useBounties } from '../api';
 import { ASK_COPILOT_EVENT, askCopilot } from './copilot';
 import { ThemeToggle } from './ThemeToggle';
@@ -44,7 +45,7 @@ export function CopilotSlot({ children }: { children?: ReactNode }) {
               }}
             />
             <span>Copilot</span>
-            <span className="ml-auto text-xs font-normal text-[var(--fg-3)]">⌘J</span>
+            <span className="ml-auto text-xs font-normal text-[var(--fg-3)]">{formatShortcut('J')}</span>
           </header>
           <div className="flex flex-1 items-center justify-center px-5 text-center text-xs text-[var(--fg-3)]">
             {t('copilot.connecting')}

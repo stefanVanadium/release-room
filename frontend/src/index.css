@@ -97,6 +97,28 @@
   th {
     font-variant-numeric: tabular-nums;
   }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-glass) transparent;
+  }
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--line-glass);
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--fg-3);
+  }
+  :focus-visible {
+    outline: 2px solid var(--acc);
+    outline-offset: 2px;
+  }
 }
 
 @property --lens {
@@ -129,6 +151,12 @@
     -webkit-backdrop-filter: blur(30px) saturate(1.6);
     box-shadow: var(--sh);
     isolation: isolate;
+  }
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass {
+      background: rgb(var(--surface) / 0.92);
+    }
   }
 
   .glass[data-lit]:not([data-still]) {
