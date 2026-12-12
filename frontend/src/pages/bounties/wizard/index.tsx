@@ -36,6 +36,9 @@ export function BountyNewPage() {
   const [rules, setRules] = useState<string[]>([]);
   const [customRule, setCustomRule] = useState('');
   const [budget, setBudget] = useState(1000);
+  const [clipperCount, setClipperCount] = useState(30);
+  const [startDate, setStartDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [endDate, setEndDate] = useState(() => new Date(Date.now() + 14 * DAY).toISOString().slice(0, 10));
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const chosen = hooks.data?.find((h) => h.chosen);
@@ -71,6 +74,8 @@ export function BountyNewPage() {
   }
 
   const activePlatforms = platforms.filter((p) => enabled[p.platform]);
+  const maxPayout = Math.max(0, ...activePlatforms.map((p) => p.maxPayout));
+  const maxBudget = maxPayout * clipperCount;
   const totalMin = activePlatforms.reduce((sum, p) => sum + minPayout(p), 0);
   // No views in the contract for a not-yet-run bounty; use a neutral mock like the seed does.
   const avgViews = 12000;
@@ -84,7 +89,8 @@ export function BountyNewPage() {
     if (step === 3 && activePlatforms.length === 0) return 'Enable at least one platform.';
     if (step === 3 && !activePlatforms.every(validPlatformRow)) return 'Rate $0.5–10 /1k, min views > 0, max payout ≥ $1.';
     if (step === 4 && rules.length > 6) return 'At most 6 rules.';
-    if (step === 5 && budget < Math.max(0, ...activePlatforms.map((p) => p.maxPayout))) return 'Budget must cover the largest max payout.';
+    if (step === 5 && (!startDate || !endDate || endDate < startDate)) return 'Choose a start date and an end date on or after it.';
+    if (step === 5 && budget < maxPayout) return 'Budget must cover the largest max payout.';
     if (step === 5 && activePlatforms.length > 0 && budget < totalMin) return 'Budget must cover the cheapest approval per platform.';
     return null;
   })();
@@ -98,7 +104,6 @@ export function BountyNewPage() {
   const submit = () => {
     if (stepError || !release.data) return;
     setSubmitError(null);
-    const now = new Date();
     const body = {
       releaseId: release.data.id,
       hookId: chosen.id,
@@ -108,8 +113,8 @@ export function BountyNewPage() {
       platforms: activePlatforms,
       rules,
       budget,
-      startsAt: now.toISOString(),
-      endsAt: new Date(now.getTime() + 14 * DAY).toISOString(),
+      startsAt: new Date(startDate).toISOString(),
+      endsAt: new Date(new Date(endDate).getTime() + DAY - 1).toISOString(),
     };
     create.mutate(body, {
       onSuccess: (b) => navigate(`/bounties/${b.id}`),
@@ -264,15 +269,26 @@ export function BountyNewPage() {
           {step === 5 && (
             <div className="space-y-4">
               <div className="space-y-1">
-                <div className="flex flex-wrap justify-between gap-1 text-sm font-medium">Total budget <span className="text-xs font-normal text-ink-muted">Starts now, ends in 14 days</span></div>
+                <label className="block text-sm font-medium">
+                  Target clippers
+                  <input
+                    type="number"
+                    min={1}
+                    step={1}
+                    value={clipperCount}
+                    onChange={(e) => setClipperCount(Math.max(1, Math.floor(Number(e.target.value))))}
+                    className="ml-2 h-control w-24 rounded border border-line px-2"
+                  />
+                </label>
+                <div className="text-sm font-medium">Total budget</div>
                 <div className="flex flex-wrap items-center gap-3">
                   <input
                     type="range"
                     aria-label="Total budget slider"
-                    min={100}
-                    max={5000}
-                    step={100}
-                    value={budget}
+                    min={0}
+                    max={maxBudget}
+                    step={0.01}
+                    value={Math.min(budget, maxBudget)}
                     onChange={(e) => setBudget(Number(e.target.value))}
                     className="min-w-0 flex-1 accent-brand"
                   />
@@ -289,6 +305,16 @@ export function BountyNewPage() {
                     />
                   </div>
                 </div>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="space-y-1 text-sm font-medium">
+                  <span className="block">Start date</span>
+                  <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="h-control w-full rounded border border-line px-2" />
+                </label>
+                <label className="space-y-1 text-sm font-medium">
+                  <span className="block">End date</span>
+                  <input type="date" value={endDate} min={startDate} onChange={(e) => setEndDate(e.target.value)} className="h-control w-full rounded border border-line px-2" />
+                </label>
               </div>
               {budget < totalMin && (
                 <p className="rounded border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
