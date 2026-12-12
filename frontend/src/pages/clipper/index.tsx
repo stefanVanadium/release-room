@@ -46,9 +46,15 @@ function SubmissionRow({ sub }: { sub: Submission }) {
         </div>
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1">
-        <Badge tone={statusTone[sub.status]}>{sub.status}</Badge>
-        <span className="font-mono text-sm tabular-nums">
-          {sub.payout === null ? `~${usd(sub.estimatedPayout)}` : usd(sub.payout)}
+        <Badge tone={statusTone[sub.status]}>{sub.status[0].toUpperCase() + sub.status.slice(1)}</Badge>
+        <span className="text-right font-mono text-sm tabular-nums">
+          {sub.status === 'approved' && sub.payout === 0 ? (
+            <span className="text-xs text-ink-muted">below min views</span>
+          ) : sub.payout === null ? (
+            `~${usd(sub.estimatedPayout)}`
+          ) : (
+            usd(sub.payout)
+          )}
         </span>
       </div>
     </li>
