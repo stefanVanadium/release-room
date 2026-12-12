@@ -53,7 +53,7 @@ export function registerAiRoutes(api: FastifyInstance, services: Services) {
   const conversations = new Map<string, Conversation>();
   const byName = new Map(tools.map((tool) => [tool.name, tool]));
   const toolSpecs = tools.map(({ name, description, input }) => {
-    const schema = z.toJSONSchema(input, { target: 'draft-07' });
+    const schema = z.toJSONSchema(input, { target: 'draft-7', io: 'input' });
     return { name, description, input_schema: { ...schema, type: 'object' as const } };
   });
 
