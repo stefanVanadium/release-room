@@ -164,30 +164,29 @@ export function OverviewPage() {
     <div className="space-y-4">
       {header}
 
-      <Card>
-        <div className="flex flex-wrap items-center gap-4">
-          <img src={release.data.coverUrl} alt={release.data.title} className="h-20 w-20 rounded object-cover" />
-          <div className="min-w-0 space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-lg font-semibold">{release.data.title}</span>
-              {chosen && (
-                <Badge tone="brand">
-                  Hook {chosen.score}/100 · {chosen.label} {fmtWindow(chosen.startSec, chosen.endSec)}
-                </Badge>
-              )}
-            </div>
-            <div className="text-sm text-ink-muted">
+      <section className="sky-vivid relative overflow-hidden rounded border border-white/40 px-6 py-8 text-on-sky shadow-sm">
+        <div className="flex flex-wrap items-end gap-5">
+          <img src={release.data.coverUrl} alt={release.data.title} className="h-28 w-28 rounded object-cover shadow-lg ring-1 ring-white/50" />
+          <div className="min-w-0 space-y-2">
+            <div className="text-xs font-medium uppercase tracking-wide opacity-80">Release</div>
+            <div className="text-3xl font-semibold leading-tight">{release.data.title}</div>
+            <div className="text-sm opacity-90">
               {release.data.artist.name} · Released {fmtDate(release.data.releaseDate)}
             </div>
+            {chosen && (
+              <div className="glass inline-flex items-center gap-2 rounded px-3 py-1 text-xs font-medium text-ink">
+                Hook {chosen.score}/100 · {chosen.label} {fmtWindow(chosen.startSec, chosen.endSec)}
+              </div>
+            )}
           </div>
-          <div className="ml-auto text-right">
-            <div className="font-mono text-2xl font-semibold tabular-nums">{fmtOffset(offset)}</div>
+          <div className="glass ml-auto rounded px-4 py-3 text-right text-ink">
+            <div className="font-mono text-3xl font-semibold tabular-nums">{fmtOffset(offset)}</div>
             <div className="text-xs text-ink-muted">
               {offset === 0 ? 'release day' : offset > 0 ? 'days since release' : 'days until release'}
             </div>
           </div>
         </div>
-      </Card>
+      </section>
 
       {active ? (
         <ActiveCampaignBlock bounty={active} />

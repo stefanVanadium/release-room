@@ -12,6 +12,7 @@ export default {
         canvas: 'rgb(var(--canvas) / <alpha-value>)',
         ink: { DEFAULT: 'rgb(var(--ink) / <alpha-value>)', muted: 'rgb(var(--ink-muted) / <alpha-value>)' },
         line: 'rgb(var(--line) / <alpha-value>)',
+        'on-sky': 'rgb(var(--on-sky) / <alpha-value>)',
       },
       fontFamily: {
         sans: ['Onest', 'ui-sans-serif', 'system-ui', 'sans-serif'],

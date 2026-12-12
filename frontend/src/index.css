@@ -25,6 +25,7 @@
   --sky-3: #f0a07a;
   --sky-4: #f5b24a;
   --sky-muted: 0.42;               /* how much sky shows behind work screens */
+  --on-sky: 29 32 40;
   color-scheme: light;
 }
 
@@ -49,6 +50,7 @@
   --sky-3: #6e3f32;
   --sky-4: #b85d24;
   --sky-muted: 0.48;
+  --on-sky: 240 242 248;
   color-scheme: dark;
 }
 
