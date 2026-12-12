@@ -15,8 +15,8 @@ import { money, number } from './wizard/fields';
 
 type Filter = 'all' | SubmissionStatus | 'flagged';
 
-const STATUS_TONE: Record<SubmissionStatus, 'neutral' | 'success' | 'danger'> = {
-  submitted: 'neutral',
+const STATUS_TONE: Record<SubmissionStatus, 'warning' | 'success' | 'danger'> = {
+  submitted: 'warning',
   approved: 'success',
   rejected: 'danger',
 };
