@@ -43,7 +43,10 @@ export function BountiesPage() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold">Bounties</h1>
-        <Link to="/bounties/new" className="text-sm font-medium text-brand hover:underline">
+        <Link
+          to="/bounties/new"
+          className="inline-flex h-control items-center justify-center gap-2 rounded bg-brand px-4 text-sm font-medium text-white transition hover:bg-brand-hover"
+        >
           New bounty
         </Link>
       </div>
