@@ -70,7 +70,7 @@ export interface CommunityResponse {
 export type SubmissionWithClipper = Submission & { clipper: Clipper; comments: SubmissionComment[] };
 
 /** GET /bounties/:id */
-export interface BountyDetailResponse extends Bounty { submissions: SubmissionWithClipper[]; stats?: SoundStats }
+export interface BountyDetailResponse extends Bounty { submissions: SubmissionWithClipper[]; stats?: SoundStats; demoClipperToken?: string }
 
 /** POST /submissions/:id/review body */
 export interface ReviewBody { status: 'approved' | 'rejected' }
