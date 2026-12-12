@@ -32,18 +32,42 @@ function readPalette(): [number[], number[], number[], number[]] {
 export function Backdrop() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
-  // Pointer highlight for all .glass surfaces
+  // Clear-glass lens under fine pointer for .glass surfaces (excluding [data-still])
   useEffect(() => {
+    if (
+      !window.matchMedia('(hover: hover) and (pointer: fine)').matches ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return;
+    }
+    let current: HTMLElement | null = null;
+    const clear = () => {
+      if (!current) return;
+      current.removeAttribute('data-lit');
+      current = null;
+    };
     const onMove = (e: PointerEvent) => {
-      const target = e.target as HTMLElement | null;
-      const el = target?.closest?.('.glass') as HTMLElement | null;
+      const el = (e.target as Element | null)?.closest<HTMLElement>('.glass:not([data-still])') ?? null;
+      if (el !== current) {
+        clear();
+        if (!el) return;
+        current = el;
+        el.setAttribute('data-lit', '');
+      }
       if (!el) return;
       const rect = el.getBoundingClientRect();
       el.style.setProperty('--mx', `${e.clientX - rect.left}px`);
       el.style.setProperty('--my', `${e.clientY - rect.top}px`);
     };
     document.addEventListener('pointermove', onMove, { passive: true });
-    return () => document.removeEventListener('pointermove', onMove);
+    document.addEventListener('pointerleave', clear);
+    window.addEventListener('blur', clear);
+    return () => {
+      clear();
+      document.removeEventListener('pointermove', onMove);
+      document.removeEventListener('pointerleave', clear);
+      window.removeEventListener('blur', clear);
+    };
   }, []);
 
   // WebGL fbm lilac light shader at 1/3 resolution, ~30fps, static on reduced-motion

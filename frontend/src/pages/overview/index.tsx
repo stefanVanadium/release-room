@@ -1,7 +1,7 @@
-import { Link } from 'react-router';
 import type { Bounty } from '@rr/shared/types';
 import { useBounties, useHooks, useRelease, useReport } from '../../api';
 import { Badge } from '../../components/Badge';
+import { ButtonLink } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorState } from '../../components/ErrorState';
@@ -48,18 +48,12 @@ function ActiveCampaignBlock({ bounty }: { bounty: Bounty }) {
         title="Active campaign"
         actions={
           <div className="flex items-center gap-2">
-            <Link
-              to={`/bounties/${bounty.id}/report`}
-              className="inline-flex h-control items-center rounded border border-line bg-white px-4 text-sm font-medium text-ink transition hover:bg-canvas"
-            >
+            <ButtonLink to={`/bounties/${bounty.id}/report`} variant="secondary">
               Campaign report
-            </Link>
-            <Link
-              to={`/bounties/${bounty.id}`}
-              className="inline-flex h-control items-center rounded bg-brand px-4 text-sm font-medium text-on-brand transition hover:bg-brand-hover"
-            >
+            </ButtonLink>
+            <ButtonLink to={`/bounties/${bounty.id}`} variant="primary">
               Review clips
-            </Link>
+            </ButtonLink>
           </div>
         }
       >
@@ -121,12 +115,9 @@ export function OverviewPage() {
         <h1 className="text-xl font-semibold">Release Room</h1>
         <p className="text-sm text-ink-muted">Release overview and active clipping campaign.</p>
       </div>
-      <Link
-        to="/hooks"
-        className="inline-flex h-control items-center rounded border border-line bg-white px-4 text-sm font-medium text-ink transition hover:bg-canvas"
-      >
+      <ButtonLink to="/hooks" variant="secondary">
         Hook Studio
-      </Link>
+      </ButtonLink>
     </div>
   );
 
@@ -164,22 +155,22 @@ export function OverviewPage() {
     <div className="space-y-4">
       {header}
 
-      <section className="sky-vivid relative overflow-hidden rounded border border-white/40 px-6 py-8 text-on-sky shadow-sm">
+      <section className="glass relative overflow-hidden rounded px-6 py-8 text-ink">
         <div className="flex flex-wrap items-end gap-5">
-          <img src={release.data.coverUrl} alt={release.data.title} className="h-28 w-28 rounded object-cover shadow-lg ring-1 ring-white/50" />
+          <img src={release.data.coverUrl} alt={release.data.title} className="h-28 w-28 rounded border border-line object-cover shadow-lg" />
           <div className="min-w-0 space-y-2">
-            <div className="text-xs font-medium uppercase tracking-wide opacity-80">Release</div>
-            <div className="text-3xl font-semibold leading-tight">{release.data.title}</div>
-            <div className="text-sm opacity-90">
+            <div className="text-xs font-medium uppercase tracking-wide text-ink-muted">Release</div>
+            <div className="text-3xl font-semibold leading-tight text-ink">{release.data.title}</div>
+            <div className="text-sm text-ink-muted">
               {release.data.artist.name} · Released {fmtDate(release.data.releaseDate)}
             </div>
             {chosen && (
-              <div className="glass inline-flex items-center gap-2 rounded px-3 py-1 text-xs font-medium text-ink">
+              <div className="inline-flex items-center gap-2 rounded border border-line bg-surface/60 px-3 py-1 text-xs font-medium text-ink">
                 Hook {chosen.score}/100 · {chosen.label} {fmtWindow(chosen.startSec, chosen.endSec)}
               </div>
             )}
           </div>
-          <div className="glass ml-auto rounded px-4 py-3 text-right text-ink">
+          <div className="ml-auto rounded border border-line bg-surface/60 px-4 py-3 text-right text-ink">
             <div className="font-mono text-3xl font-semibold tabular-nums">{fmtOffset(offset)}</div>
             <div className="text-xs text-ink-muted">
               {offset === 0 ? 'release day' : offset > 0 ? 'days since release' : 'days until release'}
@@ -199,12 +190,9 @@ export function OverviewPage() {
               : 'Pick a hook in Hook Studio and launch a bounty to start clipping.'
           }
           action={
-            <Link
-              to="/bounties/new"
-              className="inline-flex h-control items-center rounded bg-brand px-4 text-sm font-medium text-on-brand transition hover:bg-brand-hover"
-            >
+            <ButtonLink to="/bounties/new" variant="primary">
               Launch bounty
-            </Link>
+            </ButtonLink>
           }
         />
       )}

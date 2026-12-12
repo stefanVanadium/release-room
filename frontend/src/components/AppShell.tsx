@@ -1,4 +1,4 @@
-import { BarChart3, BookOpen, CalendarClock, LayoutDashboard, Megaphone, Radar, Sparkles } from 'lucide-react';
+import { BarChart3, BookOpen, CalendarClock, LayoutDashboard, Megaphone, Radar, Settings, Sparkles } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import { useBounties } from '../api';
@@ -126,7 +126,39 @@ export function AppShell({ copilot }: { copilot?: ReactNode }) {
           ))}
         </nav>
 
-        <div className="mt-auto pt-2">
+        <div className="mt-auto flex flex-col gap-1 pt-2">
+          <NavLink
+            to="/settings"
+            title="Settings"
+            className={({ isActive }) =>
+              cx(
+                'side-link flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[13px] font-medium transition-colors',
+                isActive
+                  ? 'text-[var(--fg)]'
+                  : 'text-[var(--fg)]/85 hover:bg-[var(--glass-2)] hover:text-[var(--fg)]',
+              )
+            }
+            style={({ isActive }) =>
+              isActive
+                ? {
+                    background: 'color-mix(in srgb, var(--acc) 16%, transparent)',
+                    boxShadow: 'inset 0 0 0 1px color-mix(in srgb, var(--acc) 22%, transparent)',
+                  }
+                : undefined
+            }
+          >
+            {({ isActive }) => (
+              <>
+                <Settings
+                  className={cx(
+                    'h-[15px] w-[15px] shrink-0',
+                    isActive ? 'text-[var(--acc)]' : 'text-[var(--fg-2)]',
+                  )}
+                />
+                <span className="side-hide truncate">Settings</span>
+              </>
+            )}
+          </NavLink>
           <ThemeToggle />
         </div>
       </aside>

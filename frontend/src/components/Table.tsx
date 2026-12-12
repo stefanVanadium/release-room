@@ -24,7 +24,7 @@ export function Table<T>({ columns, rows, rowKey }: { columns: Column<T>[]; rows
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={rowKey(row)} className="h-row border-b border-[var(--line-glass)] last:border-0 transition-colors hover:bg-[var(--glass-2)]">
+            <tr key={rowKey(row)} className="h-row border-b border-[var(--line-glass)] last:border-0 transition-colors hover:bg-[var(--row-hover)]">
               {columns.map((c) => (
                 <td key={c.key} className={cx('px-3 tabular-nums text-[var(--fg)]', c.align === 'right' && 'text-right', c.className)}>
                   {c.render(row)}
