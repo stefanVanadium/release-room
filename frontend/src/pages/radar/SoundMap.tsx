@@ -7,6 +7,7 @@ import { fmtCompact } from '../../components/format';
 interface Props {
   sounds: SoundSnapshot[];
   currentArtist?: string;
+  onSelectSound?: (soundId: string) => void;
 }
 
 const W = 800;
@@ -19,7 +20,7 @@ function pct24h(s: SoundSnapshot): number {
   return s.uses > 0 ? (s.delta24h / s.uses) * 100 : 0;
 }
 
-export function SoundMap({ sounds, currentArtist }: Props) {
+export function SoundMap({ sounds, currentArtist, onSelectSound }: Props) {
   const [lang] = useLang();
   const fmtNumber = (n: number) => new Intl.NumberFormat(locale(lang)).format(Math.round(n));
   const fmtCompact = (n: number) => new Intl.NumberFormat(locale(lang), { notation: 'compact', maximumFractionDigits: 1 }).format(n);
@@ -211,6 +212,13 @@ export function SoundMap({ sounds, currentArtist }: Props) {
                 onMouseLeave={() => setActiveId((id) => (id === p.sound.id ? null : id))}
                 onFocus={() => setActiveId(p.sound.id)}
                 onBlur={() => setActiveId((id) => (id === p.sound.id ? null : id))}
+                onClick={() => onSelectSound?.(p.sound.id)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onSelectSound?.(p.sound.id);
+                  }
+                }}
               >
                 <circle
                   cx={p.cx}
@@ -229,6 +237,7 @@ export function SoundMap({ sounds, currentArtist }: Props) {
 
         {active && (
           <div
+            role="tooltip"
             className="pointer-events-none absolute z-10 w-52 -translate-x-1/2 -translate-y-full rounded-xl border border-[var(--edge)] px-3 py-2 text-xs shadow-lg backdrop-blur-md"
             style={{
               backgroundColor: 'rgb(var(--surface) / 0.96)',

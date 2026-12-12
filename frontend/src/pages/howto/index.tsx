@@ -1,6 +1,5 @@
 import { useT } from '../../lib/i18n';
 import { Link } from 'react-router';
-import { Badge } from '../../components/Badge';
 import { Card } from '../../components/Card';
 
 const link = 'font-medium text-brand hover:underline';
@@ -51,7 +50,6 @@ export function HowToPage() {
             {t("howto.extra20")}
           </p>
         </div>
-        <Badge tone="brand">{t("howto.startHere")}</Badge>
       </header>
 
       <Card title={t("howto.theLoop")}>
@@ -77,7 +75,7 @@ export function HowToPage() {
 
       <div className="grid gap-3 xl:grid-cols-2">
         <Card title={t("howto.ifYouAreTheArtist")}>
-          <ul className="list-disc space-y-1 pl-5 text-sm">
+          <ul className="list-disc space-y-1 pl-5 text-sm text-ink-muted">
             <li>{t("howto.extra0")}</li>
             <li>{t("howto.extra1")}</li>
             <li>{t("howto.extra2")}</li>
@@ -85,7 +83,7 @@ export function HowToPage() {
           </ul>
         </Card>
         <Card title={t("howto.ifYouAreTheClipper")}>
-          <ul className="list-disc space-y-1 pl-5 text-sm">
+          <ul className="list-disc space-y-1 pl-5 text-sm text-ink-muted">
             <li>{t("howto.extra4")}</li>
             <li>{t("howto.extra5")}</li>
             <li>{t("howto.extra6")}</li>
@@ -135,7 +133,7 @@ export function HowToPage() {
 
       <div className="grid gap-3 xl:grid-cols-2">
         <Card title={t("howto.demoData")}>
-          <ul className="list-disc space-y-1 pl-5 text-sm">
+          <ul className="list-disc space-y-1 pl-5 text-sm text-ink-muted">
             <li>{t("howto.extra15")}</li>
             <li>{t("howto.extra16")}</li>
             <li>{t("howto.extra17")}</li>
@@ -143,7 +141,7 @@ export function HowToPage() {
           </ul>
         </Card>
         <Card title={t("howto.runItLocally")}>
-          <ol className="list-disc space-y-1.5 pl-5 text-sm">
+          <ol className="list-disc space-y-1.5 pl-5 text-sm text-ink-muted">
             <li>
               <code className={code}>./dev setup</code> — {t("howto.setup")}
             </li>

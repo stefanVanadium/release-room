@@ -1,6 +1,8 @@
+import { useEffect, useRef, useState } from 'react';
 import { useT, useLang, locale } from '../../lib/i18n';
 import { Flame, TrendingDown, TrendingUp } from 'lucide-react';
 import { useRadar, useRelease } from '../../api';
+import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorState } from '../../components/ErrorState';
@@ -41,8 +43,62 @@ export function RadarPage() {
   const t = useT();
   const radar = useRadar();
   const release = useRelease();
-  const sounds = [...(radar.data ?? [])].sort((a, b) => b.delta24h - a.delta24h);
-  const highlights = sounds.slice(0, 5);
+  const [filter, setFilter] = useState<'all' | 'mine'>('all');
+  const [showAll, setShowAll] = useState(false);
+  const [highlightedId, setHighlightedId] = useState<string | null>(null);
+  const highlightTimer = useRef<number | null>(null);
+  const scrollTimer = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (highlightTimer.current !== null) window.clearTimeout(highlightTimer.current);
+      if (scrollTimer.current !== null) window.clearTimeout(scrollTimer.current);
+    };
+  }, []);
+
+  const currentArtist = release.data?.artist?.name;
+  const mineLabel = currentArtist ?? 'Mara Vane';
+  const sortedSounds = [...(radar.data ?? [])].sort(
+    (a, b) => b.delta24h - a.delta24h || b.uses - a.uses,
+  );
+  const isMine = (artist: string) =>
+    artist.trim().toLowerCase() === mineLabel.trim().toLowerCase();
+  const filteredSounds = filter === 'mine' ? sortedSounds.filter((s) => isMine(s.artist)) : sortedSounds;
+  const visibleSounds = showAll ? filteredSounds : filteredSounds.slice(0, 6);
+  const highlights = sortedSounds.slice(0, 5);
+
+  const handleSelectSound = (id: string) => {
+    const inFiltered = filteredSounds.some((s) => s.id === id);
+    const activeList = inFiltered ? filteredSounds : sortedSounds;
+    const index = activeList.findIndex((s) => s.id === id);
+
+    if (!inFiltered) {
+      setFilter('all');
+    }
+    if (index >= 6) {
+      setShowAll(true);
+    }
+
+    if (highlightTimer.current !== null) {
+      window.clearTimeout(highlightTimer.current);
+    }
+    setHighlightedId(id);
+    highlightTimer.current = window.setTimeout(() => {
+      setHighlightedId(null);
+      highlightTimer.current = null;
+    }, 1500);
+
+    if (scrollTimer.current !== null) {
+      window.clearTimeout(scrollTimer.current);
+    }
+    scrollTimer.current = window.setTimeout(() => {
+      scrollTimer.current = null;
+      document.getElementById(`sound-card-${id}`)?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
+    }, 50);
+  };
 
   return (
     <div className="space-y-4">
@@ -59,34 +115,98 @@ export function RadarPage() {
         </div>
       ) : radar.isError ? (
         <ErrorState message={radar.error.message} onRetry={() => radar.refetch()} />
-      ) : sounds.length === 0 ? (
+      ) : sortedSounds.length === 0 ? (
         <EmptyState title={t("radar.noSoundsTracked")} description={t("radar.theRadarFillsInFromThe")} />
       ) : (
         <>
-          <SoundMap sounds={sounds} currentArtist={release.data?.artist?.name} />
+          <SoundMap sounds={sortedSounds} currentArtist={currentArtist} onSelectSound={handleSelectSound} />
 
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {sounds.map((sound) => (
-              <Card key={sound.id}>
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="truncate text-sm font-semibold text-[var(--fg)]">{sound.soundName}</div>
-                    <div className="truncate text-xs text-ink-muted">{sound.artist}</div>
-                  </div>
-                  {sound.delta24h > 0 && (
-                    <Flame className="h-4 w-4 shrink-0 text-amber-400 [[data-theme=light]_&]:text-amber-600" aria-label={t("radar.rising")} />
-                  )}
-                </div>
-                <div className="mt-3 flex items-baseline gap-1">
-                  <span className="font-mono text-xl font-semibold tabular-nums text-[var(--fg)]">{fmtNumber(sound.uses)}</span>
-                  <span className="text-xs text-ink-muted">{t("radar.uses")}</span>
-                </div>
-                <div className="mt-2">
-                  <Delta uses={sound.uses} delta={sound.delta24h} />
-                </div>
-              </Card>
-            ))}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div
+              className="inline-flex items-center gap-1 rounded-full bg-[var(--glass-2)] p-1 ring-1 ring-inset ring-[var(--line-glass)]"
+              role="group"
+              aria-label="Filter sounds"
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  setFilter('all');
+                  setShowAll(false);
+                }}
+                aria-pressed={filter === 'all'}
+                className={cx(
+                  'rounded-full px-3 py-1 text-xs font-medium transition',
+                  filter === 'all'
+                    ? 'bg-[var(--acc)] text-[var(--onacc)]'
+                    : 'text-[var(--fg-2)] hover:text-[var(--fg)]',
+                )}
+              >
+                All
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setFilter('mine');
+                  setShowAll(false);
+                }}
+                aria-pressed={filter === 'mine'}
+                className={cx(
+                  'rounded-full px-3 py-1 text-xs font-medium transition',
+                  filter === 'mine'
+                    ? 'bg-[var(--acc)] text-[var(--onacc)]'
+                    : 'text-[var(--fg-2)] hover:text-[var(--fg)]',
+                )}
+              >
+                {mineLabel}
+              </button>
+            </div>
           </div>
+
+          {filteredSounds.length === 0 ? (
+            <EmptyState title={t("radar.noSoundsTracked")} description={t("radar.theRadarFillsInFromThe")} />
+          ) : (
+            <>
+              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {visibleSounds.map((sound) => (
+                  <div
+                    key={sound.id}
+                    id={`sound-card-${sound.id}`}
+                    className={cx(
+                      'rounded-[18px] transition-shadow',
+                      highlightedId === sound.id && 'ring-1 ring-[var(--acc)]',
+                    )}
+                  >
+                    <Card>
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="truncate text-sm font-semibold text-[var(--fg)]">{sound.soundName}</div>
+                          <div className="truncate text-xs text-ink-muted">{sound.artist}</div>
+                        </div>
+                        {sound.delta24h > 0 && (
+                          <Flame className="h-4 w-4 shrink-0 text-amber-400 [[data-theme=light]_&]:text-amber-600" aria-label={t("radar.rising")} />
+                        )}
+                      </div>
+                      <div className="mt-3 flex items-baseline gap-1">
+                        <span className="font-mono text-xl font-semibold tabular-nums text-[var(--fg)]">{fmtNumber(sound.uses)}</span>
+                        <span className="text-xs text-ink-muted">{t("radar.uses")}</span>
+                      </div>
+                      <div className="mt-2">
+                        <Delta uses={sound.uses} delta={sound.delta24h} />
+                      </div>
+                    </Card>
+                  </div>
+                ))}
+              </div>
+
+              {filteredSounds.length > 6 && (
+                <div className="flex justify-center">
+                  <Button type="button" variant="secondary" onClick={() => setShowAll((v) => !v)}>
+                    {showAll ? 'Show less' : `Show all (${filteredSounds.length})`}
+                  </Button>
+                </div>
+              )}
+            </>
+          )}
 
           <Card title={t("radar.recentHighlights")}>
             <ul className="divide-y divide-[var(--line-glass)]">
