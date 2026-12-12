@@ -6,6 +6,7 @@ import { ClipperPage } from './pages/clipper';
 import { DropPage } from './pages/drop';
 import { EmptyState } from './components/EmptyState';
 import { HooksPage } from './pages/hooks';
+import { HowToPage } from './pages/howto';
 import { OverviewPage } from './pages/overview';
 import { RadarPage } from './pages/radar';
 import { ReportPage } from './pages/report';
@@ -23,6 +24,7 @@ export default function App() {
         <Route path="bounties/:id/report" element={<ReportPage />} />
         <Route path="timeline" element={<TimelinePage />} />
         <Route path="radar" element={<RadarPage />} />
+        <Route path="how-to" element={<HowToPage />} />
         <Route path="*" element={<EmptyState title="Page not found" description="This address does not exist. Use the menu to go back to the release." />} />
       </Route>
       <Route element={<ClipperLayout />}>
