@@ -21,7 +21,7 @@ function TaskRow({ task, onToggle, pending }: { task: ReleaseTask; onToggle: () 
         onClick={onToggle}
         className={cx(
           'flex h-7 w-7 shrink-0 items-center justify-center rounded border transition disabled:opacity-50',
-          task.done ? 'border-brand bg-brand text-on-brand' : 'border-line bg-white hover:bg-canvas',
+          task.done ? 'border-brand bg-brand text-on-brand' : 'border-line bg-[var(--glass-2)] hover:bg-canvas',
         )}
       >
         {task.done && <Check className="h-4 w-4" />}
@@ -52,6 +52,32 @@ export function TimelinePage() {
     else phases.push({ phase: task.phase, tasks: [task] });
   }
 
+  const activePhases = phases.filter((g) => g.tasks.some((t) => !t.done));
+  const completedPhases = phases.filter((g) => g.tasks.length > 0 && g.tasks.every((t) => t.done));
+
+  const renderPhaseCard = (group: { phase: string; tasks: ReleaseTask[] }) => (
+    <Card
+      key={group.phase}
+      title={group.phase}
+      actions={
+        <span className="font-mono text-xs tabular-nums text-ink-muted">
+          {group.tasks.filter((t) => t.done).length}/{group.tasks.length}
+        </span>
+      }
+    >
+      <ul>
+        {group.tasks.map((task) => (
+          <TaskRow
+            key={task.id}
+            task={task}
+            pending={toggle.isPending && toggle.variables === task.id}
+            onToggle={() => toggle.mutate(task.id)}
+          />
+        ))}
+      </ul>
+    </Card>
+  );
+
   return (
     <div className="space-y-4">
       <header className="flex flex-wrap items-end justify-between gap-2">
@@ -81,29 +107,23 @@ export function TimelinePage() {
           description="The T-14 → T+30 checklist is generated from the release template when a release is created."
         />
       ) : (
-        <div className="grid gap-4 xl:grid-cols-2">
-          {phases.map((group) => (
-            <Card
-              key={group.phase}
-              title={group.phase}
-              actions={
-                <span className="font-mono text-xs tabular-nums text-ink-muted">
-                  {group.tasks.filter((t) => t.done).length}/{group.tasks.length}
-                </span>
-              }
-            >
-              <ul>
-                {group.tasks.map((task) => (
-                  <TaskRow
-                    key={task.id}
-                    task={task}
-                    pending={toggle.isPending && toggle.variables === task.id}
-                    onToggle={() => toggle.mutate(task.id)}
-                  />
-                ))}
-              </ul>
-            </Card>
-          ))}
+        <div className="space-y-6">
+          {activePhases.length > 0 && (
+            <div className="grid gap-4 xl:grid-cols-2">
+              {activePhases.map(renderPhaseCard)}
+            </div>
+          )}
+          {completedPhases.length > 0 && (
+            <section className="space-y-3">
+              <div className="flex items-center gap-2">
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-muted">Completed</h2>
+                <span className="font-mono text-xs tabular-nums text-ink-muted">{completedPhases.length}</span>
+              </div>
+              <div className="grid gap-4 opacity-80 xl:grid-cols-2">
+                {completedPhases.map(renderPhaseCard)}
+              </div>
+            </section>
+          )}
         </div>
       )}
 
