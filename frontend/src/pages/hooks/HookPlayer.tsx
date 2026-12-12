@@ -1,6 +1,6 @@
 import { useT } from '../../lib/i18n';
 import { useEffect, useRef, useState } from 'react';
-import { Pause, Play } from 'lucide-react';
+import { Pause, Play, RotateCcw } from 'lucide-react';
 import type { Hook } from '@rr/shared/types';
 import { Button } from '../../components/Button';
 import { fmtTime, fmtWindow } from '../../components/format';
@@ -9,11 +9,13 @@ import { fmtTime, fmtWindow } from '../../components/format';
 export function HookPlayer({
   src,
   hook,
+  isPlaying,
   onToggle,
   onEnded,
 }: {
   src: string;
   hook: Hook | null;
+  isPlaying: boolean;
   onToggle: () => void;
   onEnded: () => void;
 }) {
@@ -23,8 +25,15 @@ export function HookPlayer({
 
   useEffect(() => {
     const audio = ref.current;
+    if (!audio || !hook) return;
+    audio.currentTime = hook.startSec;
+    setCurrent(hook.startSec);
+  }, [hook?.id, hook?.startSec, src]);
+
+  useEffect(() => {
+    const audio = ref.current;
     if (!audio) return;
-    if (!hook) {
+    if (!hook || !isPlaying) {
       audio.pause();
       return;
     }
@@ -33,11 +42,10 @@ export function HookPlayer({
       setCurrent(hook.startSec);
     }
     void audio.play().catch(() => onEnded());
-  }, [hook, src, onEnded]);
+  }, [isPlaying, hook, src, onEnded]);
 
   const span = hook ? Math.max(1, hook.endSec - hook.startSec) : 1;
   const elapsed = hook ? Math.min(span, Math.max(0, current - hook.startSec)) : 0;
-  const pct = hook ? Math.round((elapsed / span) * 100) : 0;
 
   return (
     <div className="flex flex-wrap items-center gap-4">
@@ -58,17 +66,37 @@ export function HookPlayer({
         onEnded={onEnded}
       />
 
-      <Button
-        type="button"
-        variant={hook ? 'primary' : 'secondary'}
-        onClick={onToggle}
-        disabled={!hook}
-        aria-label={hook ? t("hooks.pausePreview") : t("hooks.playPreview")}
-        className="w-24 shrink-0"
-      >
-        {hook ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-        {hook ? t("hooks.pause") : t("hooks.play")}
-      </Button>
+      <div className="flex shrink-0 items-center gap-2">
+        <Button
+          type="button"
+          variant={isPlaying ? 'primary' : 'secondary'}
+          onClick={onToggle}
+          disabled={!hook}
+          aria-label={isPlaying ? t("hooks.pausePreview") : t("hooks.playPreview")}
+          className="w-24 shrink-0"
+        >
+          {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+          {isPlaying ? t("hooks.pause") : t("hooks.play")}
+        </Button>
+
+        <Button
+          type="button"
+          variant="secondary"
+          onClick={() => {
+            const audio = ref.current;
+            if (!audio || !hook) return;
+            audio.currentTime = hook.startSec;
+            setCurrent(hook.startSec);
+          }}
+          disabled={!hook}
+          aria-label="Restart (0:00)"
+          title="Restart (0:00)"
+          className="shrink-0 px-3"
+        >
+          <RotateCcw className="h-4 w-4" />
+          <span className="font-mono text-xs tabular-nums">0:00</span>
+        </Button>
+      </div>
 
       <div className="min-w-0 flex-1 space-y-1.5">
         <div className="flex items-baseline justify-between gap-2 text-xs">
@@ -76,29 +104,27 @@ export function HookPlayer({
             {hook ? `${hook.label} · “${hook.lyricLine}”` : t("hooks.pickAHookCardAboveTo")}
           </span>
           <span className="shrink-0 font-mono tabular-nums text-ink-muted">
-            {hook ? `${fmtTime(hook.startSec + elapsed)} / ${fmtTime(hook.endSec)}` : '0:00 / 0:00'}
+            {hook ? `${fmtTime(elapsed)} / ${fmtTime(span)}` : '0:00 / 0:00'}
           </span>
         </div>
 
-        <div
-          role="progressbar"
-          aria-valuenow={pct}
-          aria-valuemin={0}
-          aria-valuemax={100}
+        <input
+          type="range"
+          min={0}
+          max={span}
+          step={0.1}
+          value={elapsed}
+          disabled={!hook}
           aria-label={hook ? t("hooks.window", { window: fmtWindow(hook.startSec, hook.endSec) }) : t("hooks.noHookSelected")}
-          onClick={(e) => {
+          onChange={(e) => {
             const audio = ref.current;
             if (!audio || !hook) return;
-            const rect = e.currentTarget.getBoundingClientRect();
-            const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
-            const next = hook.startSec + ratio * span;
+            const next = hook.startSec + Number(e.target.value);
             audio.currentTime = next;
             setCurrent(next);
           }}
-          className="h-2 w-full cursor-pointer overflow-hidden rounded-full bg-[var(--glass-2)] ring-1 ring-inset ring-[var(--line-glass)]"
-        >
-          <div className="h-full rounded-full bg-[var(--acc)] transition-[width] duration-150" style={{ width: `${pct}%` }} />
-        </div>
+          className="h-2 w-full cursor-pointer accent-[var(--acc)] disabled:cursor-not-allowed disabled:opacity-50"
+        />
       </div>
     </div>
   );
