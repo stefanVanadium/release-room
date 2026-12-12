@@ -21,10 +21,12 @@ export interface Hook {
 
 export interface PlatformRate { platform: Platform; ratePer1k: number; minViews: number; maxPayout: number }
 
+export interface Sponsor { name: string; logoUrl?: string; budgetUsd: number; requiredMention: string }
+
 export interface Bounty {
   id: string; releaseId: string; hookId: string; title: string; brief: string;
   status: BountyStatus; platforms: PlatformRate[]; rules: string[];
-  budget: number; spent: number; startsAt: string; endsAt: string;
+  budget: number; spent: number; startsAt: string; endsAt: string; sponsor?: Sponsor;
 }
 
 export interface Clipper { id: string; handle: string; platform: Platform; followers: number; token: string }
@@ -79,6 +81,7 @@ export interface ReportResponse {
   cpm: number | null;   // 1000 * spent / approvedViews, null at zero approved views
   lift: number | null;  // null when baseline is 0 or there are no post-start points
   topClippers: TopClipper[];
+  sponsor?: { clipCount: number; views: number };
 }
 
 /** GET /c/:token */
