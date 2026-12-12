@@ -1,5 +1,5 @@
 import { useT, useLang, locale } from '../../lib/i18n';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Download, Printer } from 'lucide-react';
 import { useParams } from 'react-router';
 import {
   Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
@@ -7,7 +7,7 @@ import {
 import type { BountyDetailResponse, BountyStatus, ReportResponse, StreamPoint } from '@rr/shared/types';
 import { useBounty, useReport } from '../../api';
 import { Badge } from '../../components/Badge';
-import { ButtonLink } from '../../components/Button';
+import { Button, ButtonLink } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorState } from '../../components/ErrorState';
@@ -17,6 +17,7 @@ import { Table } from '../../components/Table';
 import { chart, fmtMoney, fmtPercent } from '../../components/format';
 import { resolveBountySounds, resolveBySound, type BountyWithSounds, type SoundStat } from '../bounties/sounds';
 import { SponsorBadge, type BountySponsor } from '../bounties/sponsor';
+import { buildReportCsv, downloadReportCsv } from './exportCsv';
 
 type BountyDetailExtended = BountyDetailResponse & Pick<BountyWithSounds, 'sounds' | 'stats'> & { sponsor?: BountySponsor };
 type ReportSponsorImpact = { clipCount: number; views: number };
@@ -89,8 +90,33 @@ export function ReportPage() {
   const startLabel = startsAt ? startsAt.slice(0, 10) : '';
   const budgetPct = bounty.data && bounty.data.budget > 0 ? Math.round((100 * bounty.data.spent) / bounty.data.budget) : null;
 
+  const clipperHandles: Record<string, string> = {};
+  for (const row of topClippers) {
+    clipperHandles[row.clipper.id] = row.clipper.handle;
+  }
+
+  const handleExportCsv = () => {
+    const title = bounty.data?.title ?? t('report.campaignReport');
+    const csv = buildReportCsv({
+      title,
+      startsAt: bounty.data?.startsAt,
+      endsAt: bounty.data?.endsAt,
+      status: bounty.data?.status,
+      totalViews,
+      cpm,
+      lift,
+      spent: bounty.data?.spent,
+      budget: bounty.data?.budget,
+      submissions: bountyData?.submissions ?? [],
+      clipperHandles,
+      soundRows,
+      soundTotalViews,
+    });
+    downloadReportCsv(title, csv);
+  };
+
   return (
-    <div className="space-y-4">
+    <div className="report-page space-y-4">
       <header className="flex flex-wrap items-end justify-between gap-2">
         <div>
           {bounty.isLoading ? (
@@ -116,9 +142,25 @@ export function ReportPage() {
             </>
           )}
         </div>
-        <ButtonLink to={`/bounties/${id}`} variant="secondary">
-          <ArrowLeft className="h-4 w-4" /> {t("report.allClips")}
-        </ButtonLink>
+        <div className="flex flex-wrap items-center gap-2 print:hidden">
+          <Button
+            variant="secondary"
+            onClick={handleExportCsv}
+            disabled={!bounty.data && !report.data}
+          >
+            <Download className="h-4 w-4" /> {t('report.exportCsv')}
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={() => window.print()}
+            disabled={!bounty.data && !report.data}
+          >
+            <Printer className="h-4 w-4" /> {t('report.print')}
+          </Button>
+          <ButtonLink to={`/bounties/${id}`} variant="secondary">
+            <ArrowLeft className="h-4 w-4" /> {t("report.allClips")}
+          </ButtonLink>
+        </div>
       </header>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

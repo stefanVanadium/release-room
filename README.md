@@ -2,6 +2,8 @@
 
 # Release Room
 
+[![CI](https://github.com/stefanVanadium/release-room/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/stefanVanadium/release-room/actions/workflows/ci.yml?query=branch%3Amain)
+
 **One cockpit for a single release: find the hook, pay creators to clip it, see what it did for streams.**
 
 Hackstage 2026 · Tools for Artists & Talents · Vanadium Systems
