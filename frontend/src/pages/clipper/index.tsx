@@ -1,8 +1,304 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Play, Square } from 'lucide-react';
 import { useParams } from 'react-router';
-import { useClipperHome } from '../../api';
-import { Placeholder } from '../../components/Placeholder';
+import type { Bounty, Hook, Submission } from '@rr/shared/types';
+import { useClipperHome, useClipperSubmissions, useHooks, useRelease, useSubmitClip } from '../../api';
+import { Badge } from '../../components/Badge';
+import { Button } from '../../components/Button';
+import { Card } from '../../components/Card';
+import { EmptyState } from '../../components/EmptyState';
+import { ErrorState } from '../../components/ErrorState';
+import { Skeleton } from '../../components/Skeleton';
+import { cx } from '../../components/cx';
+
+const usd = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const day = (iso: string) =>
+  new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+
+const CLIP_HOSTS = ['tiktok.com', 'instagram.com', 'youtube.com', 'youtu.be'];
+
+/** Client-side mirror of the backend rule; the server still validates. */
+function hostError(raw: string): string | null {
+  if (!raw.trim()) return 'Paste the link to your clip.';
+  let url: URL;
+  try {
+    url = new URL(raw.trim());
+  } catch {
+    return 'That does not look like a link.';
+  }
+  const host = url.hostname.toLowerCase().replace(/^(www|m|vm)\./, '');
+  const ok = CLIP_HOSTS.some((h) => host === h || host.endsWith('.' + h));
+  return ok ? null : 'Only TikTok, Instagram or YouTube links work here.';
+}
+
+const statusTone = { submitted: 'warning', approved: 'success', rejected: 'danger' } as const;
+
+function SubmissionRow({ sub }: { sub: Submission }) {
+  return (
+    <li className="flex items-center justify-between gap-3 border-b border-line py-2 last:border-0">
+      <div className="min-w-0">
+        <div className="truncate text-sm">{sub.url.replace(/^https?:\/\/(www\.)?/, '')}</div>
+        <div className="text-xs text-ink-muted">
+          {day(sub.submittedAt)} · {sub.views.toLocaleString('en-US')} views
+        </div>
+      </div>
+      <div className="flex shrink-0 flex-col items-end gap-1">
+        <Badge tone={statusTone[sub.status]}>{sub.status}</Badge>
+        <span className="font-mono text-sm tabular-nums">
+          {sub.payout === null ? `~${usd(sub.estimatedPayout)}` : usd(sub.payout)}
+        </span>
+      </div>
+    </li>
+  );
+}
+
+function HookPlayer({ src, hook }: { src: string; hook: Hook }) {
+  const ref = useRef<HTMLAudioElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (!playing) {
+      el.pause();
+      return;
+    }
+    if (el.currentTime < hook.startSec || el.currentTime >= hook.endSec) el.currentTime = hook.startSec;
+    el.play().catch(() => {
+      setFailed(true);
+      setPlaying(false);
+    });
+  }, [playing, hook.startSec, hook.endSec]);
+
+  if (failed) {
+    return (
+      <p className="text-sm text-ink-muted">
+        Use the {mmss(hook.startSec)}–{mmss(hook.endSec)} window of the song.
+      </p>
+    );
+  }
+
+  return (
+    <div className="flex items-center gap-3">
+      <Button
+        variant="secondary"
+        className="h-11 w-11 px-0"
+        aria-label={playing ? 'Stop preview' : 'Play preview'}
+        onClick={() => setPlaying((p) => !p)}
+      >
+        {playing ? <Square className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+      </Button>
+      <div className="text-sm">
+        <div className="font-medium">
+          {mmss(hook.startSec)}–{mmss(hook.endSec)}
+        </div>
+        <div className="text-xs text-ink-muted">{hook.lyricLine}</div>
+      </div>
+      <audio
+        ref={ref}
+        src={src}
+        preload="none"
+        onTimeUpdate={(e) => {
+          if (e.currentTarget.currentTime >= hook.endSec) setPlaying(false);
+        }}
+        onError={() => setFailed(true)}
+      />
+    </div>
+  );
+}
+
+function SubmitForm({ token, bounty, exhausted }: { token: string; bounty: Bounty; exhausted: boolean }) {
+  const submit = useSubmitClip(token);
+  const [platform, setPlatform] = useState(bounty.platforms[0]?.platform ?? 'tiktok');
+  const [url, setUrl] = useState('');
+  const [touched, setTouched] = useState(false);
+  const error = touched ? hostError(url) : null;
+  const rate = bounty.platforms.find((p) => p.platform === platform);
+
+  if (exhausted) {
+    return (
+      <Card title="Campaign closed">
+        <p className="text-sm text-ink-muted">
+          The budget is used up, so new clips are not accepted. Approved clips are still paid out.
+        </p>
+      </Card>
+    );
+  }
+
+  return (
+    <Card title="Send your clip">
+      <form
+        className="space-y-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setTouched(true);
+          if (hostError(url) || submit.isPending) return;
+          submit.mutate(
+            { bountyId: bounty.id, url: url.trim() },
+            { onSuccess: () => { setUrl(''); setTouched(false); } },
+          );
+        }}
+      >
+        <label className="block text-sm">
+          <span className="mb-1 block text-xs font-medium uppercase tracking-wide text-ink-muted">Platform</span>
+          <select
+            className="h-11 w-full rounded border border-line bg-white px-3 text-sm"
+            value={platform}
+            onChange={(e) => setPlatform(e.target.value as typeof platform)}
+          >
+            {bounty.platforms.map((p) => (
+              <option key={p.platform} value={p.platform}>
+                {p.platform} — {usd(p.ratePer1k)}/1k views
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="block text-sm">
+          <span className="mb-1 block text-xs font-medium uppercase tracking-wide text-ink-muted">Clip link</span>
+          <input
+            className={cx(
+              'h-11 w-full rounded border bg-white px-3 text-sm',
+              error ? 'border-red-400' : 'border-line',
+            )}
+            placeholder="https://tiktok.com/@you/video/..."
+            inputMode="url"
+            autoCapitalize="off"
+            autoCorrect="off"
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            onBlur={() => setTouched(true)}
+          />
+        </label>
+        {error && <p className="text-sm text-red-700">{error}</p>}
+        {submit.isError && <p className="text-sm text-red-700">{submit.error.message}</p>}
+        {submit.isSuccess && submit.data && (
+          <p className="text-sm text-green-800">
+            Sent. Estimated earning: {usd(submit.data.estimatedPayout)} — paid after review.
+          </p>
+        )}
+
+        <Button type="submit" className="h-11 w-full" disabled={submit.isPending}>
+          {submit.isPending ? 'Sending…' : 'Send clip'}
+        </Button>
+
+        {rate && (
+          <p className="text-xs text-ink-muted">
+            Paid from {rate.minViews.toLocaleString('en-US')} views, capped at {usd(rate.maxPayout)} per clip.
+          </p>
+        )}
+      </form>
+    </Card>
+  );
+}
 
 export function ClipperPage() {
   const { token = '' } = useParams();
-  return <Placeholder title="Clipper" query={useClipperHome(token)} />;
+  const home = useClipperHome(token);
+  const subs = useClipperSubmissions(token);
+  const release = useRelease();
+  const hooks = useHooks();
+
+  const bounty = home.data?.bounties[0];
+  const mySubs = subs.data ?? [];
+  const hook = useMemo(
+    () => hooks.data?.find((h) => h.id === bounty?.hookId) ?? hooks.data?.find((h) => h.chosen) ?? hooks.data?.[0],
+    [hooks.data, bounty?.hookId],
+  );
+
+  if (home.isLoading) {
+    return (
+      <div className="space-y-4">
+        <Skeleton className="h-24" />
+        <Skeleton className="h-40" />
+        <Skeleton className="h-32" />
+      </div>
+    );
+  }
+
+  if (home.isError) {
+    return (
+      <div className="space-y-4">
+        <ErrorState message={home.error.message} onRetry={() => home.refetch()} />
+        <p className="text-center text-sm text-ink-muted">
+          Ask the artist team for a new link.
+        </p>
+      </div>
+    );
+  }
+
+  const exhausted = !bounty || bounty.status !== 'active' || bounty.spent >= bounty.budget;
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <h1 className="text-lg font-semibold">Hey, {home.data?.clipper.handle}</h1>
+        <p className="text-sm text-ink-muted">Pick the sound below, post a clip, send the link.</p>
+      </div>
+
+      {bounty ? (
+        <Card title={bounty.title}>
+          <p className="text-sm text-ink-muted">{bounty.brief}</p>
+          <p className="mt-2 text-xs text-ink-muted">
+            {bounty.status === 'active' ? `Ends ${day(bounty.endsAt)}` : 'Campaign closed'}
+          </p>
+        </Card>
+      ) : (
+        <Card title="No active campaign">
+          <p className="text-sm text-ink-muted">There is nothing to clip right now.</p>
+        </Card>
+      )}
+
+      <Card title="The sound">
+        {release.data && hook ? (
+          <div className="space-y-3">
+            <div className="flex items-center gap-3">
+              <img
+                src={release.data.coverUrl}
+                alt=""
+                className="h-14 w-14 rounded object-cover"
+                onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }}
+              />
+              <div className="min-w-0">
+                <div className="truncate text-sm font-medium">{release.data.title}</div>
+                <div className="truncate text-xs text-ink-muted">{release.data.artist.name}</div>
+              </div>
+            </div>
+            <HookPlayer src={release.data.audioUrl} hook={hook} />
+            {bounty && bounty.rules.length > 0 && (
+              <ul className="list-inside list-disc space-y-1 text-xs text-ink-muted">
+                {bounty.rules.map((rule) => (
+                  <li key={rule}>{rule}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ) : release.isLoading || hooks.isLoading ? (
+          <Skeleton className="h-24" />
+        ) : (
+          <p className="text-sm text-ink-muted">The track is not available right now.</p>
+        )}
+      </Card>
+
+      {bounty && <SubmitForm token={token} bounty={bounty} exhausted={exhausted} />}
+
+      <Card title="Your clips">
+        {subs.isLoading ? (
+          <Skeleton className="h-20" />
+        ) : subs.isError ? (
+          <ErrorState message={subs.error.message} onRetry={() => subs.refetch()} />
+        ) : mySubs.length === 0 ? (
+          <EmptyState title="Nothing sent yet" description="Your estimated earning appears here after you send a clip." />
+        ) : (
+          <ul>
+            {mySubs.map((sub) => (
+              <SubmissionRow key={sub.id} sub={sub} />
+            ))}
+          </ul>
+        )}
+      </Card>
+    </div>
+  );
 }
