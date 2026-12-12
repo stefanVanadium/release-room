@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Release Room dev helper: ./dev setup | start | reset
 set -euo pipefail
+caller_dir="$PWD"
 cd "$(dirname "$0")"
+root_dir="$PWD"
 
 need_pnpm() {
   if ! command -v pnpm >/dev/null 2>&1; then
@@ -22,12 +24,17 @@ case "${1:-}" in
     echo "Frontend http://localhost:5173  (also on your LAN IP, e.g. for the phone page /c/<token>)"
     exec pnpm -r --parallel dev
     ;;
+  hooks)
+    shift
+    cd "$caller_dir"
+    exec python3 "$root_dir/worker/hooks.py" "$@"
+    ;;
   reset)
     rm -f backend/data/app.db backend/data/app.db-wal backend/data/app.db-shm
     echo "DB deleted; it is re-seeded on the next ./dev start"
     ;;
   *)
-    echo "usage: ./dev setup | start | reset" >&2
+    echo "usage: ./dev setup | start | reset | hooks <mp3> [--release-id ID]" >&2
     exit 1
     ;;
 esac
