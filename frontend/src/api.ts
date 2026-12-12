@@ -1,18 +1,24 @@
 // The ONLY place that talks to the backend. One TanStack hook per route (PLAN §2 API).
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import type {
   Bounty, BountyDetailResponse, BountyMessage, ClipperHomeResponse, CommunityResponse, CreateBountyBody, CreateSubmissionBody, Hook,
   RadarResponse, ReleaseResponse, ReleaseTask, ReportResponse, ReviewBody, Submission, SubmissionComment, TimelineResponse,
 } from '@rr/shared/types';
+import { selectTrack, useActiveTrackId } from './lib/tracks';
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch('/api' + path, {
     ...init,
-    headers: init?.body ? { 'Content-Type': 'application/json' } : undefined,
+    headers: init?.headers ?? (init?.body ? { 'Content-Type': 'application/json' } : undefined),
   });
   if (!res.ok) {
     const body = await res.json().catch(() => null);
-    throw new Error(body?.error ?? `HTTP ${res.status}`);
+    const issue = Array.isArray(body?.issues) ? body.issues[0] : null;
+    const message = issue?.message
+      ? `${Array.isArray(issue.path) && issue.path.length ? `${issue.path.join('.')}: ` : ''}${issue.message}`
+      : (body?.error ?? `HTTP ${res.status}`);
+    throw new Error(message);
   }
   return res.json() as Promise<T>;
 }
@@ -20,9 +26,77 @@ const get = <T,>(path: string) => request<T>(path);
 const post = <T,>(path: string, body?: unknown) =>
   request<T>(path, { method: 'POST', body: body === undefined ? undefined : JSON.stringify(body) });
 
-export const useRelease = () => useQuery({ queryKey: ['release'], queryFn: () => get<ReleaseResponse>('/release') });
-export const useHooks = () => useQuery({ queryKey: ['hooks'], queryFn: () => get<Hook[]>('/hooks') });
-export const useBounties = () => useQuery({ queryKey: ['bounties'], queryFn: () => get<Bounty[]>('/bounties') });
+export function useReleases() {
+  const activeId = useActiveTrackId();
+  const query = useQuery({
+    queryKey: ['releases'],
+    queryFn: () => get<ReleaseResponse[]>('/releases'),
+  });
+  useEffect(() => {
+    if (query.isSuccess && query.data.length > 0 && !query.data.some((r) => r.id === activeId)) {
+      selectTrack(query.data[0].id);
+    }
+  }, [query.isSuccess, query.data, activeId]);
+  return query;
+}
+
+export interface UploadReleaseInput {
+  title: string;
+  artist: string;
+  releaseDate: string;
+  file: File;
+}
+
+export function useUploadRelease() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ title, artist, releaseDate, file }: UploadReleaseInput) => {
+      const params = new URLSearchParams({
+        title: title.trim(),
+        artist: artist.trim(),
+        releaseDate,
+      });
+      return request<ReleaseResponse>(`/releases?${params.toString()}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/octet-stream' },
+        body: file,
+      });
+    },
+    onSuccess: (created) => {
+      qc.setQueryData<ReleaseResponse[]>(['releases'], (prev) => {
+        if (!prev) return [created];
+        return prev.some((r) => r.id === created.id) ? prev : [...prev, created];
+      });
+      selectTrack(created.id);
+      void qc.invalidateQueries({ queryKey: ['releases'] });
+    },
+  });
+}
+
+export const useRelease = () => {
+  const releaseId = useActiveTrackId();
+  return useQuery({
+    queryKey: ['release', releaseId],
+    queryFn: () => get<ReleaseResponse>(`/releases/${encodeURIComponent(releaseId)}`),
+  });
+};
+
+export const useHooks = () => {
+  const releaseId = useActiveTrackId();
+  return useQuery({
+    queryKey: ['hooks', releaseId],
+    queryFn: () => get<Hook[]>(`/releases/${encodeURIComponent(releaseId)}/hooks`),
+  });
+};
+
+export const useBounties = () => {
+  const releaseId = useActiveTrackId();
+  return useQuery({
+    queryKey: ['bounties', releaseId],
+    queryFn: () => get<Bounty[]>(`/releases/${encodeURIComponent(releaseId)}/bounties`),
+  });
+};
+
 export const useBounty = (id: string) =>
   useQuery({ queryKey: ['bounty', id], queryFn: () => get<BountyDetailResponse>(`/bounties/${id}`) });
 export const useReport = (id: string) =>
@@ -55,7 +129,14 @@ export const useClipperCommunity = (token: string, bountyId?: string) =>
     enabled: Boolean(token && bountyId),
     refetchInterval: 10_000,
   });
-export const useTimeline = () => useQuery({ queryKey: ['timeline'], queryFn: () => get<TimelineResponse>('/timeline') });
+
+export const useTimeline = () => {
+  const releaseId = useActiveTrackId();
+  return useQuery({
+    queryKey: ['timeline', releaseId],
+    queryFn: () => get<TimelineResponse>(`/releases/${encodeURIComponent(releaseId)}/timeline`),
+  });
+};
 export const useRadar = () => useQuery({ queryKey: ['radar'], queryFn: () => get<RadarResponse>('/radar') });
 
 export function useChooseHook() {

@@ -235,6 +235,7 @@ export const ro = {
   "nav.report": "Raport",
   "nav.settings": "Setări",
   "nav.timeline": "Calendar",
+  "nav.tracks": "Piese",
   "overview.activeCampaign": "Campania activă {title} rulează acum.",
   "overview.activeCreators": "clipperi activi",
   "overview.addReleaseStepsOnTheTimeline": "Adaugă pași de lansare din pagina Timeline.",
