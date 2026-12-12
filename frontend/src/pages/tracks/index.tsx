@@ -5,6 +5,7 @@ import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { TrackSelector } from '../../components/tracks/TrackSelector';
 import { UploadTrackModal } from '../../components/tracks/UploadTrackModal';
+import { useT } from '../../lib/i18n';
 import { selectTrack, useActiveTrack, useTracks } from '../../lib/tracks';
 
 function formatMb(bytes?: number) {
@@ -13,6 +14,7 @@ function formatMb(bytes?: number) {
 }
 
 export function TracksPage() {
+  const t = useT();
   const tracks = useTracks();
   const activeTrack = useActiveTrack();
   const [modalOpen, setModalOpen] = useState(false);
@@ -22,23 +24,25 @@ export function TracksPage() {
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2.5">
-            <h1 className="text-xl font-semibold tracking-tight text-[var(--fg)]">Releases &amp; Tracks</h1>
+            <h1 className="text-xl font-semibold tracking-tight text-[var(--fg)]">{t('tracks.heading')}</h1>
             <Badge tone="brand">
-              {tracks.length} {tracks.length === 1 ? 'track' : 'tracks'}
+              {tracks.length === 1
+                ? t('tracks.countOne', { count: tracks.length })
+                : t('tracks.countMany', { count: tracks.length })}
             </Badge>
           </div>
           <p className="mt-1 text-xs text-[var(--fg-2)]">
-            Switch between releases or upload a new master audio file for hook detection.
+            {t('tracks.subtitle')}
           </p>
         </div>
 
         <Button onClick={() => setModalOpen(true)}>
           <Upload className="h-4 w-4" />
-          <span>Upload track</span>
+          <span>{t('tracks.upload')}</span>
         </Button>
       </header>
 
-      <Card title="Sidebar selector preview">
+      <Card title={t('tracks.selectorPreview')}>
         <div className="max-w-[232px]">
           <TrackSelector />
         </div>
@@ -54,7 +58,7 @@ export function TracksPage() {
               title={track.title}
               actions={
                 <Badge tone={track.status === 'ready' ? 'success' : 'warning'}>
-                  {track.status === 'ready' ? 'Ready' : 'Analyzing...'}
+                  {track.status === 'ready' ? t('tracks.ready') : t('tracks.analyzing')}
                 </Badge>
               }
               className={isActive ? 'ring-1 ring-[var(--acc)]' : undefined}
@@ -69,7 +73,9 @@ export function TracksPage() {
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <Sparkles className="h-3.5 w-3.5 text-[var(--acc)]" />
-                    {track.hooksCount} {track.hooksCount === 1 ? 'hook' : 'hooks'}
+                    {track.hooksCount === 1
+                      ? t('tracks.hooksCountOne', { count: track.hooksCount })
+                      : t('tracks.hooksCount', { count: track.hooksCount })}
                   </span>
                 </div>
 
@@ -93,10 +99,10 @@ export function TracksPage() {
                     {isActive ? (
                       <>
                         <Check className="h-3.5 w-3.5 text-[var(--acc)]" />
-                        <span>Active</span>
+                        <span>{t('tracks.active')}</span>
                       </>
                     ) : (
-                      <span>Select</span>
+                      <span>{t('tracks.select')}</span>
                     )}
                   </Button>
                 </div>
