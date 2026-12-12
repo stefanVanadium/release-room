@@ -57,10 +57,10 @@ export function DropPage() {
 
   return (
     <div className="space-y-4">
-      <div>
+      <div className="sky-vivid rounded-lg px-5 py-4">
         <Badge tone="brand">Live drop</Badge>
-        <h1 className="mt-2 text-2xl font-semibold leading-tight">{SHOW.title}</h1>
-        <p className="text-sm text-ink-muted">
+        <h1 className="mt-2 text-2xl font-semibold leading-tight text-on-sky">{SHOW.title}</h1>
+        <p className="text-sm text-on-sky/80">
           {SHOW.venue} · {SHOW.date}
         </p>
       </div>

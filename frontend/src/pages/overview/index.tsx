@@ -116,10 +116,10 @@ export function OverviewPage() {
   const active = bounties.data?.find((b) => b.status === 'active') ?? null;
 
   const header = (
-    <div className="flex items-center justify-between gap-3">
+    <div className="sky-vivid flex items-center justify-between gap-3 rounded-lg px-5 py-4">
       <div>
-        <h1 className="text-xl font-semibold">Release Room</h1>
-        <p className="text-sm text-ink-muted">Release overview and active clipping campaign.</p>
+        <h1 className="text-xl font-semibold text-on-sky">Release Room</h1>
+        <p className="text-sm text-on-sky/80">Release overview and active clipping campaign.</p>
       </div>
       <Link
         to="/hooks"
