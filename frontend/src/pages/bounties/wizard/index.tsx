@@ -63,11 +63,11 @@ export function BountyNewPage() {
   if (!chosen) {
     return (
       <div className="space-y-4">
-        <h1 className="text-xl font-semibold">New bounty</h1>
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">New bounty</h1>
         <EmptyState
           title="Choose a hook first"
           description="Every bounty is built around the hook you picked. Pick one in Hook Studio, then come back."
-          action={<Link to="/hooks" className="inline-flex h-control items-center justify-center rounded bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-hover">Go to Hook Studio</Link>}
+          action={<Link to="/hooks" className="inline-flex h-control items-center justify-center rounded-full bg-[var(--acc)] px-4 text-sm font-medium text-[var(--onacc)] transition hover:brightness-105">Go to Hook Studio</Link>}
         />
       </div>
     );
@@ -123,9 +123,9 @@ export function BountyNewPage() {
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">New bounty</h1>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">New bounty</h1>
         <Link to="/bounties" className="text-sm text-ink-muted hover:text-ink">All bounties</Link>
       </div>
 
@@ -138,8 +138,8 @@ export function BountyNewPage() {
               key={label}
               aria-current={n === step ? 'step' : undefined}
               className={cx(
-                'flex items-center gap-2 rounded border px-3 h-control',
-                n === step ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-white text-ink-muted',
+                'flex items-center gap-2 rounded-full border px-3 h-control',
+                n === step ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-[var(--glass-2)] text-ink-muted',
               )}
             >
               <span className="font-mono">{done ? <Check className="h-3.5 w-3.5" /> : n}</span>
@@ -187,7 +187,7 @@ export function BountyNewPage() {
                   onChange={(e) => setTitle(e.target.value)}
                   maxLength={80}
                   placeholder="e.g. Neon Hearts — hook drop challenge"
-                  className="h-control w-full rounded border border-line px-3 text-sm"
+                  className="h-control w-full rounded-lg border border-line bg-[var(--glass-2)] px-3 text-sm"
                 />
               </Field>
               <Field label="Brief" hint={`${brief.length}/400`}>
@@ -197,7 +197,7 @@ export function BountyNewPage() {
                   maxLength={400}
                   rows={5}
                   placeholder="What should the clip feel like? What should creators avoid?"
-                  className="w-full rounded border border-line p-3 text-sm"
+                  className="w-full rounded-lg border border-line bg-[var(--glass-2)] p-3 text-sm"
                 />
               </Field>
             </div>
@@ -208,7 +208,7 @@ export function BountyNewPage() {
               <p className="text-sm text-ink-muted">Pick platforms and set the rate per 1,000 views.</p>
               <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {platforms.map((r) => (
-                  <fieldset key={r.platform} className="min-w-0 rounded border border-line p-3">
+                  <fieldset key={r.platform} className="min-w-0 rounded-lg border border-line bg-[var(--glass-2)] p-3">
                     <legend className="px-1 text-sm font-medium">{PLATFORM_LABEL[r.platform]}</legend>
                     <label className="flex items-center gap-2 text-sm">
                       <input type="checkbox" className="h-5 w-5 accent-brand" checked={!!enabled[r.platform]}
@@ -249,7 +249,7 @@ export function BountyNewPage() {
                   value={customRule}
                   onChange={(e) => setCustomRule(e.target.value)}
                   placeholder="Add your own rule"
-                  className="h-control min-w-0 flex-1 rounded border border-line px-3 text-sm"
+                  className="h-control min-w-0 flex-1 rounded-lg border border-line bg-[var(--glass-2)] px-3 text-sm"
                 />
                 <Button
                   variant="secondary"
@@ -277,7 +277,7 @@ export function BountyNewPage() {
                     step={1}
                     value={clipperCount}
                     onChange={(e) => setClipperCount(Math.max(1, Math.floor(Number(e.target.value))))}
-                    className="ml-2 h-control w-24 rounded border border-line px-2"
+                    className="ml-2 h-control w-24 rounded-lg border border-line bg-[var(--glass-2)] px-2"
                   />
                 </label>
                 <div className="text-sm font-medium">Total budget</div>
@@ -292,7 +292,7 @@ export function BountyNewPage() {
                     onChange={(e) => setBudget(Number(e.target.value))}
                     className="min-w-0 flex-1 accent-brand"
                   />
-                  <div className="flex h-control items-center rounded border border-line px-3">
+                  <div className="flex h-control items-center rounded-lg border border-line bg-[var(--glass-2)] px-3">
                     <span className="text-ink-muted">$</span>
                     <input
                       type="number"
@@ -309,15 +309,15 @@ export function BountyNewPage() {
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="space-y-1 text-sm font-medium">
                   <span className="block">Start date</span>
-                  <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="h-control w-full rounded border border-line px-2" />
+                  <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="h-control w-full rounded-lg border border-line bg-[var(--glass-2)] px-2" />
                 </label>
                 <label className="space-y-1 text-sm font-medium">
                   <span className="block">End date</span>
-                  <input type="date" value={endDate} min={startDate} onChange={(e) => setEndDate(e.target.value)} className="h-control w-full rounded border border-line px-2" />
+                  <input type="date" value={endDate} min={startDate} onChange={(e) => setEndDate(e.target.value)} className="h-control w-full rounded-lg border border-line bg-[var(--glass-2)] px-2" />
                 </label>
               </div>
               {budget < totalMin && (
-                <p className="rounded border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-300 [[data-theme='light']_&]:text-amber-800">
                   Cheapest approval across your platforms costs {fmtMoney(totalMin, true)} — budget is below that.
                 </p>
               )}
@@ -325,7 +325,7 @@ export function BountyNewPage() {
             </div>
           )}
 
-          {stepError && <p className="mt-4 text-sm text-red-700">{stepError}</p>}
+          {stepError && <p className="mt-4 text-sm text-rose-300 [[data-theme='light']_&]:text-rose-700">{stepError}</p>}
 
           <div className="mt-6 flex items-center justify-between gap-3">
             <Button
@@ -387,8 +387,8 @@ function ModelOption({ active, title, detail, onClick }: { active: boolean; titl
       onClick={onClick}
       aria-pressed={active}
       className={cx(
-        'rounded border p-4 text-left transition',
-        active ? 'border-brand bg-brand-soft' : 'border-line bg-white hover:bg-canvas',
+        'rounded-xl border p-4 text-left transition',
+        active ? 'border-brand bg-brand-soft' : 'border-line bg-[var(--glass-2)] hover:bg-[var(--glass)]',
       )}
     >
       <div className="text-sm font-semibold">{title}</div>
@@ -403,7 +403,7 @@ function NumInput({ label, value, onChange, disabled }: { label: string; value: 
       <span>{label}</span>
       <input type="number" inputMode="decimal" value={value} disabled={disabled} min={0}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="h-control w-full min-w-0 rounded border border-line px-2 text-right font-mono tabular-nums text-ink disabled:bg-canvas disabled:text-ink-muted" />
+        className="h-control w-full min-w-0 rounded-lg border border-line bg-[var(--glass-2)] px-2 text-right font-mono tabular-nums text-ink disabled:bg-canvas disabled:text-ink-muted" />
     </label>
   );
 }
