@@ -3,60 +3,12 @@ import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import { useT } from '../lib/i18n';
 import { useCurrency } from '../lib/currency';
-import { formatShortcut } from '../lib/platform';
 import { useBounties, useRelease } from '../api';
-import { ASK_COPILOT_EVENT, askCopilot } from './copilot';
+import { askCopilot } from './copilot';
 import { ThemeToggle } from './ThemeToggle';
 import { Skeleton } from './Skeleton';
 import { TrackSelector } from './tracks/TrackSelector';
 import { cx } from './cx';
-
-export function CopilotSlot({ children }: { children?: ReactNode }) {
-  const t = useT();
-  const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    const onAsk = () => setOpen(true);
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'j') {
-        e.preventDefault();
-        setOpen((v) => !v);
-      }
-    };
-    window.addEventListener(ASK_COPILOT_EVENT, onAsk);
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      window.removeEventListener(ASK_COPILOT_EVENT, onAsk);
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, []);
-
-  return (
-    <aside className={cx('cop-slot glass', open && 'open')} aria-label="Copilot">
-      {children ?? (
-        <>
-          <header
-            onClick={() => setOpen((v) => !v)}
-            className="flex cursor-pointer items-center gap-2.5 px-[18px] pb-3 pt-4 text-[13px] font-semibold"
-          >
-            <span
-              className="h-[22px] w-[22px] shrink-0 rounded-full"
-              style={{
-                background: 'radial-gradient(circle at 35% 30%, #fff, var(--acc) 40%, var(--acc-2) 75%)',
-                boxShadow: '0 0 18px -2px var(--acc)',
-              }}
-            />
-            <span>Copilot</span>
-            <span className="ml-auto text-xs font-normal text-[var(--fg-3)]">{formatShortcut('J')}</span>
-          </header>
-          <div className="flex flex-1 items-center justify-center px-5 text-center text-xs text-[var(--fg-3)]">
-            {t('copilot.connecting')}
-          </div>
-        </>
-      )}
-    </aside>
-  );
-}
 
 const SIDE_PINNED_KEY = 'rr-side-pinned';
 
@@ -315,7 +267,7 @@ export function AppShell({ copilot }: { copilot?: ReactNode }) {
         <Suspense fallback={<Skeleton />}><Outlet /></Suspense>
       </main>
 
-      <CopilotSlot>{copilot}</CopilotSlot>
+      {copilot}
     </div>
   );
 }
