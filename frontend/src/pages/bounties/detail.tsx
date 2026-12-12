@@ -1,7 +1,7 @@
 import { useT } from '../../lib/i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useParams } from 'react-router';
-import { AlertTriangle, ArrowLeft, Check, ExternalLink, Pause, Play, RotateCcw, X } from 'lucide-react';
+import { Link, useParams } from 'react-router';
+import { AlertTriangle, ArrowLeft, Check, Copy, ExternalLink, Pause, Play, RotateCcw, X } from 'lucide-react';
 import type { BountyDetailResponse, SubmissionStatus, SubmissionWithClipper } from '@rr/shared/types';
 import { useBounty, useRelease, useReviewSubmission } from '../../api';
 import { Badge } from '../../components/Badge';
@@ -38,7 +38,8 @@ export function BountyDetailPage() {
   const release = useRelease();
   const review = useReviewSubmission();
   const [filter, setFilter] = useState<Filter>('all');
-  const [undo, setUndo] = useState<{ submission: SubmissionWithClipper; previous: SubmissionStatus } | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [undo, setUndo] = useState<{ submission: SubmissionWithClipper; previous: SubmissionStatus; next: 'approved' | 'rejected' } | null>(null);
 
   const rows: SubmissionWithClipper[] = useMemo(() => bounty.data?.submissions ?? [], [bounty.data]);
   const filtered = rows.filter((s) =>
@@ -76,10 +77,13 @@ export function BountyDetailPage() {
   const totalViews = rows.reduce((n, s) => n + s.views, 0);
   const pending = rows.filter((s) => s.status === 'submitted').length;
   const flagged = rows.filter((s) => s.flagged).length;
+  const clipperToken = b.submissions[0]?.clipper.token ?? 'clip886b7534';
+  const clipperPath = `/c/${clipperToken}?bounty=${encodeURIComponent(b.id)}`;
 
   const setStatus = (s: SubmissionWithClipper, status: SubmissionStatus) => {
-    setUndo({ submission: s, previous: s.status });
-    review.mutate({ id: s.id, status: status === 'submitted' ? 'rejected' : status });
+    const next = status === 'submitted' ? 'rejected' : status;
+    setUndo({ submission: s, previous: s.status, next });
+    review.mutate({ id: s.id, status: next });
   };
 
   const columns: Column<SubmissionWithClipper>[] = [
@@ -198,6 +202,29 @@ export function BountyDetailPage() {
       </div>
       <p className="max-w-3xl text-sm text-ink-muted">{b.brief}</p>
 
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-[var(--glass-2)] px-4 py-2.5 text-sm">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <span className="text-xs uppercase tracking-wide text-ink-muted">{t('detail.clipperLink')}</span>
+          <Link to={clipperPath} className="truncate font-mono text-xs text-brand hover:underline">
+            {clipperPath}
+          </Link>
+        </div>
+        <Button
+          type="button"
+          variant="secondary"
+          className="h-8 shrink-0 px-3 text-xs"
+          onClick={() => {
+            const url = `${window.location.origin}${clipperPath}`;
+            void navigator.clipboard?.writeText(url).catch(() => {});
+            setCopied(true);
+            window.setTimeout(() => setCopied(false), 2000);
+          }}
+        >
+          {copied ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
+          {copied ? t('detail.copied') : t('detail.copy')}
+        </Button>
+      </div>
+
       {b.platforms.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {b.platforms.map((p) => (
@@ -273,10 +300,10 @@ export function BountyDetailPage() {
 
       {review.isError && <ErrorState message={review.error.message} onRetry={() => review.reset()} />}
 
-      {undo && !review.isPending && (
+      {undo && !review.isPending && !review.isError && (
         <div className="flex items-center justify-between gap-3 surface rounded-xl border border-line px-4 py-3 text-sm">
           <span>
-            {t('detail.changed', { name: undo.submission.clipper.handle, status: t(`detail.${undo.submission.status}`) })}
+            {t('detail.changed', { name: undo.submission.clipper.handle, status: t(`detail.${undo.next}`) })}
           </span>
           <Button
             variant="ghost"

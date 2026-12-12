@@ -182,7 +182,10 @@ export function createServices(db: ReturnType<typeof openDb>) {
 
   function getClipperHome(token: string): ClipperHomeResponse {
     const clipper = getClipper(token);
-    return { clipper, bounties: db.select().from(bounties).where(eq(bounties.status, 'active')).all().map(publicBounty) };
+    return {
+      clipper,
+      bounties: db.select().from(bounties).where(eq(bounties.status, 'active')).orderBy(sql`rowid DESC`).all().map(publicBounty),
+    };
   }
 
   function listClipperSubmissions(token: string) {
