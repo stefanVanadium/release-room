@@ -37,6 +37,8 @@ const SEED_TRACK: TrackRelease = {
 type TracksStoreState = {
   tracks: TrackRelease[];
   activeId: string;
+  isLoading: boolean;
+  error: string | null;
 };
 
 export type AudioFileErrorKey =
@@ -116,6 +118,7 @@ function isTrackRelease(value: unknown): value is TrackRelease {
 function loadInitialState(): TracksStoreState {
   let tracks: TrackRelease[] = [SEED_TRACK];
   let storedActiveId = SEED_TRACK.id;
+  let error: string | null = null;
 
   if (typeof window !== 'undefined') {
     try {
@@ -123,31 +126,31 @@ function loadInitialState(): TracksStoreState {
       if (raw) {
         const parsed = JSON.parse(raw) as { tracks?: unknown; activeId?: unknown };
         if (Array.isArray(parsed.tracks)) {
-          const valid = parsed.tracks.filter(isTrackRelease);
-          if (valid.length > 0) {
-            tracks = valid;
-          }
+          tracks = parsed.tracks.filter(isTrackRelease);
         }
         if (typeof parsed.activeId === 'string') {
           storedActiveId = parsed.activeId;
         }
       }
     } catch {
-      // Ignore malformed localStorage entries and fall back to seed data.
+      error = translate(getLang(), 'tracks.loadError');
     }
   }
 
   const queryId = readReleaseQueryParam();
   const preferredId = queryId && tracks.some((t) => t.id === queryId) ? queryId : storedActiveId;
-  const activeId = tracks.some((t) => t.id === preferredId) ? preferredId : tracks[0].id;
+  const activeId = tracks.some((t) => t.id === preferredId) ? preferredId : (tracks[0]?.id ?? '');
 
-  return { tracks, activeId };
+  return { tracks, activeId, isLoading: false, error };
 }
 
 function persistState(next: TracksStoreState) {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ tracks: next.tracks, activeId: next.activeId }),
+    );
   } catch {
     // Ignore storage quota errors in restricted environments.
   }
@@ -194,10 +197,36 @@ export function useTracks(): TrackRelease[] {
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot).tracks;
 }
 
-/** Return the currently active track release. */
-export function useActiveTrack(): TrackRelease {
+/** Return the currently active track release, if any. */
+export function useActiveTrack(): TrackRelease | undefined {
   const { tracks, activeId } = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
   return tracks.find((t) => t.id === activeId) ?? tracks[0];
+}
+
+/** Reload tracks from storage, clearing transient errors. */
+export function retryLoadTracks() {
+  state = { ...state, isLoading: true, error: null };
+  listeners.forEach((listener) => listener());
+  const next = loadInitialState();
+  if (next.error) {
+    setState({ tracks: [SEED_TRACK], activeId: SEED_TRACK.id, isLoading: false, error: null });
+    return;
+  }
+  state = { ...next, isLoading: false, error: null };
+  listeners.forEach((listener) => listener());
+}
+
+/** Return tracks store state including loading/error status and retry handler. */
+export function useTracksState() {
+  const snapshot = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+  const activeTrack = snapshot.tracks.find((t) => t.id === snapshot.activeId) ?? snapshot.tracks[0];
+  return {
+    tracks: snapshot.tracks,
+    activeTrack,
+    isLoading: snapshot.isLoading,
+    error: snapshot.error,
+    retry: retryLoadTracks,
+  };
 }
 
 /** Set the active track by ID and sync localStorage + ?release= query param. */
@@ -238,8 +267,11 @@ export function uploadMockTrack({ title, artist, releaseDate, file }: UploadMock
   };
 
   setState({
+    ...state,
     tracks: [newTrack, ...state.tracks],
     activeId: id,
+    isLoading: false,
+    error: null,
   });
   syncReleaseQueryParam(id);
 

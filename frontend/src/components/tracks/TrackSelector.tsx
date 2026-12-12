@@ -18,14 +18,19 @@ export function TrackSelector() {
             <Disc3 className="h-4 w-4" aria-hidden="true" />
           </div>
           <div className="min-w-0 flex-1">
-            <div className="truncate text-xs font-semibold text-[var(--fg)]">{activeTrack.title}</div>
+            <div className="truncate text-xs font-semibold text-[var(--fg)]">
+              {activeTrack ? activeTrack.title : t('tracks.emptyTitle')}
+            </div>
             <div className="truncate text-[11px] text-[var(--fg-2)]">
-              {activeTrack.artist} ·{' '}
-              {activeTrack.status === 'analyzing'
-                ? t('tracks.analyzing')
-                : activeTrack.hooksCount === 1
-                  ? t('tracks.hooksCountOne', { count: activeTrack.hooksCount })
-                  : t('tracks.hooksCount', { count: activeTrack.hooksCount })}
+              {!activeTrack
+                ? t('tracks.countMany', { count: 0 })
+                : `${activeTrack.artist} · ${
+                    activeTrack.status === 'analyzing'
+                      ? t('tracks.analyzing')
+                      : activeTrack.hooksCount === 1
+                        ? t('tracks.hooksCountOne', { count: activeTrack.hooksCount })
+                        : t('tracks.hooksCount', { count: activeTrack.hooksCount })
+                  }`}
             </div>
           </div>
         </div>
@@ -33,15 +38,20 @@ export function TrackSelector() {
         <div className="relative">
           <select
             aria-label={t('tracks.selectActive')}
-            value={activeTrack.id}
+            value={activeTrack?.id ?? ''}
+            disabled={tracks.length === 0}
             onChange={(event) => selectTrack(event.target.value)}
-            className="w-full appearance-none rounded-lg border border-[var(--line-glass)] bg-[var(--glass)] py-1.5 pl-2.5 pr-7 text-xs font-medium text-[var(--fg)] transition-colors hover:border-[var(--acc)] focus:border-[var(--acc)]"
+            className="w-full appearance-none rounded-lg border border-[var(--line-glass)] bg-[var(--glass)] py-1.5 pl-2.5 pr-7 text-xs font-medium text-[var(--fg)] transition-colors hover:border-[var(--acc)] focus:border-[var(--acc)] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {tracks.map((track) => (
-              <option key={track.id} value={track.id}>
-                {track.title} ({track.status === 'analyzing' ? t('tracks.analyzing') : track.artist})
-              </option>
-            ))}
+            {tracks.length === 0 ? (
+              <option value="">{t('tracks.emptyTitle')}</option>
+            ) : (
+              tracks.map((track) => (
+                <option key={track.id} value={track.id}>
+                  {track.title} ({track.status === 'analyzing' ? t('tracks.analyzing') : track.artist})
+                </option>
+              ))
+            )}
           </select>
           <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--fg-2)]" aria-hidden="true" />
         </div>

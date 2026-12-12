@@ -93,19 +93,28 @@ export function ReportPage() {
     <div className="space-y-4">
       <header className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[var(--fg)]">{bounty.data?.title ?? t("report.campaignReport")}</h1>
-          <p className="flex items-center gap-2 text-sm text-ink-muted">
-            {bounty.data ? (
-              <>
-                <span>
-                  {fmtDate(bounty.data.startsAt)} → {fmtDate(bounty.data.endsAt)}
-                </span>
-                <Badge tone={STATUS_TONE[bounty.data.status]}>{t(`report.status.${bounty.data.status}`)}</Badge>
-              </>
-            ) : (
-              t("report.viewsCostAndStreamingLiftFor")
-            )}
-          </p>
+          {bounty.isLoading ? (
+            <>
+              <Skeleton className="h-8 w-64" />
+              <Skeleton className="mt-1.5 h-5 w-48" />
+            </>
+          ) : (
+            <>
+              <h1 className="text-2xl font-semibold tracking-tight text-[var(--fg)]">{bounty.data?.title ?? t("report.campaignReport")}</h1>
+              <p className="flex items-center gap-2 text-sm text-ink-muted">
+                {bounty.data ? (
+                  <>
+                    <span>
+                      {fmtDate(bounty.data.startsAt)} → {fmtDate(bounty.data.endsAt)}
+                    </span>
+                    <Badge tone={STATUS_TONE[bounty.data.status]}>{t(`report.status.${bounty.data.status}`)}</Badge>
+                  </>
+                ) : (
+                  t("report.viewsCostAndStreamingLiftFor")
+                )}
+              </p>
+            </>
+          )}
         </div>
         <ButtonLink to={`/bounties/${id}`} variant="secondary">
           <ArrowLeft className="h-4 w-4" /> {t("report.allClips")}
@@ -145,11 +154,27 @@ export function ReportPage() {
         )}
       </div>
 
-      {(sponsor || reportSponsor) && (
-        <Card
-          title={t('report.sponsorImpact')}
-          actions={sponsor ? <SponsorBadge sponsor={sponsor} /> : undefined}
-        >
+      <Card
+        title={t('report.sponsorImpact')}
+        actions={sponsor ? <SponsorBadge sponsor={sponsor} /> : undefined}
+      >
+        {bounty.isLoading || report.isLoading ? (
+          <Skeleton className="h-24 w-full" />
+        ) : bounty.isError || report.isError ? (
+          <ErrorState
+            message={(bounty.error ?? report.error)?.message}
+            onRetry={() => {
+              if (bounty.isError) void bounty.refetch();
+              if (report.isError) void report.refetch();
+            }}
+          />
+        ) : !sponsor && !reportSponsor ? (
+          <EmptyState
+            className="py-6"
+            title={t('report.noSponsorTitle')}
+            description={t('report.noSponsorDesc')}
+          />
+        ) : (
           <div className="space-y-3">
             {sponsor?.requiredMention && (
               <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -180,10 +205,12 @@ export function ReportPage() {
               )}
             </div>
           </div>
-        </Card>
-      )}
+        )}
+      </Card>
 
-      {report.data && views.length === 0 && streams.length === 0 ? (
+      {report.isError ? (
+        <ErrorState message={report.error.message} onRetry={() => void report.refetch()} />
+      ) : report.data && views.length === 0 && streams.length === 0 ? (
         <EmptyState
           title={t("report.noDataYet")}
           description={t("report.theReportFillsInOnceClips")}
@@ -192,7 +219,7 @@ export function ReportPage() {
         <div className="grid gap-4 xl:grid-cols-2">
           <Card title={t("report.clipViewsPerDay")}>
             {report.isLoading ? (
-              <Skeleton className="h-64" />
+              <Skeleton className="h-[260px] w-full" />
             ) : views.length === 0 ? (
               <EmptyState title={t("report.noViewsYet")} description={t("report.approvedClipsAppearHereDayBy")} />
             ) : (
@@ -222,7 +249,7 @@ export function ReportPage() {
 
           <Card title={t("report.streamingVsBaseline")}>
             {report.isLoading ? (
-              <Skeleton className="h-64" />
+              <Skeleton className="h-[260px] w-full" />
             ) : streams.length === 0 ? (
               <EmptyState title={t("report.noStreamingData")} description={t("report.runTheSeedToGet28")} />
             ) : (
@@ -274,7 +301,21 @@ export function ReportPage() {
         actions={<span className="text-xs text-ink-muted tabular-nums">{t('report.soundViewsTotal', { count: fmtCompact(soundTotalViews) })}</span>}
       >
         {report.isLoading || bounty.isLoading ? (
-          <Skeleton className="h-32" />
+          <Skeleton className="h-44 w-full" />
+        ) : report.isError || bounty.isError ? (
+          <ErrorState
+            message={(report.error ?? bounty.error)?.message}
+            onRetry={() => {
+              if (report.isError) void report.refetch();
+              if (bounty.isError) void bounty.refetch();
+            }}
+          />
+        ) : soundRows.length === 0 || soundTotalViews === 0 ? (
+          <EmptyState
+            className="py-6"
+            title={t('report.noSoundDataTitle')}
+            description={t('report.noSoundDataDesc')}
+          />
         ) : (
           <div className="space-y-2.5">
             {soundRows.map(({ sound, clips, views: soundViews }) => {
