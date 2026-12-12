@@ -54,7 +54,7 @@ export function registerAiRoutes(api: FastifyInstance, services: Services) {
   const conversations = new Map<string, Conversation>();
   const byName = new Map(tools.map((tool) => [tool.name, tool]));
   const toolSpecs = tools.map(({ name, description, input }) => {
-    const schema = zodToJsonSchema(input, { target: 'openApi3', $refStrategy: 'none' });
+    const schema = zodToJsonSchema(input, { target: 'jsonSchema7', $refStrategy: 'none' });
     return { name, description, input_schema: { ...schema, type: 'object' as const } };
   });
 
@@ -98,7 +98,7 @@ export function registerAiRoutes(api: FastifyInstance, services: Services) {
       }
 
       const request = {
-        model: 'claude-opus-5-5',
+        model: process.env.AI_MODEL || 'claude-opus-5-5',
         max_tokens: 2048,
         thinking: { type: 'adaptive' as const },
         output_config: { effort: 'low' as const },
