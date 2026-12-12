@@ -1,7 +1,7 @@
-import { Link } from 'react-router';
 import type { Bounty } from '@rr/shared/types';
 import { useBounties, useHooks, useRelease, useReport } from '../../api';
 import { Badge } from '../../components/Badge';
+import { ButtonLink } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorState } from '../../components/ErrorState';
@@ -48,18 +48,12 @@ function ActiveCampaignBlock({ bounty }: { bounty: Bounty }) {
         title="Active campaign"
         actions={
           <div className="flex items-center gap-2">
-            <Link
-              to={`/bounties/${bounty.id}/report`}
-              className="inline-flex h-control items-center rounded border border-line bg-white px-4 text-sm font-medium text-ink transition hover:bg-canvas"
-            >
+            <ButtonLink to={`/bounties/${bounty.id}/report`} variant="secondary">
               Campaign report
-            </Link>
-            <Link
-              to={`/bounties/${bounty.id}`}
-              className="inline-flex h-control items-center rounded bg-brand px-4 text-sm font-medium text-on-brand transition hover:bg-brand-hover"
-            >
+            </ButtonLink>
+            <ButtonLink to={`/bounties/${bounty.id}`} variant="primary">
               Review clips
-            </Link>
+            </ButtonLink>
           </div>
         }
       >
@@ -121,12 +115,9 @@ export function OverviewPage() {
         <h1 className="text-xl font-semibold">Release Room</h1>
         <p className="text-sm text-ink-muted">Release overview and active clipping campaign.</p>
       </div>
-      <Link
-        to="/hooks"
-        className="inline-flex h-control items-center rounded border border-line bg-white px-4 text-sm font-medium text-ink transition hover:bg-canvas"
-      >
+      <ButtonLink to="/hooks" variant="secondary">
         Hook Studio
-      </Link>
+      </ButtonLink>
     </div>
   );
 
@@ -199,12 +190,9 @@ export function OverviewPage() {
               : 'Pick a hook in Hook Studio and launch a bounty to start clipping.'
           }
           action={
-            <Link
-              to="/bounties/new"
-              className="inline-flex h-control items-center rounded bg-brand px-4 text-sm font-medium text-on-brand transition hover:bg-brand-hover"
-            >
+            <ButtonLink to="/bounties/new" variant="primary">
               Launch bounty
-            </Link>
+            </ButtonLink>
           }
         />
       )}
