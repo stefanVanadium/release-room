@@ -142,7 +142,7 @@ function SubmitForm({ token, bounty, exhausted }: { token: string; bounty: Bount
         <label className="block text-sm">
           <span className="mb-1 block text-xs font-medium uppercase tracking-wide text-ink-muted">Platform</span>
           <select
-            className="h-11 w-full rounded border border-line bg-white px-3 text-sm"
+            className="h-11 w-full rounded border border-[var(--line-glass)] bg-[var(--glass-2)] px-3 text-sm text-[var(--fg)]"
             value={platform}
             onChange={(e) => setPlatform(e.target.value as typeof platform)}
           >
@@ -158,8 +158,8 @@ function SubmitForm({ token, bounty, exhausted }: { token: string; bounty: Bount
           <span className="mb-1 block text-xs font-medium uppercase tracking-wide text-ink-muted">Clip link</span>
           <input
             className={cx(
-              'h-11 w-full rounded border bg-white px-3 text-sm',
-              error ? 'border-red-400' : 'border-line',
+              'h-11 w-full rounded border bg-[var(--glass-2)] px-3 text-sm text-[var(--fg)]',
+              error ? 'border-red-400' : 'border-[var(--line-glass)]',
             )}
             placeholder="https://tiktok.com/@you/video/..."
             inputMode="url"

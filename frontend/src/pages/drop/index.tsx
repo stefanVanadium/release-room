@@ -113,7 +113,7 @@ export function DropPage() {
             <button
               type="button"
               onClick={() => inputRef.current?.click()}
-              className="flex w-full flex-col items-center gap-2 rounded border border-dashed border-line bg-white px-4 py-8 text-sm text-ink-muted hover:bg-canvas"
+              className="flex w-full flex-col items-center gap-2 rounded border border-dashed border-[var(--line-glass)] bg-[var(--glass-2)] px-4 py-8 text-sm text-[var(--fg-2)] transition-colors hover:bg-[var(--row-hover)]"
             >
               <Upload className="h-5 w-5" />
               Pick a video or photo from your phone
@@ -133,7 +133,7 @@ export function DropPage() {
             onChange={(e) => setHandle(e.target.value)}
             autoComplete="off"
             placeholder="@yourname"
-            className="mt-1 h-11 w-full rounded border border-line bg-white px-3 text-sm"
+            className="mt-1 h-11 w-full rounded border border-[var(--line-glass)] bg-[var(--glass-2)] px-3 text-sm text-[var(--fg)]"
           />
           <p className="mt-2 text-xs text-ink-muted">So the team can credit you if your clip makes the edit.</p>
         </Card>
