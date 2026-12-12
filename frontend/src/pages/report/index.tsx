@@ -152,7 +152,7 @@ export function ReportPage() {
                     formatter={(value: number) => [fmtNumber(value), t("report.views2")]}
                     labelFormatter={(value: string) => fmtDate(value)}
                   />
-                  <Area type="monotone" dataKey={t("report.views2")} stroke={chart.primary} strokeWidth={2} fill="url(#viewsFill)" />
+                  <Area type="monotone" dataKey="views" stroke={chart.primary} strokeWidth={2} fill="url(#viewsFill)" />
                 </AreaChart>
               </ResponsiveContainer>
             )}
@@ -199,7 +199,7 @@ export function ReportPage() {
                       label={{ value: t("report.bountyStart"), position: 'insideTopRight', fill: chart.primary, fontSize: 11 }}
                     />
                   )}
-                  <Area type="monotone" dataKey={t("report.streams")} stroke={chart.primary} strokeWidth={2} fill="url(#streamsFill)" />
+                  <Area type="monotone" dataKey="streams" stroke={chart.primary} strokeWidth={2} fill="url(#streamsFill)" />
                 </AreaChart>
               </ResponsiveContainer>
             )}
@@ -225,7 +225,7 @@ export function ReportPage() {
                 header: t("report.platform"),
                 render: (row) => <Badge tone="brand">{row.clipper.platform}</Badge>,
               },
-              { key: t("report.views2"), header: t("report.views"), align: 'right', render: (row) => fmtNumber(row.views) },
+              { key: 'views', header: t("report.views"), align: 'right', render: (row) => fmtNumber(row.views) },
               { key: 'payout', header: t("report.paid"), align: 'right', render: (row) => fmtMoney(row.payout, true) },
             ]}
           />

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 
 const VERTEX_SHADER = 'attribute vec2 p;void main(){gl_Position=vec4(p,0,1);}';
-const FRAGMENT_SHADER = `precision mediump float;
+const FRAGMENT_SHADER = `precision highp float;
 uniform vec2 r;
 uniform float t;
 uniform vec3 c1,c2,c3,c4;
@@ -127,14 +127,18 @@ export function Backdrop() {
     };
 
     const resize = () => {
-      cv.width = Math.max(1, Math.floor(window.innerWidth * SCALE));
-      cv.height = Math.max(1, Math.floor(window.innerHeight * SCALE));
+      const w = cv.clientWidth || window.innerWidth;
+      const h = cv.clientHeight || window.innerHeight;
+      cv.width = Math.max(1, Math.floor(w * SCALE));
+      cv.height = Math.max(1, Math.floor(h * SCALE));
       gl.viewport(0, 0, cv.width, cv.height);
       if (still) draw(20);
     };
 
     resize();
     window.addEventListener('resize', resize);
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
+    ro?.observe(cv);
 
     const observer = new MutationObserver(() => {
       cols = readPalette();
@@ -162,6 +166,7 @@ export function Backdrop() {
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
+      ro?.disconnect();
       document.removeEventListener('visibilitychange', onVisibility);
       observer.disconnect();
     };
@@ -173,7 +178,7 @@ export function Backdrop() {
         ref={canvasRef}
         id="fx"
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 h-screen w-screen"
+        className="pointer-events-none fixed inset-0 z-0 h-full w-full"
         style={{ opacity: 'var(--int)' }}
       />
       <div className="grain" aria-hidden="true" />
