@@ -105,10 +105,11 @@ export function seed(db: Db) {
     budget: 3000, spent, startsAt: BOUNTY_START, endsAt: BOUNTY_END,
   }).run();
 
-  // ViewPoints: each submission's views spread over days from its submission date (decaying)
+  // ViewPoints: approved submissions' views spread over days from their submission date (decaying),
+  // so review approve/reject can add/remove a clip's views without double-counting the seed.
   const days = Array.from({ length: 14 }, (_, d) => addDays(BOUNTY_START, d));
   const daily = new Map(days.map((d) => [d, 0]));
-  for (const s of subs) {
+  for (const s of subs.filter((s) => s.status === 'approved')) {
     const from = days.indexOf(s.submittedAt.slice(0, 10));
     const span = days.length - from;
     const w = Array.from({ length: span }, (_, k) => Math.pow(0.7, k));
