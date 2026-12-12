@@ -18,7 +18,7 @@ export function LeaderboardCard({ currentHandle }: { currentHandle?: string }) {
         <div className="rounded-xl border border-[var(--line-glass)] bg-[var(--glass-2)] p-3.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--acc)]">
-              <Sparkles className="h-3.5 w-3.5 shrink-0" />
+              <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>{t('clipper.clipOfWeek')}</span>
             </div>
             <Badge tone="neutral">{clipOfWeek.platform}</Badge>
@@ -36,7 +36,7 @@ export function LeaderboardCard({ currentHandle }: { currentHandle?: string }) {
 
         <div className="border-t border-[var(--line-glass)] pt-4">
           <div className="mb-2.5 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-[var(--fg-3)]">
-            <Trophy className="h-3.5 w-3.5 shrink-0" />
+            <Trophy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{t('clipper.leaderboardTitle')}</span>
           </div>
 

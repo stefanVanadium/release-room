@@ -360,6 +360,7 @@ export function BountyNewPage() {
                 <input
                   value={customRule}
                   onChange={(e) => setCustomRule(e.target.value)}
+                  aria-label={t('wizard.ownRule')}
                   placeholder={t('wizard.ownRule')}
                   className="h-control min-w-0 flex-1 rounded-lg border border-line bg-[var(--glass-2)] px-3 text-sm"
                 />
@@ -416,7 +417,7 @@ export function BountyNewPage() {
                       min={MIN_BUDGET}
                       step={0.01}
                       onChange={(e) => setBudgetInput(e.target.value ? e.target.valueAsNumber : undefined)}
-                      className="w-24 bg-transparent text-right font-mono tabular-nums outline-none"
+                      className="w-24 bg-transparent text-right font-mono tabular-nums"
                     />
                   </div>
                 </div>

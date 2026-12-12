@@ -138,7 +138,7 @@ export function BountyDetailPage() {
             onClick={() => setStatus(s, 'approved')}
             aria-label={t('detail.approveBy', { name: s.clipper.handle })}
           >
-            <Check className="h-4 w-4" /> {t('detail.approve')}
+            <Check className="h-4 w-4" aria-hidden="true" /> {t('detail.approve')}
           </Button>
           {s.status !== 'rejected' && (
             <Button
@@ -148,7 +148,7 @@ export function BountyDetailPage() {
               onClick={() => setStatus(s, 'rejected')}
               aria-label={t('detail.rejectBy', { name: s.clipper.handle })}
             >
-              <X className="h-4 w-4" /> {t('detail.reject')}
+              <X className="h-4 w-4" aria-hidden="true" /> {t('detail.reject')}
             </Button>
           )}
         </div>
@@ -266,7 +266,7 @@ export function BountyDetailPage() {
               setUndo(null);
             }}
           >
-            <RotateCcw className="h-4 w-4" /> {t('detail.undo')}
+            <RotateCcw className="h-4 w-4" aria-hidden="true" /> {t('detail.undo')}
           </Button>
         </div>
       )}
@@ -278,6 +278,7 @@ export function BountyDetailPage() {
           <div role="group" aria-label={t('detail.filter')} className="flex flex-wrap gap-1">
             {(['all', 'submitted', 'approved', 'rejected', 'flagged'] as Filter[]).map((f) => (
               <button
+                type="button"
                 key={t(`detail.${f}`)}
                 onClick={() => setFilter(f)}
                 aria-pressed={filter === f}

@@ -77,7 +77,7 @@ export function HookCard({
 
       <footer className="mt-auto flex items-center justify-end gap-2 pt-1">
         <Button type="button" variant="secondary" onClick={onPlay} className="px-3">
-          {active ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+          {active ? <Pause className="h-3.5 w-3.5" aria-hidden="true" /> : <Play className="h-3.5 w-3.5" aria-hidden="true" />}
           {active ? t("hooks.pause") : t("hooks.play")}
         </Button>
         <Button type="button" variant="primary" onClick={onChoose} disabled={choosing || hook.chosen} className="px-3">

@@ -207,7 +207,7 @@ export function SoundMap({ sounds, currentArtist, onSelectSound }: Props) {
                 tabIndex={0}
                 role="button"
                 aria-label={t("radar.point", { name: p.sound.soundName, artist: p.sound.artist, uses: fmtNumber(p.sound.uses), percent: `${p.pct >= 0 ? '+' : ''}${Math.round(p.pct)}` })}
-                className="cursor-pointer outline-none"
+                className="cursor-pointer"
                 onMouseEnter={() => setActiveId(p.sound.id)}
                 onMouseLeave={() => setActiveId((id) => (id === p.sound.id ? null : id))}
                 onFocus={() => setActiveId(p.sound.id)}
@@ -250,7 +250,13 @@ export function SoundMap({ sounds, currentArtist, onSelectSound }: Props) {
             <div className="truncate text-[var(--fg-2)]">{active.sound.artist}</div>
             <div className="mt-1.5 flex items-center justify-between gap-2 font-mono tabular-nums">
               <span>{fmtNumber(active.sound.uses)} {t("radar.uses")}</span>
-              <span className={active.sound.delta24h >= 0 ? 'text-emerald-500' : 'text-rose-500'}>
+              <span
+                className={
+                  active.sound.delta24h >= 0
+                    ? 'text-emerald-400 [[data-theme=light]_&]:text-emerald-700'
+                    : 'text-rose-400 [[data-theme=light]_&]:text-rose-700'
+                }
+              >
                 {active.sound.delta24h >= 0 ? '+' : '−'}
                 {fmtNumber(Math.abs(active.sound.delta24h))} ({active.pct >= 0 ? '+' : ''}
                 {Math.round(active.pct)}%)
