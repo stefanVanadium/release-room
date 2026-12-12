@@ -30,4 +30,22 @@ describe('api', () => {
     const rev = (await app.inject({ method: 'POST', url: `/api/submissions/${a.id}/review`, payload: { status: 'approved' } })).json();
     expect(rev.payout).toBe(a.estimatedPayout);
   });
+
+  it('views series equals approved views and moves by exactly one clip on approve/reject', async () => {
+    const detail = (await app.inject('/api/bounties/bounty-1')).json();
+    const approvedViews = detail.submissions.filter((s: { status: string }) => s.status === 'approved')
+      .reduce((a: number, s: { views: number }) => a + s.views, 0);
+    const series = async () =>
+      (await app.inject('/api/bounties/bounty-1/report')).json().views.reduce((a: number, p: { views: number }) => a + p.views, 0);
+    expect(await series()).toBe(approvedViews);
+
+    // pick a submission that is not approved yet, so approving it has to add its views once
+    const pending = detail.submissions.find((s: { status: string }) => s.status !== 'approved');
+    const approve = await app.inject({ method: 'POST', url: `/api/submissions/${pending.id}/review`, payload: { status: 'approved' } });
+    expect(approve.statusCode).toBe(200);
+    expect(await series()).toBe(approvedViews + pending.views);
+
+    await app.inject({ method: 'POST', url: `/api/submissions/${pending.id}/review`, payload: { status: 'rejected' } });
+    expect(await series()).toBe(approvedViews);
+  });
 });
