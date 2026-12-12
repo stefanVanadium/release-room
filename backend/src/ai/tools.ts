@@ -43,6 +43,14 @@ export const tools: ToolDef[] = [
     (_, services) => services.listBounties()),
   defineTool('get_bounty', 'Get a bounty and its submissions.', id, false,
     ({ id }, services) => services.getBountyDetail(id)),
+  defineTool('draft_brief', 'Draft editable creator-facing text for an existing bounty.', bountyId, false,
+    ({ bountyId }, services) => {
+      const bounty = services.getBountyDetail(bountyId);
+      const sections = [bounty.title, bounty.brief];
+      if (bounty.platforms.length) sections.push(`Platforms: ${bounty.platforms.map(({ platform }) => platform).join(', ')}`);
+      if (bounty.rules.length) sections.push(`Rules:\n${bounty.rules.map((rule) => `- ${rule}`).join('\n')}`);
+      return { bountyId, brief: sections.join('\n\n') };
+    }),
   defineTool('create_bounty', 'Launch a seven-day bounty from a hook with a budget and platform payout settings.', createBountyInput, true,
     (input, services) => {
       const release = services.getRelease();
