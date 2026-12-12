@@ -73,7 +73,7 @@ export function DropPage() {
       </Card>
 
       {poolCount > 0 && (
-        <div className="glass flex items-center gap-2.5 rounded-[16px] border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-400">
+        <div className="glass flex items-center gap-2.5 rounded-[16px] border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-400 [[data-theme=light]_&]:text-emerald-700">
           <PartyPopper className="h-4 w-4 shrink-0" />
           <span>{t('drop.received')}</span>
         </div>
@@ -106,7 +106,7 @@ export function DropPage() {
                   {t('drop.change')}
                 </Button>
               </div>
-              {problem && <p className="text-sm text-rose-400">{problem}</p>}
+              {problem && <p className="text-sm text-rose-400 [[data-theme=light]_&]:text-rose-700">{problem}</p>}
             </div>
           ) : (
             <button
@@ -119,7 +119,7 @@ export function DropPage() {
               <span className="text-xs text-[var(--fg-3)]">{t('drop.under', { max: MAX_MB })}</span>
             </button>
           )}
-          {touched && !file && <p className="mt-2 text-sm text-rose-400">{t('drop.choose')}</p>}
+          {touched && !file && <p className="mt-2 text-sm text-rose-400 [[data-theme=light]_&]:text-rose-700">{t('drop.choose')}</p>}
         </Card>
 
         <Card title={t('drop.credit')}>
@@ -149,7 +149,7 @@ export function DropPage() {
               {t('drop.permissionText', { artist: SHOW.artist })}
             </span>
           </label>
-          {touched && !consent && <p className="mt-2 text-sm text-rose-400">{t('drop.permissionError')}</p>}
+          {touched && !consent && <p className="mt-2 text-sm text-rose-400 [[data-theme=light]_&]:text-rose-700">{t('drop.permissionError')}</p>}
         </Card>
 
         <Button type="submit" disabled={touched && !ready} className={cx('h-11 w-full', !ready && 'opacity-90')}>

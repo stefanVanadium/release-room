@@ -35,7 +35,7 @@ export function ToolChip({ tool }: { tool: CopilotToolCall }) {
         className="flex w-full items-center gap-1.5 px-2 py-1 text-left transition-colors hover:text-[var(--fg)]"
       >
         {tool.status === 'error' ? (
-          <AlertCircle className="h-3 w-3 shrink-0 text-rose-400" />
+          <AlertCircle className="h-3 w-3 shrink-0 text-rose-400 [[data-theme=light]_&]:text-rose-700" />
         ) : (
           <Check className="h-3 w-3 shrink-0 text-[var(--acc)]" />
         )}

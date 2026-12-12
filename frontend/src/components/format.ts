@@ -35,9 +35,9 @@ export const fmtOffset = (days: number) => (days === 0 ? 'T' : days < 0 ? `T${da
 export const chart = {
   primary: 'var(--acc)',
   secondary: 'var(--acc-2)',
-  accent: '#f0a8d8',
+  accent: 'var(--chart-accent)',
   muted: 'var(--fg-2)',
-  grid: 'var(--line-glass)',
-  positive: '#34d399',
-  negative: '#fb7185',
+  grid: 'var(--chart-grid)',
+  positive: 'var(--chart-positive)',
+  negative: 'var(--chart-negative)',
 } as const;
