@@ -25,8 +25,8 @@ export default function App() {
       </Route>
       <Route element={<ClipperLayout />}>
         <Route path="c/:token" element={<ClipperPage />} />
+        <Route path="drop" element={<DropPage />} />
       </Route>
-      <Route path="drop" element={<DropPage />} />
     </Routes>
   );
 }
