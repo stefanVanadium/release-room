@@ -16,6 +16,7 @@ import { RadarPage } from './pages/radar';
 import { ReportPage } from './pages/report';
 import { SettingsPage } from './pages/settings';
 import { TimelinePage } from './pages/timeline';
+import { TracksPage } from './pages/tracks';
 
 export default function App() {
   const [lang] = useLang();
@@ -33,6 +34,7 @@ export default function App() {
           <Route path="bounties/:id" element={<BountyDetailPage />} />
           <Route path="bounties/:id/report" element={<ReportPage />} />
           <Route path="timeline" element={<TimelinePage />} />
+          <Route path="tracks" element={<TracksPage />} />
           <Route path="radar" element={<RadarPage />} />
           <Route path="how-to" element={<HowToPage />} />
           <Route path="settings" element={<SettingsPage />} />
