@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState, type ChangeEvent, type DragEvent, t
 import { useT } from '../../lib/i18n';
 import { uploadMockTrack, validateAudioFileCode, type AudioFileErrorKey, type TrackRelease } from '../../lib/tracks';
 import { Button } from '../Button';
+import { ErrorState } from '../ErrorState';
 import { cx } from '../cx';
 
 type Props = {
@@ -31,6 +32,7 @@ export function UploadTrackModal({ open, onClose, onUploaded }: Props) {
 
   const [file, setFile] = useState<File | null>(null);
   const [fileErrorKey, setFileErrorKey] = useState<AudioFileErrorKey | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const [title, setTitle] = useState('');
   const [artist, setArtist] = useState('Mara Vane');
@@ -51,6 +53,7 @@ export function UploadTrackModal({ open, onClose, onUploaded }: Props) {
     if (open) {
       setFile(null);
       setFileErrorKey(null);
+      setSubmitError(null);
       setDragging(false);
       setTitle('');
       setArtist('Mara Vane');
@@ -67,10 +70,12 @@ export function UploadTrackModal({ open, onClose, onUploaded }: Props) {
     if (errorKey) {
       setFile(null);
       setFileErrorKey(errorKey);
+      setSubmitError(null);
       return;
     }
     setFile(candidate);
     setFileErrorKey(null);
+    setSubmitError(null);
     setTitle((prev) => (prev.trim() ? prev : stripExtension(candidate.name)));
   }
 
@@ -95,17 +100,26 @@ export function UploadTrackModal({ open, onClose, onUploaded }: Props) {
     applySelectedFile(event.dataTransfer.files?.[0]);
   }
 
+  function submitTrack() {
+    if (!file || !title.trim()) return;
+    setSubmitError(null);
+    try {
+      const created = uploadMockTrack({
+        title,
+        artist,
+        releaseDate,
+        file,
+      });
+      onUploaded?.(created);
+      onClose();
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : t('tracks.uploadError'));
+    }
+  }
+
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    if (!file || !title.trim()) return;
-    const created = uploadMockTrack({
-      title,
-      artist,
-      releaseDate,
-      file,
-    });
-    onUploaded?.(created);
-    onClose();
+    submitTrack();
   }
 
   const canSubmit = Boolean(file) && !fileErrorKey && title.trim().length > 0;
@@ -231,6 +245,8 @@ export function UploadTrackModal({ open, onClose, onUploaded }: Props) {
               />
             </label>
           </div>
+
+          {submitError && <ErrorState message={submitError} onRetry={submitTrack} />}
 
           <div className="flex items-center justify-end gap-2 border-t border-[var(--line-glass)] pt-3">
             <Button type="button" variant="ghost" onClick={onClose}>

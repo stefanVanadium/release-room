@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import type { BountyMessage, SubmissionComment } from '@rr/shared/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useLang } from '../../lib/i18n';
+import { useLang, useT } from '../../lib/i18n';
 import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
+import { EmptyState } from '../../components/EmptyState';
+import { ErrorState } from '../../components/ErrorState';
+import { Skeleton } from '../../components/Skeleton';
 
 async function request<T>(path: string, body?: object): Promise<T> {
   const res = await fetch(`/api${path}`, body === undefined ? undefined : {
@@ -20,6 +23,7 @@ const inputClass = 'w-full rounded-lg border border-line bg-[var(--glass-2)] px-
 
 export function BountyConversation({ bountyId }: { bountyId: string }) {
   const [lang] = useLang();
+  const t = useT();
   const ro = lang === 'ro';
   const [body, setBody] = useState('');
   const qc = useQueryClient();
@@ -31,15 +35,53 @@ export function BountyConversation({ bountyId }: { bountyId: string }) {
   });
   return (
     <Card title={ro ? 'Mesaje' : 'Messages'}>
-      {messages.isLoading && <p className="text-sm text-ink-muted">{ro ? 'Se încarcă mesajele…' : 'Loading messages…'}</p>}
-      {messages.isError && <p role="alert" className="text-sm text-rose-500">{ro ? 'Mesajele nu au putut fi încărcate.' : 'Could not load messages.'} <button type="button" className="underline" onClick={() => void messages.refetch()}>{ro ? 'Reîncearcă' : 'Retry'}</button></p>}
-      {messages.data?.length === 0 && <p className="text-sm text-ink-muted">{ro ? 'Niciun mesaj încă.' : 'No messages yet.'}</p>}
-      {!!messages.data?.length && <ul className="max-h-80 space-y-3 overflow-y-auto">{messages.data.map((message) => <li key={message.id} className="rounded-lg bg-[var(--glass-2)] p-3 text-sm"><div className="flex flex-wrap gap-x-2 text-xs text-ink-muted"><strong className="text-ink">{message.authorName}</strong><span>{message.authorRole === 'artist' ? 'Artist' : 'Creator'}</span><time dateTime={message.createdAt}>{new Date(message.createdAt).toLocaleString(lang)}</time></div><p className="mt-1 whitespace-pre-wrap break-words">{message.body}</p></li>)}</ul>}
+      {messages.isLoading ? (
+        <div className="space-y-3" aria-busy="true">
+          <Skeleton className="h-16 w-full" />
+          <Skeleton className="h-16 w-full" />
+        </div>
+      ) : messages.isError ? (
+        <ErrorState
+          message={messages.error instanceof Error ? messages.error.message : t('conversation.loadError')}
+          onRetry={() => void messages.refetch()}
+        />
+      ) : messages.data?.length === 0 ? (
+        <EmptyState
+          className="py-6"
+          title={t('conversation.emptyTitle')}
+          description={t('conversation.emptyDesc')}
+        />
+      ) : (
+        !!messages.data?.length && (
+          <ul className="max-h-80 space-y-3 overflow-y-auto">
+            {messages.data.map((message) => (
+              <li key={message.id} className="rounded-lg bg-[var(--glass-2)] p-3 text-sm">
+                <div className="flex flex-wrap gap-x-2 text-xs text-ink-muted">
+                  <strong className="text-ink">{message.authorName}</strong>
+                  <span>{message.authorRole === 'artist' ? 'Artist' : 'Creator'}</span>
+                  <time dateTime={message.createdAt}>{new Date(message.createdAt).toLocaleString(lang)}</time>
+                </div>
+                <p className="mt-1 whitespace-pre-wrap break-words">{message.body}</p>
+              </li>
+            ))}
+          </ul>
+        )
+      )}
       <form className="mt-3 flex flex-wrap items-end gap-2" onSubmit={(event) => { event.preventDefault(); if (body.trim()) send.mutate(body.trim()); }}>
         <label className="min-w-0 flex-1"><span className="sr-only">{ro ? 'Mesaj' : 'Message'}</span><textarea className={inputClass} rows={2} maxLength={2000} disabled={send.isPending} value={body} onChange={(event) => setBody(event.target.value)} placeholder={ro ? 'Scrie un mesaj…' : 'Write a message…'} /></label>
         <Button type="submit" disabled={!body.trim() || send.isPending}>{send.isPending ? (ro ? 'Se trimite…' : 'Sending…') : (ro ? 'Trimite' : 'Send')}</Button>
       </form>
-      {send.isError && <p role="alert" className="mt-2 text-sm text-rose-500">{ro ? 'Mesajul nu a putut fi trimis.' : 'Could not send message.'}</p>}
+      {send.isError && (
+        <div className="mt-3">
+          <ErrorState
+            message={send.error instanceof Error ? send.error.message : t('conversation.sendError')}
+            onRetry={() => {
+              if (body.trim()) send.mutate(body.trim());
+              else send.reset();
+            }}
+          />
+        </div>
+      )}
     </Card>
   );
 }

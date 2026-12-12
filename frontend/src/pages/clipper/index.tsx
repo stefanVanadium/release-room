@@ -133,7 +133,17 @@ function HookPlayer({ src, hook }: { src: string; hook: Hook }) {
   );
 }
 
-function SubmitForm({ token, bounty, exhausted }: { token: string; bounty: Bounty; exhausted: boolean }) {
+function SubmitForm({
+  token,
+  bounty,
+  exhausted,
+  inputRef,
+}: {
+  token: string;
+  bounty: Bounty;
+  exhausted: boolean;
+  inputRef?: React.RefObject<HTMLInputElement>;
+}) {
   const t = useT();
   const submit = useSubmitClip(token);
   const [platform, setPlatform] = useState(bounty.platforms[0]?.platform ?? 'tiktok');
@@ -152,18 +162,22 @@ function SubmitForm({ token, bounty, exhausted }: { token: string; bounty: Bount
     );
   }
 
+  const doSubmit = () => {
+    setTouched(true);
+    if (hostError(url, t) || submit.isPending) return;
+    submit.mutate(
+      { bountyId: bounty.id, url: url.trim() },
+      { onSuccess: () => { setUrl(''); setTouched(false); } },
+    );
+  };
+
   return (
     <Card title={t('clipper.sendTitle')}>
       <form
         className="space-y-3"
         onSubmit={(e) => {
           e.preventDefault();
-          setTouched(true);
-          if (hostError(url, t) || submit.isPending) return;
-          submit.mutate(
-            { bountyId: bounty.id, url: url.trim() },
-            { onSuccess: () => { setUrl(''); setTouched(false); } },
-          );
+          doSubmit();
         }}
       >
         <label className="block text-sm">
@@ -184,6 +198,7 @@ function SubmitForm({ token, bounty, exhausted }: { token: string; bounty: Bount
         <label className="block text-sm">
           <span className="mb-1.5 block text-xs font-medium text-[var(--fg-2)]">{t('clipper.link')}</span>
           <input
+            ref={inputRef}
             className={cx(
               'h-11 w-full rounded-xl border bg-[var(--glass-2)] px-3 text-sm text-[var(--fg)] placeholder:text-[var(--fg-3)] focus:border-[var(--acc)]',
               error ? 'border-rose-400' : 'border-[var(--line-glass)]',
@@ -198,7 +213,7 @@ function SubmitForm({ token, bounty, exhausted }: { token: string; bounty: Bount
           />
         </label>
         {error && <p className="text-sm text-rose-400 [[data-theme=light]_&]:text-rose-700">{error}</p>}
-        {submit.isError && <p className="text-sm text-rose-400 [[data-theme=light]_&]:text-rose-700">{submit.error.message}</p>}
+        {submit.isError && <ErrorState message={submit.error.message} onRetry={doSubmit} />}
         {submit.isSuccess && submit.data && (
           <p className="text-sm text-emerald-400 [[data-theme=light]_&]:text-emerald-700">
             {t('clipper.sent', { amount: fmtMoney(submit.data.estimatedPayout, true) })}
@@ -222,6 +237,7 @@ function SubmitForm({ token, bounty, exhausted }: { token: string; bounty: Bount
 export function ClipperPage() {
   const t = useT();
   const { token = '' } = useParams();
+  const clipInputRef = useRef<HTMLInputElement>(null);
   const home = useClipperHome(token);
   const subs = useClipperSubmissions(token);
   const release = useRelease();
@@ -236,10 +252,14 @@ export function ClipperPage() {
 
   if (home.isLoading) {
     return (
-      <div className="space-y-4">
-        <Skeleton className="h-24" />
-        <Skeleton className="h-40" />
+      <div className="space-y-4" aria-busy="true">
+        <Skeleton className="h-14" />
         <Skeleton className="h-32" />
+        <Skeleton className="h-40" />
+        <Skeleton className="h-56" />
+        <Skeleton className="h-32" />
+        <Skeleton className="h-64" />
+        <Skeleton className="h-72" />
       </div>
     );
   }
@@ -317,7 +337,17 @@ export function ClipperPage() {
       )}
 
       <Card title={t('clipper.sound')}>
-        {release.data && hook ? (
+        {release.isLoading || hooks.isLoading ? (
+          <Skeleton className="h-24" />
+        ) : release.isError || hooks.isError ? (
+          <ErrorState
+            message={(release.error ?? hooks.error)?.message}
+            onRetry={() => {
+              if (release.isError) void release.refetch();
+              if (hooks.isError) void hooks.refetch();
+            }}
+          />
+        ) : release.data && hook ? (
           <div className="space-y-3">
             <div className="flex items-center gap-3">
               <img
@@ -333,14 +363,12 @@ export function ClipperPage() {
             </div>
             <HookPlayer src={release.data.audioUrl} hook={hook} />
           </div>
-        ) : release.isLoading || hooks.isLoading ? (
-          <Skeleton className="h-24" />
         ) : (
-          <p className="text-sm text-ink-muted">{t('clipper.trackUnavailable')}</p>
+          <EmptyState className="py-6" title={t('clipper.trackUnavailable')} />
         )}
       </Card>
 
-      {bounty && <SubmitForm token={token} bounty={bounty} exhausted={exhausted} />}
+      {bounty && <SubmitForm token={token} bounty={bounty} exhausted={exhausted} inputRef={clipInputRef} />}
 
       <Card title={mySubs.length > 0 ? t('clipper.yourClipsCount', { count: mySubs.length }) : t('clipper.yourClips')}>
         {subs.isLoading ? (
@@ -371,7 +399,15 @@ export function ClipperPage() {
         />
       )}
 
-      {bounty && <LeaderboardCard currentHandle={home.data?.clipper.handle} />}
+      {bounty && (
+        <LeaderboardCard
+          currentHandle={home.data?.clipper.handle}
+          onSubmitFirstClip={() => {
+            clipInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            clipInputRef.current?.focus();
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -45,9 +45,29 @@ export function BountyDetailPage() {
     filter === 'all' ? true : filter === 'flagged' ? s.flagged : s.status === filter,
   );
 
-  if (bounty.isLoading) return <div className="space-y-4"><Skeleton className="h-24" /><Skeleton className="h-64" /></div>;
-  if (bounty.isError) return <ErrorState message={bounty.error.message} onRetry={() => bounty.refetch()} />;
-  const b = bounty.data! as BountyDetailExtended;
+  if (bounty.isLoading) {
+    return (
+      <div className="min-w-0 space-y-6" aria-busy="true">
+        <Skeleton className="h-10 w-32 rounded-full" />
+        <Skeleton className="h-20 w-full" />
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-24" />)}
+        </div>
+        <Skeleton className="h-48 w-full" />
+        <Skeleton className="h-64 w-full" />
+        <Skeleton className="h-56 w-full" />
+      </div>
+    );
+  }
+  if (bounty.isError || !bounty.data) {
+    return (
+      <ErrorState
+        message={bounty.error?.message}
+        onRetry={() => void bounty.refetch()}
+      />
+    );
+  }
+  const b = bounty.data as BountyDetailExtended;
   const split = b.sponsor ? sponsorSplit(b.budget, b.sponsor) : null;
   const sounds = resolveBountySounds(b, release.data?.audioUrl);
   const bySound = resolveBySound(sounds, b.stats?.bySound);
@@ -369,45 +389,53 @@ function BountySoundsCard({
       }
     >
       <audio ref={audioRef} src={activeSrc} preload="none" onEnded={() => setPlayingId(null)} />
-      <div className="space-y-2">
-        {sounds.map((sound) => {
-          const stat = bySound[sound.id] ?? { clips: 0, views: 0 };
-          const isPlaying = playingId === sound.id;
-          return (
-            <div
-              key={sound.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-[var(--glass-2)] px-3 py-2.5 text-sm"
-            >
-              <div className="flex min-w-0 items-center gap-3">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  className="h-8 w-8 shrink-0 rounded-full px-0"
-                  onClick={() => togglePlay(sound)}
-                  aria-label={isPlaying ? t('sounds.pause', { title: sound.title }) : t('sounds.play', { title: sound.title })}
-                  aria-pressed={isPlaying}
-                >
-                  {isPlaying ? <Pause className="h-3.5 w-3.5" aria-hidden /> : <Play className="h-3.5 w-3.5" aria-hidden />}
-                </Button>
-                <div className="min-w-0">
-                  <div className="truncate font-medium text-[var(--fg)]">{sound.title}</div>
-                  <div className="truncate text-xs text-ink-muted">{sound.artist}</div>
+      {sounds.length === 0 ? (
+        <EmptyState
+          className="py-6"
+          title={t('sounds.emptyTitle')}
+          description={t('sounds.emptyDesc')}
+        />
+      ) : (
+        <div className="space-y-2">
+          {sounds.map((sound) => {
+            const stat = bySound[sound.id] ?? { clips: 0, views: 0 };
+            const isPlaying = playingId === sound.id;
+            return (
+              <div
+                key={sound.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-[var(--glass-2)] px-3 py-2.5 text-sm"
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    className="h-8 w-8 shrink-0 rounded-full px-0"
+                    onClick={() => togglePlay(sound)}
+                    aria-label={isPlaying ? t('sounds.pause', { title: sound.title }) : t('sounds.play', { title: sound.title })}
+                    aria-pressed={isPlaying}
+                  >
+                    {isPlaying ? <Pause className="h-3.5 w-3.5" aria-hidden /> : <Play className="h-3.5 w-3.5" aria-hidden />}
+                  </Button>
+                  <div className="min-w-0">
+                    <div className="truncate font-medium text-[var(--fg)]">{sound.title}</div>
+                    <div className="truncate text-xs text-ink-muted">{sound.artist}</div>
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-4 text-xs tabular-nums">
+                  <span>
+                    <strong className="font-semibold text-[var(--fg)]">{fmtNumber(stat.clips)}</strong>{' '}
+                    <span className="text-ink-muted">{t('sounds.clips')}</span>
+                  </span>
+                  <span>
+                    <strong className="font-semibold text-[var(--fg)]">{fmtCompact(stat.views)}</strong>{' '}
+                    <span className="text-ink-muted">{t('sounds.views')}</span>
+                  </span>
                 </div>
               </div>
-              <div className="flex shrink-0 items-center gap-4 text-xs tabular-nums">
-                <span>
-                  <strong className="font-semibold text-[var(--fg)]">{fmtNumber(stat.clips)}</strong>{' '}
-                  <span className="text-ink-muted">{t('sounds.clips')}</span>
-                </span>
-                <span>
-                  <strong className="font-semibold text-[var(--fg)]">{fmtCompact(stat.views)}</strong>{' '}
-                  <span className="text-ink-muted">{t('sounds.views')}</span>
-                </span>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
     </Card>
   );
 }

@@ -3,7 +3,11 @@ import { ArrowUpRight, Film, Loader2, Sparkles } from 'lucide-react';
 import { Badge } from '../../components/Badge';
 import { Button, ButtonLink } from '../../components/Button';
 import { Card } from '../../components/Card';
+import { EmptyState } from '../../components/EmptyState';
+import { ErrorState } from '../../components/ErrorState';
+import { Skeleton } from '../../components/Skeleton';
 import { cx } from '../../components/cx';
+import { useT } from '../../lib/i18n';
 
 export interface StarterClip {
   id: string;
@@ -12,51 +16,39 @@ export interface StarterClip {
   durationSec: number;
 }
 
-const MOCK_STYLES = ['Lyric Kinetic', 'Night Neon', 'Studio Cuts'] as const;
-
-function buildMockClips(hookId: string): StarterClip[] {
-  return MOCK_STYLES.map((style, index) => ({
-    id: `${hookId}-mock-${index + 1}`,
-    style,
-    url: '',
-    durationSec: 15,
-  }));
-}
-
 export function StarterClipsPanel({ hookId, hookLabel }: { hookId: string; hookLabel?: string }) {
+  const t = useT();
   const [clips, setClips] = useState<StarterClip[]>([]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [isMock, setIsMock] = useState(false);
 
   useEffect(() => {
     setClips([]);
     setSelectedIds([]);
+    setError(null);
     setIsMock(false);
   }, [hookId]);
 
   async function handleGenerate() {
     setLoading(true);
+    setError(null);
     try {
       const res = await fetch(`/api/hooks/${encodeURIComponent(hookId)}/clips`, {
         method: 'POST',
       });
-      if (res.ok) {
-        const data = (await res.json()) as { clips?: StarterClip[] };
-        if (Array.isArray(data?.clips) && data.clips.length > 0) {
-          setClips(data.clips);
-          setSelectedIds([]);
-          setIsMock(false);
-          return;
-        }
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        throw new Error(body?.error ?? `HTTP ${res.status}`);
       }
-      setClips(buildMockClips(hookId));
+      const data = (await res.json()) as { clips?: StarterClip[] };
+      const nextClips = Array.isArray(data?.clips) ? data.clips : [];
+      setClips(nextClips);
       setSelectedIds([]);
-      setIsMock(true);
-    } catch {
-      setClips(buildMockClips(hookId));
-      setSelectedIds([]);
-      setIsMock(true);
+      setIsMock(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('starterClips.errorDesc'));
     } finally {
       setLoading(false);
     }
@@ -75,9 +67,9 @@ export function StarterClipsPanel({ hookId, hookLabel }: { hookId: string; hookL
     <Card
       title={
         <span className="flex flex-wrap items-center gap-2">
-          <span>Starter Clips</span>
+          <span>{t('starterClips.title')}</span>
           {hookLabel && <span className="text-xs font-normal capitalize text-[var(--fg-2)]">({hookLabel})</span>}
-          {isMock && <Badge tone="neutral">Preview (mock)</Badge>}
+          {isMock && <Badge tone="neutral">{t('starterClips.previewMock')}</Badge>}
         </span>
       }
       actions={
@@ -85,23 +77,48 @@ export function StarterClipsPanel({ hookId, hookLabel }: { hookId: string; hookL
           {clips.length > 0 && (
             <ButtonLink to={bountyHref} variant="secondary" className="px-3">
               <span>
-                Launch Bounty
-                {selectedIds.length > 0 ? ` (${selectedIds.length} selected)` : ''}
+                {t('starterClips.launchBounty')}
+                {selectedIds.length > 0 ? ` (${t('starterClips.selectedCount', { count: selectedIds.length })})` : ''}
               </span>
               <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
             </ButtonLink>
           )}
           <Button type="button" variant="primary" onClick={handleGenerate} disabled={loading}>
             {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />}
-            <span>{loading ? 'Generating...' : 'Generate starter clips'}</span>
+            <span>{loading ? t('starterClips.generating') : t('starterClips.generateButton')}</span>
           </Button>
         </div>
       }
     >
-      {clips.length === 0 ? (
-        <p className="text-sm text-[var(--fg-2)]">
-          Generate 3 vertical starter clips from this hook to preview styles and attach examples to your bounty.
-        </p>
+      {loading ? (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
+          {[0, 1, 2].map((i) => (
+            <div
+              key={i}
+              className="glass flex min-h-[160px] flex-col gap-3 rounded-[16px] border border-[var(--line-glass)] p-3"
+            >
+              <Skeleton className="aspect-video min-h-[160px] w-full rounded-[12px]" />
+              <div className="flex items-center justify-between gap-2">
+                <Skeleton className="h-4 w-24" />
+                <Skeleton className="h-4 w-8" />
+              </div>
+              <Skeleton className="mt-auto h-9 w-full rounded-lg" />
+            </div>
+          ))}
+        </div>
+      ) : error ? (
+        <ErrorState message={error} onRetry={handleGenerate} />
+      ) : clips.length === 0 ? (
+        <EmptyState
+          title={t('starterClips.emptyTitle')}
+          description={t('starterClips.emptyDesc')}
+          action={
+            <Button type="button" variant="primary" onClick={handleGenerate}>
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{t('starterClips.generateAction')}</span>
+            </Button>
+          }
+        />
       ) : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {clips.map((clip) => {
@@ -110,7 +127,7 @@ export function StarterClipsPanel({ hookId, hookLabel }: { hookId: string; hookL
               <article
                 key={clip.id}
                 className={cx(
-                  'glass flex flex-col gap-3 rounded-[16px] border p-3 transition',
+                  'glass flex min-h-[160px] flex-col gap-3 rounded-[16px] border p-3 transition',
                   selected ? 'border-[var(--acc)]' : 'border-[var(--line-glass)]',
                 )}
               >
@@ -146,7 +163,7 @@ export function StarterClipsPanel({ hookId, hookLabel }: { hookId: string; hookL
                     onChange={() => toggleClip(clip.id)}
                     className="h-3.5 w-3.5 accent-[var(--acc)]"
                   />
-                  <span>Use as bounty example</span>
+                  <span>{t('starterClips.useAsExample')}</span>
                 </label>
               </article>
             );
