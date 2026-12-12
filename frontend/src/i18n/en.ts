@@ -234,6 +234,7 @@ export const en: typeof ro = {
   "nav.report": "Report",
   "nav.settings": "Settings",
   "nav.timeline": "Timeline",
+  "nav.tracks": "Tracks",
   "overview.activeCampaign": "The active campaign {title} is running now.",
   "overview.activeCreators": "active creators",
   "overview.addReleaseStepsOnTheTimeline": "Add release steps on the Timeline page.",

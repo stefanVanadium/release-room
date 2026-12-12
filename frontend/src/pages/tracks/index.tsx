@@ -1,5 +1,6 @@
-import { Calendar, Check, FileAudio, Sparkles, Upload } from 'lucide-react';
+import { Calendar, Check, Sparkles, Upload } from 'lucide-react';
 import { useState } from 'react';
+import { useHooks, useReleases } from '../../api';
 import { Badge } from '../../components/Badge';
 import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
@@ -10,17 +11,17 @@ import { cx } from '../../components/cx';
 import { TrackSelector } from '../../components/tracks/TrackSelector';
 import { UploadTrackModal } from '../../components/tracks/UploadTrackModal';
 import { useT } from '../../lib/i18n';
-import { selectTrack, useTracksState } from '../../lib/tracks';
-
-function formatMb(bytes?: number) {
-  if (!bytes) return null;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-}
+import { selectTrack, useActiveTrackId } from '../../lib/tracks';
 
 export function TracksPage() {
   const t = useT();
-  const { tracks, activeTrack, isLoading, error, retry } = useTracksState();
+  const releasesQuery = useReleases();
+  const hooksQuery = useHooks();
+  const activeId = useActiveTrackId();
   const [modalOpen, setModalOpen] = useState(false);
+
+  const tracks = releasesQuery.data ?? [];
+  const activeTrack = tracks.find((track) => track.id === activeId) ?? tracks[0];
 
   return (
     <div className="flex flex-col gap-5">
@@ -51,7 +52,7 @@ export function TracksPage() {
         </div>
       </Card>
 
-      {isLoading ? (
+      {releasesQuery.isLoading ? (
         <section className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3" aria-busy="true">
           {[0, 1, 2].map((i) => (
             <div key={i} className="glass flex min-h-[140px] flex-col justify-between rounded-[18px] p-5">
@@ -67,8 +68,11 @@ export function TracksPage() {
             </div>
           ))}
         </section>
-      ) : error ? (
-        <ErrorState message={error} onRetry={retry} />
+      ) : releasesQuery.isError ? (
+        <ErrorState
+          message={releasesQuery.error instanceof Error ? releasesQuery.error.message : t('tracks.loadError')}
+          onRetry={() => void releasesQuery.refetch()}
+        />
       ) : tracks.length === 0 ? (
         <EmptyState
           title={t('tracks.emptyTitle')}
@@ -84,43 +88,31 @@ export function TracksPage() {
         <section className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {tracks.map((track) => {
             const isActive = track.id === activeTrack?.id;
-            const sizeLabel = formatMb(track.fileSizeBytes);
+            const activeHooksCount = isActive ? hooksQuery.data?.length : undefined;
             return (
               <Card
                 key={track.id}
                 title={track.title}
-                actions={
-                  <Badge tone={track.status === 'ready' ? 'success' : 'warning'}>
-                    {track.status === 'ready' ? t('tracks.ready') : t('tracks.analyzing')}
-                  </Badge>
-                }
+                actions={<Badge tone="success">{t('tracks.ready')}</Badge>}
                 className={cx('min-h-[140px]', isActive && 'ring-1 ring-[var(--acc)]')}
               >
                 <div className="flex flex-col gap-3">
-                  <div className="text-xs font-medium text-[var(--fg-2)]">{track.artist}</div>
+                  <div className="text-xs font-medium text-[var(--fg-2)]">{track.artist.name}</div>
 
                   <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--fg-2)]">
                     <span className="inline-flex items-center gap-1.5">
                       <Calendar className="h-3.5 w-3.5 text-[var(--fg-3)]" aria-hidden="true" />
                       {track.releaseDate}
                     </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <Sparkles className="h-3.5 w-3.5 text-[var(--acc)]" aria-hidden="true" />
-                      {track.hooksCount === 1
-                        ? t('tracks.hooksCountOne', { count: track.hooksCount })
-                        : t('tracks.hooksCount', { count: track.hooksCount })}
-                    </span>
-                  </div>
-
-                  {track.fileName && (
-                    <div className="flex items-center gap-1.5 truncate text-[11px] text-[var(--fg-3)]">
-                      <FileAudio className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span className="truncate">
-                        {track.fileName}
-                        {sizeLabel ? ` (${sizeLabel})` : ''}
+                    {activeHooksCount !== undefined && (
+                      <span className="inline-flex items-center gap-1.5">
+                        <Sparkles className="h-3.5 w-3.5 text-[var(--acc)]" aria-hidden="true" />
+                        {activeHooksCount === 1
+                          ? t('tracks.hooksCountOne', { count: activeHooksCount })
+                          : t('tracks.hooksCount', { count: activeHooksCount })}
                       </span>
-                    </div>
-                  )}
+                    )}
+                  </div>
 
                   <div className="pt-1">
                     <Button

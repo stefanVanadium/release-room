@@ -1,13 +1,14 @@
-import { BarChart3, BookOpen, CalendarClock, LayoutDashboard, Megaphone, Radar, Settings, Sparkles } from 'lucide-react';
+import { BarChart3, BookOpen, CalendarClock, Disc3, LayoutDashboard, Megaphone, Radar, Settings, Sparkles } from 'lucide-react';
 import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import { useT } from '../lib/i18n';
 import { useCurrency } from '../lib/currency';
 import { formatShortcut } from '../lib/platform';
-import { useBounties } from '../api';
+import { useBounties, useRelease } from '../api';
 import { ASK_COPILOT_EVENT, askCopilot } from './copilot';
 import { ThemeToggle } from './ThemeToggle';
 import { Skeleton } from './Skeleton';
+import { TrackSelector } from './tracks/TrackSelector';
 import { cx } from './cx';
 
 export function CopilotSlot({ children }: { children?: ReactNode }) {
@@ -60,6 +61,7 @@ export function CopilotSlot({ children }: { children?: ReactNode }) {
 export function AppShell({ copilot }: { copilot?: ReactNode }) {
   const t = useT();
   useCurrency();
+  const { data: release } = useRelease();
   const { data: bounties } = useBounties();
   const reportTarget = bounties?.find((b) => b.status === 'active') ?? bounties?.[0];
 
@@ -71,6 +73,7 @@ export function AppShell({ copilot }: { copilot?: ReactNode }) {
     {
       label: t('nav.release'),
       items: [
+        { to: '/tracks', label: t('nav.tracks'), icon: Disc3, end: false },
         { to: '/hooks', label: t('nav.hooks'), icon: Sparkles, end: false },
         { to: '/bounties', label: t('nav.bounties'), icon: Megaphone, end: true },
         { to: reportTarget ? `/bounties/${reportTarget.id}/report` : '/bounties', label: t('nav.report'), icon: BarChart3, end: false },
@@ -89,7 +92,7 @@ export function AppShell({ copilot }: { copilot?: ReactNode }) {
   return (
     <div className="app-shell">
       <aside className="app-side glass">
-        <div className="flex items-center gap-2.5 px-2 pb-4 pt-1.5">
+        <div className="flex items-center gap-2.5 px-2 pb-3 pt-1.5">
           <div
             className="h-[38px] w-[38px] shrink-0 rounded-lg"
             style={{
@@ -98,9 +101,13 @@ export function AppShell({ copilot }: { copilot?: ReactNode }) {
             }}
           />
           <div className="side-hide min-w-0">
-            <b className="block truncate text-[13px] font-semibold text-[var(--fg)]">Neon Hearts</b>
-            <span className="block truncate text-xs text-[var(--fg-2)]">Mara Vane</span>
+            <b className="block truncate text-[13px] font-semibold text-[var(--fg)]">{release?.title ?? 'Neon Hearts'}</b>
+            <span className="block truncate text-xs text-[var(--fg-2)]">{release?.artist.name ?? 'Mara Vane'}</span>
           </div>
+        </div>
+
+        <div className="side-hide mb-2 px-1">
+          <TrackSelector />
         </div>
 
         <nav className="flex flex-col gap-0.5">

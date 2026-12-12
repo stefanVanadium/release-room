@@ -1,7 +1,9 @@
-import { AlertCircle, FileAudio, Upload, X } from 'lucide-react';
+import type { ReleaseResponse } from '@rr/shared/types';
+import { AlertCircle, FileAudio, Loader2, Upload, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from 'react';
+import { useUploadRelease } from '../../api';
 import { useT } from '../../lib/i18n';
-import { uploadMockTrack, validateAudioFileCode, type AudioFileErrorKey, type TrackRelease } from '../../lib/tracks';
+import { validateAudioFileCode, type AudioFileErrorKey } from '../../lib/tracks';
 import { Button } from '../Button';
 import { ErrorState } from '../ErrorState';
 import { cx } from '../cx';
@@ -9,7 +11,7 @@ import { cx } from '../cx';
 type Props = {
   open: boolean;
   onClose: () => void;
-  onUploaded?: (track: TrackRelease) => void;
+  onUploaded?: (track: ReleaseResponse) => void;
 };
 
 function todayIso() {
@@ -29,6 +31,9 @@ export function UploadTrackModal({ open, onClose, onUploaded }: Props) {
   const titleId = useId();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dropzoneRef = useRef<HTMLDivElement>(null);
+  const uploadMutation = useUploadRelease();
+  const resetMutation = uploadMutation.reset;
+  const isSubmitting = uploadMutation.isPending;
 
   const [file, setFile] = useState<File | null>(null);
   const [fileErrorKey, setFileErrorKey] = useState<AudioFileErrorKey | null>(null);
@@ -41,16 +46,17 @@ export function UploadTrackModal({ open, onClose, onUploaded }: Props) {
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && !isSubmitting) {
         onClose();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
+  }, [open, onClose, isSubmitting]);
 
   useEffect(() => {
     if (open) {
+      resetMutation();
       setFile(null);
       setFileErrorKey(null);
       setSubmitError(null);
@@ -60,12 +66,12 @@ export function UploadTrackModal({ open, onClose, onUploaded }: Props) {
       setReleaseDate(todayIso());
       dropzoneRef.current?.focus();
     }
-  }, [open]);
+  }, [open, resetMutation]);
 
   if (!open) return null;
 
   function applySelectedFile(candidate: File | undefined) {
-    if (!candidate) return;
+    if (!candidate || isSubmitting) return;
     const errorKey = validateAudioFileCode(candidate);
     if (errorKey) {
       setFile(null);
@@ -86,7 +92,7 @@ export function UploadTrackModal({ open, onClose, onUploaded }: Props) {
 
   function handleDragOver(event: DragEvent<HTMLDivElement>) {
     event.preventDefault();
-    setDragging(true);
+    if (!isSubmitting) setDragging(true);
   }
 
   function handleDragLeave(event: DragEvent<HTMLDivElement>) {
@@ -100,13 +106,13 @@ export function UploadTrackModal({ open, onClose, onUploaded }: Props) {
     applySelectedFile(event.dataTransfer.files?.[0]);
   }
 
-  function submitTrack() {
-    if (!file || !title.trim()) return;
+  async function submitTrack() {
+    if (!file || !title.trim() || !releaseDate.trim() || isSubmitting) return;
     setSubmitError(null);
     try {
-      const created = uploadMockTrack({
-        title,
-        artist,
+      const created = await uploadMutation.mutateAsync({
+        title: title.trim(),
+        artist: artist.trim() || 'Mara Vane',
         releaseDate,
         file,
       });
@@ -119,16 +125,17 @@ export function UploadTrackModal({ open, onClose, onUploaded }: Props) {
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    submitTrack();
+    void submitTrack();
   }
 
-  const canSubmit = Boolean(file) && !fileErrorKey && title.trim().length > 0;
+  const canSubmit =
+    Boolean(file) && !fileErrorKey && title.trim().length > 0 && releaseDate.trim().length > 0 && !isSubmitting;
 
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget && !isSubmitting) onClose();
       }}
     >
       <div
@@ -147,8 +154,9 @@ export function UploadTrackModal({ open, onClose, onUploaded }: Props) {
           <button
             type="button"
             onClick={onClose}
+            disabled={isSubmitting}
             aria-label={t('tracks.closeModal')}
-            className="rounded-lg p-1 text-[var(--fg-2)] transition-colors hover:bg-[var(--glass-2)] hover:text-[var(--fg)]"
+            className="rounded-lg p-1 text-[var(--fg-2)] transition-colors hover:bg-[var(--glass-2)] hover:text-[var(--fg)] disabled:cursor-not-allowed disabled:opacity-50"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -161,16 +169,20 @@ export function UploadTrackModal({ open, onClose, onUploaded }: Props) {
               type="file"
               accept=".mp3,.wav,audio/mpeg,audio/wav"
               onChange={handleFileChange}
+              disabled={isSubmitting}
               className="sr-only"
               aria-label={t('tracks.audioFile')}
             />
             <div
               ref={dropzoneRef}
               role="button"
-              tabIndex={0}
-              onClick={() => fileInputRef.current?.click()}
+              tabIndex={isSubmitting ? -1 : 0}
+              aria-disabled={isSubmitting}
+              onClick={() => {
+                if (!isSubmitting) fileInputRef.current?.click();
+              }}
               onKeyDown={(event) => {
-                if (event.key === 'Enter' || event.key === ' ') {
+                if (!isSubmitting && (event.key === 'Enter' || event.key === ' ')) {
                   event.preventDefault();
                   fileInputRef.current?.click();
                 }
@@ -179,7 +191,8 @@ export function UploadTrackModal({ open, onClose, onUploaded }: Props) {
               onDragLeave={handleDragLeave}
               onDrop={handleDrop}
               className={cx(
-                'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed px-4 py-6 text-center transition-colors',
+                'flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed px-4 py-6 text-center transition-colors',
+                isSubmitting ? 'cursor-not-allowed opacity-60' : 'cursor-pointer',
                 dragging
                   ? 'border-[var(--acc)] bg-[var(--glass-2)]'
                   : 'border-[var(--line-glass)] bg-[var(--glass-2)]/60 hover:border-[var(--acc)]',
@@ -216,10 +229,11 @@ export function UploadTrackModal({ open, onClose, onUploaded }: Props) {
             <input
               type="text"
               required
+              disabled={isSubmitting}
               value={title}
               onChange={(event) => setTitle(event.target.value)}
               placeholder={t('tracks.titlePlaceholder')}
-              className="h-control rounded-lg border border-[var(--line-glass)] bg-[var(--glass-2)] px-3 text-[13px] text-[var(--fg)] placeholder:text-[var(--fg-3)] focus:border-[var(--acc)]"
+              className="h-control rounded-lg border border-[var(--line-glass)] bg-[var(--glass-2)] px-3 text-[13px] text-[var(--fg)] placeholder:text-[var(--fg-3)] focus:border-[var(--acc)] disabled:opacity-60"
             />
           </label>
 
@@ -228,10 +242,12 @@ export function UploadTrackModal({ open, onClose, onUploaded }: Props) {
               <span className="text-xs font-medium text-[var(--fg-2)]">{t('tracks.fieldArtist')}</span>
               <input
                 type="text"
+                required
+                disabled={isSubmitting}
                 value={artist}
                 onChange={(event) => setArtist(event.target.value)}
                 placeholder="Mara Vane"
-                className="h-control rounded-lg border border-[var(--line-glass)] bg-[var(--glass-2)] px-3 text-[13px] text-[var(--fg)] placeholder:text-[var(--fg-3)] focus:border-[var(--acc)]"
+                className="h-control rounded-lg border border-[var(--line-glass)] bg-[var(--glass-2)] px-3 text-[13px] text-[var(--fg)] placeholder:text-[var(--fg-3)] focus:border-[var(--acc)] disabled:opacity-60"
               />
             </label>
 
@@ -239,21 +255,30 @@ export function UploadTrackModal({ open, onClose, onUploaded }: Props) {
               <span className="text-xs font-medium text-[var(--fg-2)]">{t('tracks.fieldReleaseDate')}</span>
               <input
                 type="date"
+                required
+                disabled={isSubmitting}
                 value={releaseDate}
                 onChange={(event) => setReleaseDate(event.target.value)}
-                className="h-control rounded-lg border border-[var(--line-glass)] bg-[var(--glass-2)] px-3 text-[13px] text-[var(--fg)] focus:border-[var(--acc)]"
+                className="h-control rounded-lg border border-[var(--line-glass)] bg-[var(--glass-2)] px-3 text-[13px] text-[var(--fg)] focus:border-[var(--acc)] disabled:opacity-60"
               />
             </label>
           </div>
 
-          {submitError && <ErrorState message={submitError} onRetry={submitTrack} />}
+          {submitError && <ErrorState message={submitError} onRetry={() => void submitTrack()} />}
 
           <div className="flex items-center justify-end gap-2 border-t border-[var(--line-glass)] pt-3">
-            <Button type="button" variant="ghost" onClick={onClose}>
+            <Button type="button" variant="ghost" onClick={onClose} disabled={isSubmitting}>
               {t('tracks.cancel')}
             </Button>
             <Button type="submit" disabled={!canSubmit}>
-              {t('tracks.uploadAndAnalyze')}
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  <span>{t('tracks.analyzing')}</span>
+                </>
+              ) : (
+                <span>{t('tracks.uploadAndAnalyze')}</span>
+              )}
             </Button>
           </div>
         </form>
