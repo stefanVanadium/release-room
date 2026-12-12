@@ -94,4 +94,6 @@ export const tools: ToolDef[] = [
     }),
   defineTool('get_radar', 'Get Sound Radar snapshots.', empty, false,
     (_, services) => services.getRadar()),
+  defineTool('get_city_insights', 'Get city insights (streams, 7d growth, UGC clips, local creators) behind the Radar "Where it\'s hot" card.', empty, false,
+    (_, services) => services.getCityInsights()),
 ];

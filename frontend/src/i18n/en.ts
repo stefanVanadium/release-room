@@ -465,6 +465,8 @@ export const en: typeof ro = {
   "radar.city.clujNapoca": "Cluj-Napoca",
   "radar.city.london": "London",
   "radar.city.warsaw": "Warsaw",
+  "radar.city.empty": "No hot cities yet",
+  "radar.city.emptyDesc": "City insights will appear here as the radar collects data.",
   "radar.country.germany": "Germany",
   "radar.country.poland": "Poland",
   "radar.country.romania": "Romania",

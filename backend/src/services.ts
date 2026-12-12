@@ -1,6 +1,6 @@
 import { effectiveCpm, liftFromStreams, payout } from '@rr/shared/calc';
 import type {
-  BountyDetailResponse, ClipperHomeResponse, Platform, ReleaseResponse, ReportResponse, TopClipper,
+  BountyDetailResponse, CityInsight, ClipperHomeResponse, Platform, ReleaseResponse, ReportResponse, TopClipper,
 } from '@rr/shared/types';
 import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
@@ -36,6 +36,15 @@ export const messageBody = z.object({ body: z.string().trim().min(1).max(2000) }
 export const commentBody = z.object({ body: z.string().trim().min(1).max(2000).optional(), reaction: z.literal('heart').optional() }).refine((value) => value.body !== undefined || value.reaction !== undefined);
 export const pickBody = z.object({ submissionId: z.string().min(1) });
 const submissionBody = z.object({ bountyId: z.string(), url: z.string().url(), soundId: z.string().trim().min(1).optional() });
+
+/** Mock city insights for the Radar "Where it's hot" card (#34). Static demo data, no schema. */
+const CITY_INSIGHTS: CityInsight[] = [
+  { cityKey: 'radar.city.bucharest', countryKey: 'radar.country.romania', streams: 142800, growth7d: 44, ugcClips: 38, localCreators: 19, hasScheduledShow: false },
+  { cityKey: 'radar.city.berlin', countryKey: 'radar.country.germany', streams: 118400, growth7d: 36, ugcClips: 29, localCreators: 9, hasScheduledShow: true },
+  { cityKey: 'radar.city.london', countryKey: 'radar.country.uk', streams: 98200, growth7d: 22, ugcClips: 31, localCreators: 16, hasScheduledShow: false },
+  { cityKey: 'radar.city.clujNapoca', countryKey: 'radar.country.romania', streams: 74600, growth7d: 52, ugcClips: 18, localCreators: 14, hasScheduledShow: true },
+  { cityKey: 'radar.city.warsaw', countryKey: 'radar.country.poland', streams: 61900, growth7d: 33, ugcClips: 19, localCreators: 8, hasScheduledShow: false },
+];
 
 /** tiktok.com / instagram.com / youtube.com|youtu.be -> platform, else null */
 export function platformFromUrl(raw: string): Platform | null {
@@ -293,9 +302,13 @@ export function createServices(db: ReturnType<typeof openDb>) {
     return db.select().from(soundSnapshots).all();
   }
 
+  function getCityInsights(): CityInsight[] {
+    return CITY_INSIGHTS;
+  }
+
   return {
     getRelease, getReleaseById, listReleases, listHooks, chooseHook, listBounties, createBounty, getBountyDetail, reviewSubmission, getReport,
-    getClipperHome, listClipperSubmissions, submitClip, listTimeline, toggleTask, getRadar,
+    getClipperHome, listClipperSubmissions, submitClip, listTimeline, toggleTask, getRadar, getCityInsights,
     listBountyMessages, postBountyMessage, postSubmissionComment, pickClip, getCommunity,
   };
 }

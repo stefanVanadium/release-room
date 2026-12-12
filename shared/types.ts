@@ -99,3 +99,15 @@ export type TimelineResponse = ReleaseTask[];
 
 /** GET /radar */
 export type RadarResponse = SoundSnapshot[];
+
+/** GET /radar/city-insights — "Where it's hot" Radar card data (mock). */
+export interface CityInsight {
+  cityKey: string;
+  countryKey: string;
+  streams: number;
+  growth7d: number;
+  ugcClips: number;
+  localCreators: number;
+  hasScheduledShow: boolean;
+}
+export type CityInsightsResponse = CityInsight[];
