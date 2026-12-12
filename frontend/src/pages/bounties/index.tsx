@@ -7,7 +7,7 @@ import { ErrorState } from '../../components/ErrorState';
 import { Skeleton } from '../../components/Skeleton';
 import { Table, type Column } from '../../components/Table';
 import type { Bounty } from '@rr/shared/types';
-import { money, number } from './wizard/fields';
+import { budgetMoney, shortDate } from './wizard/fields';
 
 export { BountyNewPage } from './wizard';
 export { BountyDetailPage } from './detail';
@@ -24,15 +24,15 @@ const columns: Column<Bounty>[] = [
       </Link>
     ),
   },
-  { key: 'status', header: 'Status', render: (b) => <Badge tone={STATUS_TONE[b.status]}>{b.status}</Badge> },
+  { key: 'status', header: 'Status', render: (b) => <Badge tone={STATUS_TONE[b.status]}>{b.status[0].toUpperCase() + b.status.slice(1)}</Badge> },
   { key: 'platforms', header: 'Platforms', render: (b) => b.platforms.map((p) => p.platform).join(', ') },
   {
     key: 'budget',
     header: 'Budget',
     align: 'right',
-    render: (b) => `${money(b.spent)} / ${money(b.budget)}`,
+    render: (b) => `${budgetMoney(b.spent)} / ${budgetMoney(b.budget)}`,
   },
-  { key: 'ends', header: 'Ends', align: 'right', render: (b) => b.endsAt.slice(0, 10) },
+  { key: 'ends', header: 'Ends', align: 'right', render: (b) => shortDate(b.endsAt) },
 ];
 
 export function BountiesPage() {
@@ -53,7 +53,7 @@ export function BountiesPage() {
         ) : bounties.isError ? (
           <ErrorState message={bounties.error.message} onRetry={() => bounties.refetch()} />
         ) : list.length === 0 ? (
-          <EmptyState title="No bounties yet" description={`${number(0)} active campaigns — start one to reward clips.`} />
+          <EmptyState title="No bounties yet" description="No active campaigns yet — start one to reward clips." />
         ) : (
           <Table columns={columns} rows={list} rowKey={(b) => b.id} />
         )}

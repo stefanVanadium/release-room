@@ -11,12 +11,12 @@ import { ErrorState } from '../../components/ErrorState';
 import { Kpi } from '../../components/Kpi';
 import { Skeleton } from '../../components/Skeleton';
 import { Table, type Column } from '../../components/Table';
-import { money, number } from './wizard/fields';
+import { budgetMoney, compact, money, number, shortDate } from './wizard/fields';
 
 type Filter = 'all' | SubmissionStatus | 'flagged';
 
-const STATUS_TONE: Record<SubmissionStatus, 'neutral' | 'success' | 'danger'> = {
-  submitted: 'neutral',
+const STATUS_TONE: Record<SubmissionStatus, 'warning' | 'success' | 'danger'> = {
+  submitted: 'warning',
   approved: 'success',
   rejected: 'danger',
 };
@@ -85,13 +85,18 @@ export function BountyDetailPage() {
     {
       key: 'status',
       header: 'Status',
-      render: (s) => <Badge tone={STATUS_TONE[s.status]}>{s.status}</Badge>,
+      render: (s) => <Badge tone={STATUS_TONE[s.status]}>{s.status[0].toUpperCase() + s.status.slice(1)}</Badge>,
     },
     {
       key: 'payout',
       header: 'Payout',
       align: 'right',
-      render: (s) => (s.payout !== null ? money(s.payout) : <span className="text-ink-muted">≈ {money(s.estimatedPayout)}</span>),
+      render: (s) => {
+        // approved below minViews pays 0 — say "not qualified" instead of looking like we paid nothing
+        if (s.payout === 0) return <span title="under the platform min views" className="text-ink-muted">below min views</span>;
+        if (s.payout !== null) return money(s.payout);
+        return <span className="text-ink-muted">≈ {money(s.estimatedPayout)}</span>;
+      },
     },
     {
       key: 'actions',
@@ -130,7 +135,7 @@ export function BountyDetailPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <div className="text-xs uppercase tracking-wide text-ink-muted">{b.status} · ends {b.endsAt.slice(0, 10)}</div>
+          <div className="text-xs uppercase tracking-wide text-ink-muted">{b.status} · ends {shortDate(b.endsAt)}</div>
           <h1 className="text-xl font-semibold">{b.title}</h1>
         </div>
         <div className="flex gap-2">
@@ -141,9 +146,9 @@ export function BountyDetailPage() {
       <p className="max-w-3xl text-sm text-ink-muted">{b.brief}</p>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Kpi label="Budget spent" value={money(b.spent)} hint={`of ${money(b.budget)}`} />
+        <Kpi label="Budget spent" value={compact(b.spent)} hint={`of ${budgetMoney(b.budget)}`} />
         <Kpi label="Approved" value={number(approved.length)} hint={`${pending} waiting`} />
-        <Kpi label="Views (all clips)" value={number(totalViews)} />
+        <Kpi label="Views (all clips)" value={compact(totalViews)} />
         <Kpi label="Flagged" value={number(flagged)} hint={flagged ? 'review before approving' : 'none'} />
       </div>
 

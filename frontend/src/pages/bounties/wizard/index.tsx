@@ -3,7 +3,6 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import type { PlatformRate } from '@rr/shared/types';
 import { useBounties, useCreateBounty, useHooks, useRelease } from '../../../api';
-import { Badge } from '../../../components/Badge';
 import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
 import { EmptyState } from '../../../components/EmptyState';
@@ -11,7 +10,7 @@ import { ErrorState } from '../../../components/ErrorState';
 import { Skeleton } from '../../../components/Skeleton';
 import { cx } from '../../../components/cx';
 import {
-  DEFAULT_RATES, PLATFORM_LABEL, RULE_PRESETS, isoDate, minPayout, mmss, money, number, validPlatformRow,
+  DEFAULT_RATES, PLATFORM_LABEL, RULE_PRESETS, budgetMoney, minPayout, mmss, money, number, validPlatformRow,
 } from './fields';
 
 const STEPS = ['Model', 'Details', 'Platforms', 'Rules', 'Budget'] as const;
@@ -150,14 +149,13 @@ export function BountyNewPage() {
                   onClick={() => setModel('target-view')}
                 />
               </div>
-              <div className="rounded border border-line bg-canvas/60 p-3 text-sm">
+              <div className="text-sm">
                 <div className="text-xs uppercase tracking-wide text-ink-muted">Chosen hook</div>
-                <div className="mt-1 flex items-center gap-2">
-                  <Badge tone="brand">{chosen.label}</Badge>
-                  <span className="font-mono">{mmss(chosen.startSec)}–{mmss(chosen.endSec)}</span>
+                <div className="mt-1">
+                  {chosen.label} · <span className="font-mono">{mmss(chosen.startSec)}–{mmss(chosen.endSec)}</span> ·{' '}
                   <span className="font-mono font-semibold">{chosen.score}/100</span>
                 </div>
-                <p className="mt-1 italic">“{chosen.lyricLine}”</p>
+                <p className="mt-1 italic text-ink-muted">“{chosen.lyricLine}”</p>
               </div>
             </div>
           )}
@@ -325,7 +323,7 @@ export function BountyNewPage() {
             <p className="text-ink-muted">{brief.trim() || 'No brief yet.'}</p>
             <dl className="grid grid-cols-2 gap-2">
               <dt className="text-ink-muted">Budget</dt>
-              <dd className="text-right font-mono">{money(budget)}</dd>
+              <dd className="text-right font-mono">{budgetMoney(budget)}</dd>
               <dt className="text-ink-muted">Platforms</dt>
               <dd className="text-right">{activePlatforms.length ? activePlatforms.map((p) => PLATFORM_LABEL[p.platform]).join(', ') : '—'}</dd>
               <dt className="text-ink-muted">≈ clips at min views</dt>
