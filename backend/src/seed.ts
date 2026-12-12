@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { payout } from '@rr/shared/calc';
 import type { Platform, PlatformRate } from '@rr/shared/types';
 import { count } from 'drizzle-orm';
@@ -69,8 +70,9 @@ export function seed(db: Db) {
   const clippers = HANDLES.map((handle, i) => {
     const clipperRnd = i < 25 ? rnd : extraClipperRnd;
     const platform: Platform = (['tiktok', 'tiktok', 'instagram', 'youtube'] as const)[Math.floor(clipperRnd() * 4)];
-    const token = 'clip' + hashString('token-' + handle).toString(16).padStart(8, '0');
-    const c = { id: 'clipper-' + String(i + 1).padStart(2, '0'), handle, platform, followers: Math.round(2000 + Math.pow(clipperRnd(), 2.5) * 400000), token };
+    const token = process.env.NODE_ENV === 'production' ? randomBytes(32).toString('base64url') : 'clip' + hashString('token-' + handle).toString(16).padStart(8, '0');
+    const tokenExpiresAt = process.env.NODE_ENV === 'production' ? new Date(Date.now() + 30 * 86400000).toISOString() : null;
+    const c = { id: 'clipper-' + String(i + 1).padStart(2, '0'), handle, platform, followers: Math.round(2000 + Math.pow(clipperRnd(), 2.5) * 400000), token, tokenExpiresAt };
     db.insert(schema.clippers).values(c).run();
     return c;
   });
