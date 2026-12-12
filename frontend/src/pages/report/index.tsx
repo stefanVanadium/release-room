@@ -16,6 +16,17 @@ import { chart, fmtCompact, fmtDate, fmtMoney, fmtNumber, fmtPercent } from '../
 
 const axis = { fontSize: 11, fill: chart.muted } as const;
 
+const tooltipContentStyle = {
+  backgroundColor: 'rgb(var(--surface) / 0.96)',
+  border: '1px solid var(--edge)',
+  borderRadius: '0.75rem',
+  boxShadow: '0 10px 30px -10px rgba(0, 0, 0, 0.45)',
+  color: 'var(--fg)',
+  backdropFilter: 'blur(12px)',
+};
+const tooltipLabelStyle = { color: 'var(--fg-2)', marginBottom: 2 };
+const tooltipItemStyle = { color: 'var(--fg)', fontWeight: 600 };
+
 const STATUS_TONE: Record<BountyStatus, 'neutral' | 'success' | 'warning'> = {
   draft: 'neutral',
   active: 'success',
@@ -130,6 +141,9 @@ export function ReportPage() {
                   <XAxis dataKey="date" tickFormatter={fmtDate} tick={axis} tickLine={false} axisLine={false} minTickGap={28} />
                   <YAxis tickFormatter={fmtCompact} tick={axis} tickLine={false} axisLine={false} width={52} />
                   <Tooltip
+                    contentStyle={tooltipContentStyle}
+                    labelStyle={tooltipLabelStyle}
+                    itemStyle={tooltipItemStyle}
                     formatter={(value: number) => [fmtNumber(value), 'views']}
                     labelFormatter={(value: string) => fmtDate(value)}
                   />
@@ -157,6 +171,9 @@ export function ReportPage() {
                   <XAxis dataKey="date" tickFormatter={fmtDate} tick={axis} tickLine={false} axisLine={false} minTickGap={28} />
                   <YAxis tickFormatter={fmtCompact} tick={axis} tickLine={false} axisLine={false} width={52} />
                   <Tooltip
+                    contentStyle={tooltipContentStyle}
+                    labelStyle={tooltipLabelStyle}
+                    itemStyle={tooltipItemStyle}
                     formatter={(value: number) => [fmtNumber(value), 'streams']}
                     labelFormatter={(value: string) => fmtDate(value)}
                   />
