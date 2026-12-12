@@ -4,9 +4,10 @@ import { cx } from './cx';
 const tones = {
   neutral: 'bg-black/5 text-ink-muted',
   brand: 'bg-brand-soft text-brand',
-  success: 'bg-green-100 text-green-800',
-  warning: 'bg-amber-100 text-amber-800',
-  danger: 'bg-red-100 text-red-800',
+  success: 'bg-[#2F7D5B]/12 text-[#2F7D5B]',
+  warning: 'bg-[#B7791F]/14 text-[#8a5a12]',
+  danger: 'bg-[#B4452F]/12 text-[#B4452F]',
+  hot: 'bg-accent-soft text-accent',
 };
 
 export function Badge({ tone = 'neutral', children }: { tone?: keyof typeof tones; children: ReactNode }) {

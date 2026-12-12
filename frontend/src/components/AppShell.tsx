@@ -1,6 +1,7 @@
 import { BarChart3, CalendarClock, LayoutDashboard, Megaphone, Radar, Sparkles } from 'lucide-react';
 import { NavLink, Outlet } from 'react-router';
 import { useBounties } from '../api';
+import { ThemeToggle } from './ThemeToggle';
 import { cx } from './cx';
 
 export function AppShell() {
@@ -16,8 +17,8 @@ export function AppShell() {
   ];
   return (
     <div className="flex min-h-screen">
-      <aside className="sticky top-0 flex h-screen w-14 shrink-0 flex-col border-r border-line bg-white lg:w-56">
-        <div className="flex h-row items-center justify-center gap-2 border-b border-line px-2 font-semibold lg:justify-start lg:px-4">
+      <aside className="glass sticky top-0 flex h-screen w-14 shrink-0 flex-col rounded-none border-y-0 border-l-0 lg:w-56">
+        <div className="flex h-row items-center justify-center gap-2 border-b border-line/60 px-2 font-semibold lg:justify-start lg:px-4">
           <span className="h-3 w-3 shrink-0 rounded-sm bg-brand" /> <span className="hidden lg:inline">Release Room</span>
         </div>
         <nav className="flex flex-col gap-1 p-2">
@@ -38,6 +39,9 @@ export function AppShell() {
             </NavLink>
           ))}
         </nav>
+        <div className="mt-auto p-2">
+          <ThemeToggle />
+        </div>
       </aside>
       <main className="min-w-0 flex-1 p-4 lg:p-6">
         <Outlet />

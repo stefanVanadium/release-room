@@ -4,10 +4,10 @@ import { cx } from './cx';
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'ghost' | 'danger' };
 
 const variants = {
-  primary: 'bg-brand text-white hover:bg-brand-hover',
+  primary: 'bg-brand text-on-brand hover:bg-brand-hover',
   secondary: 'border border-line bg-white text-ink hover:bg-canvas',
   ghost: 'text-ink hover:bg-black/5',
-  danger: 'bg-red-600 text-white hover:bg-red-700',
+  danger: 'bg-[#B4452F] text-[#fff] hover:bg-[#9a3a27]',
 };
 
 export function Button({ variant = 'primary', className, ...props }: Props) {

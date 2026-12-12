@@ -26,10 +26,11 @@ export const fmtOffset = (days: number) => (days === 0 ? 'T' : days < 0 ? `T${da
 
 /** Chart colors, from the Tailwind tokens */
 export const chart = {
-  primary: '#0a5fd8',
-  secondary: '#9bbcf0',
+  primary: '#2F4A7A',
+  secondary: '#7e93b8',
+  accent: '#E9863F',
   muted: '#6b6760',
   grid: '#e6e1d8',
-  positive: '#15803d',
-  negative: '#b91c1c',
+  positive: '#2F7D5B',
+  negative: '#B4452F',
 } as const;

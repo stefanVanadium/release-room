@@ -64,7 +64,7 @@ export function BountyNewPage() {
         <EmptyState
           title="Choose a hook first"
           description="Every bounty is built around the hook you picked. Pick one in Hook Studio, then come back."
-          action={<Link to="/hooks" className="inline-flex h-control items-center justify-center rounded bg-brand px-4 text-sm font-medium text-white hover:bg-brand-hover">Go to Hook Studio</Link>}
+          action={<Link to="/hooks" className="inline-flex h-control items-center justify-center rounded bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-hover">Go to Hook Studio</Link>}
         />
       </div>
     );

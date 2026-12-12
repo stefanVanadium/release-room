@@ -21,7 +21,7 @@ function TaskRow({ task, onToggle, pending }: { task: ReleaseTask; onToggle: () 
         onClick={onToggle}
         className={cx(
           'flex h-7 w-7 shrink-0 items-center justify-center rounded border transition disabled:opacity-50',
-          task.done ? 'border-brand bg-brand text-white' : 'border-line bg-white hover:bg-canvas',
+          task.done ? 'border-brand bg-brand text-on-brand' : 'border-line bg-white hover:bg-canvas',
         )}
       >
         {task.done && <Check className="h-4 w-4" />}

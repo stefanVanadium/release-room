@@ -1,13 +1,17 @@
 /** @type {import('tailwindcss').Config} */
+// Colors come from CSS variables (src/index.css) so the theme can switch: [data-theme="sunset" | "dusk"].
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
       colors: {
-        brand: { DEFAULT: '#0a5fd8', hover: '#0850b8', soft: '#e6effc' },
-        canvas: '#f2efe9',
-        ink: { DEFAULT: '#1a1a1a', muted: '#6b6760' },
-        line: '#ddd8cf',
+        white: 'rgb(var(--surface) / <alpha-value>)',
+        'on-brand': 'rgb(var(--on-brand) / <alpha-value>)',
+        brand: { DEFAULT: 'rgb(var(--brand) / <alpha-value>)', hover: 'rgb(var(--brand-hover) / <alpha-value>)', soft: 'rgb(var(--brand-soft) / <alpha-value>)' },
+        accent: { DEFAULT: 'rgb(var(--accent) / <alpha-value>)', soft: 'rgb(var(--accent-soft) / <alpha-value>)' },
+        canvas: 'rgb(var(--canvas) / <alpha-value>)',
+        ink: { DEFAULT: 'rgb(var(--ink) / <alpha-value>)', muted: 'rgb(var(--ink-muted) / <alpha-value>)' },
+        line: 'rgb(var(--line) / <alpha-value>)',
       },
       fontFamily: {
         sans: ['Onest', 'ui-sans-serif', 'system-ui', 'sans-serif'],

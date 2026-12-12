@@ -56,7 +56,7 @@ function ActiveCampaignBlock({ bounty }: { bounty: Bounty }) {
             </Link>
             <Link
               to={`/bounties/${bounty.id}`}
-              className="inline-flex h-control items-center rounded bg-brand px-4 text-sm font-medium text-white transition hover:bg-brand-hover"
+              className="inline-flex h-control items-center rounded bg-brand px-4 text-sm font-medium text-on-brand transition hover:bg-brand-hover"
             >
               Review clips
             </Link>
@@ -202,7 +202,7 @@ export function OverviewPage() {
           action={
             <Link
               to="/bounties/new"
-              className="inline-flex h-control items-center rounded bg-brand px-4 text-sm font-medium text-white transition hover:bg-brand-hover"
+              className="inline-flex h-control items-center rounded bg-brand px-4 text-sm font-medium text-on-brand transition hover:bg-brand-hover"
             >
               Launch bounty
             </Link>

@@ -34,7 +34,7 @@ export function HooksPage() {
           actions={
             <Link
               to="/bounties/new"
-              className="inline-flex h-control items-center rounded bg-brand px-4 text-sm font-medium text-white transition hover:bg-brand-hover"
+              className="inline-flex h-control items-center rounded bg-brand px-4 text-sm font-medium text-on-brand transition hover:bg-brand-hover"
             >
               Launch bounty
             </Link>
