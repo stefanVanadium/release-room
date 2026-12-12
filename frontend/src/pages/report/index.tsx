@@ -13,7 +13,10 @@ import { Skeleton } from '../../components/Skeleton';
 import { Table } from '../../components/Table';
 
 const usd = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+/** Round money ($2, $150) or non-round with cents ($1.50): never `$2.00`, never a squeezed `$1.5`. */
+const usd0 = (n: number) => (Number.isInteger(n) ? usd(n).replace(/\.00$/, '') : usd(n));
 const num = (n: number) => n.toLocaleString('en-US');
+const compact = (n: number) => n.toLocaleString('en-US', { notation: 'compact', maximumFractionDigits: 1 });
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 
 const axis = { fontSize: 11, fill: '#6b6760' } as const;
@@ -63,7 +66,7 @@ export function ReportPage() {
           </div>
         ) : (
           <>
-            <Kpi label="Views" value={num(totalViews)} hint={`${views.length} days of clipper views`} />
+            <Kpi label="Views" value={compact(totalViews)} hint={`${views.length} days of clipper views`} />
             <Kpi
               label="Effective CPM"
               value={cpm === null ? '—' : usd(cpm)}
@@ -76,7 +79,7 @@ export function ReportPage() {
             />
             <Kpi
               label="Budget used"
-              value={bounty.data ? `${num(Math.round(bounty.data.spent))} / ${num(bounty.data.budget)}` : '—'}
+              value={bounty.data ? `${usd0(Math.round(bounty.data.spent))} / ${usd0(bounty.data.budget)}` : '—'}
               hint={
                 bounty.data
                   ? `${usd(bounty.data.spent)} of ${usd(bounty.data.budget)} paid to clippers`
