@@ -38,6 +38,7 @@ class HttpError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
 const notFound = (what: string) => new HttpError(404, what + ' not found');
+const localDate = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 
 export function buildApp() {
   const db = openDb();
@@ -97,6 +98,21 @@ export function buildApp() {
       // payout is written ONLY on approve; reject clears it. bounty.spent is recomputed from approved payouts.
       const next = { status, payout: status === 'approved' ? sub.estimatedPayout : null };
       db.update(submissions).set(next).where(eq(submissions.id, sub.id)).run();
+      // approved views show up in the report on the approval day (undo removes the same row)
+      const dayKey = 'live-' + sub.id;
+      db.delete(viewPoints).where(and(eq(viewPoints.bountyId, sub.bountyId), eq(viewPoints.dayKey, dayKey))).run();
+      if (status === 'approved') {
+        const today = localDate();
+        const live = db.select().from(viewPoints)
+          .where(and(eq(viewPoints.bountyId, sub.bountyId), eq(viewPoints.dayKey, dayKey))).get();
+        if (live) {
+          // approve -> reject -> approve: the row for this submission is already gone, but two
+          // approvals on the same day must add up, so only this submission's own row is re-created.
+          db.insert(viewPoints).values({ bountyId: sub.bountyId, date: live.date, views: sub.views, dayKey }).run();
+        } else {
+          db.insert(viewPoints).values({ bountyId: sub.bountyId, date: today, views: sub.views, dayKey }).run();
+        }
+      }
       const approved = db.select().from(submissions).where(and(eq(submissions.bountyId, sub.bountyId), eq(submissions.status, 'approved'))).all();
       const spent = Math.round(approved.reduce((a, s) => a + (s.payout ?? 0), 0) * 100) / 100;
       db.update(bounties).set({ spent }).where(eq(bounties.id, sub.bountyId)).run();

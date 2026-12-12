@@ -30,4 +30,21 @@ describe('api', () => {
     const rev = (await app.inject({ method: 'POST', url: `/api/submissions/${a.id}/review`, payload: { status: 'approved' } })).json();
     expect(rev.payout).toBe(a.estimatedPayout);
   });
+
+  it('approving a submission adds exactly its views to the report and reject removes them', async () => {
+    const before = (await app.inject('/api/bounties/bounty-1/report')).json();
+    const sum = (r: any) => r.views.reduce((n: number, p: any) => n + p.views, 0);
+    const home = (await app.inject('/api/bounties/bounty-1')).json();
+    const sub = home.submissions.find((s: any) => s.status === 'submitted');
+    const review = (status: string) => app.inject({ method: 'POST', url: `/api/submissions/${sub.id}/review`, payload: { status } });
+    await review('approved');
+    const after = (await app.inject('/api/bounties/bounty-1/report')).json();
+    expect(sum(after)).toBe(sum(before) + sub.views);
+    await review('approved');
+    const twice = (await app.inject('/api/bounties/bounty-1/report')).json();
+    expect(sum(twice)).toBe(sum(before) + sub.views);
+    await review('rejected');
+    const undone = (await app.inject('/api/bounties/bounty-1/report')).json();
+    expect(sum(undone)).toBe(sum(before));
+  });
 });

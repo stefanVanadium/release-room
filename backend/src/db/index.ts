@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS hooks (id TEXT PRIMARY KEY, release_id TEXT NOT NULL,
 CREATE TABLE IF NOT EXISTS bounties (id TEXT PRIMARY KEY, release_id TEXT NOT NULL, hook_id TEXT NOT NULL, title TEXT NOT NULL, brief TEXT NOT NULL, status TEXT NOT NULL, platforms TEXT NOT NULL, rules TEXT NOT NULL, budget REAL NOT NULL, spent REAL NOT NULL, starts_at TEXT NOT NULL, ends_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS clippers (id TEXT PRIMARY KEY, handle TEXT NOT NULL, platform TEXT NOT NULL, followers INTEGER NOT NULL, token TEXT NOT NULL UNIQUE);
 CREATE TABLE IF NOT EXISTS submissions (id TEXT PRIMARY KEY, bounty_id TEXT NOT NULL, clipper_id TEXT NOT NULL, url TEXT NOT NULL, platform TEXT NOT NULL, views INTEGER NOT NULL, likes INTEGER NOT NULL, bot_score INTEGER NOT NULL, flagged INTEGER NOT NULL, status TEXT NOT NULL, estimated_payout REAL NOT NULL, payout REAL, submitted_at TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS view_points (bounty_id TEXT NOT NULL, date TEXT NOT NULL, views INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS view_points (bounty_id TEXT NOT NULL, date TEXT NOT NULL, views INTEGER NOT NULL, day_key TEXT);
 CREATE TABLE IF NOT EXISTS stream_points (release_id TEXT NOT NULL, date TEXT NOT NULL, streams INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS release_tasks (id TEXT PRIMARY KEY, release_id TEXT NOT NULL, phase TEXT NOT NULL, title TEXT NOT NULL, offset_days INTEGER NOT NULL, required INTEGER NOT NULL, done INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS sound_snapshots (id TEXT PRIMARY KEY, sound_name TEXT NOT NULL, artist TEXT NOT NULL, uses INTEGER NOT NULL, delta_24h INTEGER NOT NULL, date TEXT NOT NULL);
@@ -26,6 +26,9 @@ export function openDb() {
   const sqlite = new Database(DB_PATH);
   sqlite.pragma('journal_mode = WAL');
   sqlite.exec(DDL);
+  // DBs created before live view rows existed: add the nullable column so reviews keep working.
+  const viewCols = sqlite.prepare('PRAGMA table_info(view_points)').all() as { name: string }[];
+  if (!viewCols.some((c) => c.name === 'day_key')) sqlite.exec('ALTER TABLE view_points ADD COLUMN day_key TEXT');
   return drizzle(sqlite, { schema });
 }
 export type Db = ReturnType<typeof openDb>;

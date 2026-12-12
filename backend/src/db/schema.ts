@@ -72,6 +72,7 @@ export const viewPoints = sqliteTable('view_points', {
   bountyId: text('bounty_id').notNull(),
   date: text('date').notNull(),
   views: integer('views').notNull(),
+  dayKey: text('day_key'),
 });
 
 export const streamPoints = sqliteTable('stream_points', {
