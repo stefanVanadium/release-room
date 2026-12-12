@@ -129,6 +129,23 @@ describe('AI chat', () => {
     } finally { await app.close(); }
   });
 
+  it('requires confirmation before posting a bounty message', async () => {
+    vi.stubEnv('ANTHROPIC_API_KEY', 'test-key');
+    vi.stubEnv('DEMO_REPLAY', '0');
+    const app = buildApp();
+    try {
+      stream.mockReturnValueOnce({ on: vi.fn(), finalMessage: async () => ({ stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'post', name: 'post_bounty_message', input: { bountyId: 'bounty-1', body: 'Hello creators' } }] }) })
+        .mockReturnValueOnce({ on: vi.fn(), finalMessage: async () => ({ stop_reason: 'end_turn', content: [] }) });
+      const before = (await app.inject('/api/bounties/bounty-1/messages')).json();
+      const chat = await app.inject({ method: 'POST', url: '/api/ai/chat', payload });
+      expect(chat.body).toContain('event: confirm');
+      expect((await app.inject('/api/bounties/bounty-1/messages')).json()).toEqual(before);
+      const conversationId = JSON.parse(chat.body.split('\n')[1].slice(6)).conversationId;
+      await app.inject({ method: 'POST', url: '/api/ai/confirm', payload: { conversationId, callId: 'post', approve: true } });
+      expect((await app.inject('/api/bounties/bounty-1/messages')).json()).toContainEqual(expect.objectContaining({ body: 'Hello creators', authorRole: 'artist' }));
+    } finally { await app.close(); }
+  });
+
   it('replays the scenario offline with real tools and confirmations', async () => {
     vi.stubEnv('ANTHROPIC_API_KEY', '');
     vi.stubEnv('DEMO_REPLAY', '1');

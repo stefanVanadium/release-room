@@ -36,6 +36,14 @@ export function buildApp() {
 
     api.post<{ Params: { id: string } }>('/submissions/:id/review', async (req) => services.reviewSubmission(req.params.id, reviewBody.parse(req.body).status));
 
+    api.get<{ Params: { id: string } }>('/bounties/:id/messages', async (req) => services.listBountyMessages(req.params.id));
+    api.post<{ Params: { id: string } }>('/bounties/:id/messages', async (req, reply) => reply.status(201).send(services.postBountyMessage(req.params.id, req.body)));
+    api.post<{ Params: { id: string } }>('/submissions/:id/comments', async (req, reply) => reply.status(201).send(services.postSubmissionComment(req.params.id, req.body)));
+    api.put<{ Params: { id: string } }>('/bounties/:id/clip-of-week', async (req) => services.pickClip(req.params.id, req.body));
+    api.get<{ Params: { token: string; bountyId: string } }>('/c/:token/bounties/:bountyId/messages', async (req) => services.listBountyMessages(req.params.bountyId, req.params.token));
+    api.post<{ Params: { token: string; bountyId: string } }>('/c/:token/bounties/:bountyId/messages', async (req, reply) => reply.status(201).send(services.postBountyMessage(req.params.bountyId, req.body, req.params.token)));
+    api.get<{ Params: { token: string; bountyId: string } }>('/c/:token/bounties/:bountyId/community', async (req) => services.getCommunity(req.params.token, req.params.bountyId));
+
     api.get<{ Params: { id: string } }>('/bounties/:id/report', async (req) => services.getReport(req.params.id));
 
     api.get<{ Params: { token: string } }>('/c/:token', async (req) => services.getClipperHome(req.params.token));

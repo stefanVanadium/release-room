@@ -15,6 +15,9 @@ CREATE TABLE IF NOT EXISTS hooks (id TEXT PRIMARY KEY, release_id TEXT NOT NULL,
 CREATE TABLE IF NOT EXISTS bounties (id TEXT PRIMARY KEY, release_id TEXT NOT NULL, hook_id TEXT NOT NULL, title TEXT NOT NULL, brief TEXT NOT NULL, status TEXT NOT NULL, platforms TEXT NOT NULL, rules TEXT NOT NULL, budget REAL NOT NULL, spent REAL NOT NULL, starts_at TEXT NOT NULL, ends_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS clippers (id TEXT PRIMARY KEY, handle TEXT NOT NULL, platform TEXT NOT NULL, followers INTEGER NOT NULL, token TEXT NOT NULL UNIQUE);
 CREATE TABLE IF NOT EXISTS submissions (id TEXT PRIMARY KEY, bounty_id TEXT NOT NULL, clipper_id TEXT NOT NULL, url TEXT NOT NULL, platform TEXT NOT NULL, views INTEGER NOT NULL, likes INTEGER NOT NULL, bot_score INTEGER NOT NULL, flagged INTEGER NOT NULL, status TEXT NOT NULL, estimated_payout REAL NOT NULL, payout REAL, submitted_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS bounty_messages (id TEXT PRIMARY KEY, bounty_id TEXT NOT NULL, author_role TEXT NOT NULL, author_name TEXT NOT NULL, body TEXT NOT NULL, created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS submission_comments (id TEXT PRIMARY KEY, submission_id TEXT NOT NULL, body TEXT, reaction TEXT, created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS clip_of_week (bounty_id TEXT PRIMARY KEY, submission_id TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS view_points (bounty_id TEXT NOT NULL, date TEXT NOT NULL, views INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS stream_points (release_id TEXT NOT NULL, date TEXT NOT NULL, streams INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS release_tasks (id TEXT PRIMARY KEY, release_id TEXT NOT NULL, phase TEXT NOT NULL, title TEXT NOT NULL, offset_days INTEGER NOT NULL, required INTEGER NOT NULL, done INTEGER NOT NULL);
