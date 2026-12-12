@@ -128,7 +128,7 @@ export function ReportPage() {
                   </defs>
                   <CartesianGrid vertical={false} stroke={chart.grid} />
                   <XAxis dataKey="date" tickFormatter={fmtDate} tick={axis} tickLine={false} axisLine={false} minTickGap={28} />
-                  <YAxis tickFormatter={fmtNumber} tick={axis} tickLine={false} axisLine={false} width={52} />
+                  <YAxis tickFormatter={fmtCompact} tick={axis} tickLine={false} axisLine={false} width={52} />
                   <Tooltip
                     formatter={(value: number) => [fmtNumber(value), 'views']}
                     labelFormatter={(value: string) => fmtDate(value)}
@@ -155,7 +155,7 @@ export function ReportPage() {
                   </defs>
                   <CartesianGrid vertical={false} stroke={chart.grid} />
                   <XAxis dataKey="date" tickFormatter={fmtDate} tick={axis} tickLine={false} axisLine={false} minTickGap={28} />
-                  <YAxis tickFormatter={fmtNumber} tick={axis} tickLine={false} axisLine={false} width={52} />
+                  <YAxis tickFormatter={fmtCompact} tick={axis} tickLine={false} axisLine={false} width={52} />
                   <Tooltip
                     formatter={(value: number) => [fmtNumber(value), 'streams']}
                     labelFormatter={(value: string) => fmtDate(value)}
