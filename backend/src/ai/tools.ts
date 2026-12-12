@@ -1,0 +1,74 @@
+import { z } from 'zod';
+import { createBountyBody, HttpError, type Services } from '../services';
+
+type ToolContext = { services: Services };
+
+export type ToolDef = {
+  name: string;
+  description: string;
+  input: z.AnyZodObject;
+  mutates: boolean;
+  run(input: unknown, ctx: ToolContext): Promise<unknown>;
+};
+
+function defineTool<Input extends z.AnyZodObject>(
+  name: string,
+  description: string,
+  input: Input,
+  mutates: boolean,
+  run: (input: z.output<Input>, services: Services) => unknown,
+): ToolDef {
+  return {
+    name, description, input, mutates,
+    async run(value, { services }) {
+      return run(input.parse(value), services);
+    },
+  };
+}
+
+const empty = z.object({});
+const id = z.object({ id: z.string().min(1) });
+const hookId = z.object({ hookId: z.string().min(1) });
+const bountyId = z.object({ bountyId: z.string().min(1) });
+const createBountyInput = createBountyBody.pick({ hookId: true, budget: true, platforms: true });
+
+export const tools: ToolDef[] = [
+  defineTool('get_release', 'Get the current release and artist.', empty, false,
+    (_, services) => services.getRelease()),
+  defineTool('list_hooks', 'List hooks and their scores.', empty, false,
+    (_, services) => services.listHooks()),
+  defineTool('choose_hook', 'Select a hook for its release.', hookId, true,
+    ({ hookId }, services) => services.chooseHook(hookId)),
+  defineTool('list_bounties', 'List bounties.', empty, false,
+    (_, services) => services.listBounties()),
+  defineTool('get_bounty', 'Get a bounty and its submissions.', id, false,
+    ({ id }, services) => services.getBountyDetail(id)),
+  defineTool('create_bounty', 'Launch a seven-day bounty from a hook with a budget and platform payout settings.', createBountyInput, true,
+    (input, services) => {
+      const release = services.getRelease();
+      const hook = services.listHooks().find((hook) => hook.id === input.hookId && hook.releaseId === release.id);
+      if (!hook) throw new HttpError(400, 'unknown hookId for current release');
+      const now = Date.now();
+      return services.createBounty({
+        ...input,
+        releaseId: release.id,
+        title: release.title + ' clip challenge',
+        brief: 'Make a clip using the selected hook for ' + release.title + '.',
+        status: 'active',
+        rules: [],
+        startsAt: new Date(now).toISOString(),
+        endsAt: new Date(now + 7 * 86400000).toISOString(),
+      });
+    }),
+  defineTool('review_submission', 'Approve or reject a submission. Approval records its payout.',
+    id.extend({ decision: z.enum(['approve', 'reject']), reason: z.string().optional() }), true,
+    ({ id, decision }, services) => services.reviewSubmission(id, decision === 'approve' ? 'approved' : 'rejected')),
+  defineTool('get_report', 'Get views, stream lift, effective CPM and top clippers.', bountyId, false,
+    ({ bountyId }, services) => services.getReport(bountyId)),
+  defineTool('list_timeline', 'List release timeline tasks.', empty, false,
+    (_, services) => services.listTimeline()),
+  defineTool('toggle_task', 'Toggle completion of a release timeline task.', id, true,
+    ({ id }, services) => services.toggleTask(id)),
+  defineTool('get_radar', 'Get Sound Radar snapshots.', empty, false,
+    (_, services) => services.getRadar()),
+];
