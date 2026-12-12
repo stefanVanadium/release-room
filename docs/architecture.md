@@ -54,7 +54,8 @@ Public routes include anonymous dashboard writes. The app has no artist authenti
 | POST | `/api/submissions/:id/review` | Public | Review or comment |
 | POST | `/api/submissions/:id/comments` | Public | Review or comment |
 | GET | `/api/timeline` | Public | Timeline and radar |
-| GET | `/api/radar` | Public | Timeline and radar |
+| GET | `/api/radar` | Public | Radar |
+| GET | `/api/radar/city-insights` | Public | Simulated city momentum and recommendations |
 | POST | `/api/timeline/:id/toggle` | Public | Toggle task |
 | POST | `/api/ai/chat` | Public | Stream chat and confirm tool calls |
 | POST | `/api/ai/confirm` | Public | Stream chat and confirm tool calls |
