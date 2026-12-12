@@ -35,7 +35,7 @@ export function HookCard({
             <span className="font-mono text-xs tabular-nums text-ink-muted">{fmtWindow(hook)}</span>
             {hook.chosen && <span className="text-xs font-medium text-brand">chosen</span>}
           </div>
-          <p className="mt-1 text-sm text-ink-muted">„{hook.lyricLine}”</p>
+          <p className="mt-1 text-sm text-ink-muted">“{hook.lyricLine}”</p>
         </div>
         <div className="text-right">
           <div className="font-mono text-2xl font-semibold tabular-nums">{hook.score}</div>
@@ -71,7 +71,7 @@ export function HookCard({
           disabled={choosing || hook.chosen}
           className="h-control rounded bg-brand px-3 text-sm font-medium text-white hover:bg-brand-hover disabled:opacity-50"
         >
-          {hook.chosen ? 'Ales' : 'Alege'}
+          {hook.chosen ? 'Chosen' : 'Choose'}
         </button>
       </footer>
     </article>
