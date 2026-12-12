@@ -24,13 +24,13 @@ export const fmtWindow = (start: number, end: number) => `${fmtTime(start)}–${
 /** T-14 / T / T+30 */
 export const fmtOffset = (days: number) => (days === 0 ? 'T' : days < 0 ? `T${days}` : `T+${days}`);
 
-/** Chart colors, from the Tailwind tokens */
+/** Chart colors, from Lilac Glass theme tokens (work in both dark and light) */
 export const chart = {
-  primary: '#2F4A7A',
-  secondary: '#7e93b8',
-  accent: '#E9863F',
-  muted: '#6b6760',
-  grid: '#e6e1d8',
-  positive: '#2F7D5B',
-  negative: '#B4452F',
+  primary: 'var(--acc)',
+  secondary: 'var(--acc-2)',
+  accent: '#f0a8d8',
+  muted: 'var(--fg-2)',
+  grid: 'var(--line-glass)',
+  positive: '#34d399',
+  negative: '#fb7185',
 } as const;

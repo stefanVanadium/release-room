@@ -11,12 +11,12 @@ export interface Column<T> {
 
 export function Table<T>({ columns, rows, rowKey }: { columns: Column<T>[]; rows: T[]; rowKey: (row: T) => string }) {
   return (
-    <div className="overflow-x-auto">
+    <div className="w-full max-w-full overflow-x-auto">
       <table className="w-full border-collapse text-sm">
         <thead>
           <tr className="border-b border-[var(--line-glass)] text-xs text-[var(--fg-3)]">
             {columns.map((c) => (
-              <th key={c.key} className={cx('h-control px-3 font-medium', c.align === 'right' ? 'text-right' : 'text-left')}>
+              <th key={c.key} className={cx('h-control whitespace-nowrap px-2.5 font-medium', c.align === 'right' ? 'text-right' : 'text-left')}>
                 {c.header}
               </th>
             ))}
@@ -26,7 +26,7 @@ export function Table<T>({ columns, rows, rowKey }: { columns: Column<T>[]; rows
           {rows.map((row) => (
             <tr key={rowKey(row)} className="h-row border-b border-[var(--line-glass)] last:border-0 transition-colors hover:bg-[var(--row-hover)]">
               {columns.map((c) => (
-                <td key={c.key} className={cx('px-3 tabular-nums text-[var(--fg)]', c.align === 'right' && 'text-right', c.className)}>
+                <td key={c.key} className={cx('px-2.5 tabular-nums text-[var(--fg)]', c.align === 'right' && 'text-right', c.className)}>
                   {c.render(row)}
                 </td>
               ))}
