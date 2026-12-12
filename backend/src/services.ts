@@ -17,6 +17,12 @@ export const createBountyBody = z.object({
   platforms: z.array(z.object({
     platform: platformEnum, ratePer1k: z.number().nonnegative(), minViews: z.number().int().nonnegative(), maxPayout: z.number().positive(),
   })).min(1),
+  sponsor: z.object({
+    name: z.string().trim().min(1),
+    logoUrl: z.url({ protocol: /^https?$/ }).optional(),
+    budgetUsd: z.number().positive(),
+    requiredMention: z.string().trim().min(1),
+  }).strict().optional(),
   rules: z.array(z.string()), budget: z.number().positive(), startsAt: z.string().min(1), endsAt: z.string().min(1),
 });
 export const reviewBody = z.object({ status: z.enum(['approved', 'rejected']) });
@@ -41,7 +47,12 @@ export class HttpError extends Error {
 const notFound = (what: string) => new HttpError(404, what + ' not found');
 
 export function createServices(db: ReturnType<typeof openDb>) {
-  const getBounty = (id: string) => db.select().from(bounties).where(eq(bounties.id, id)).get() ?? (() => { throw notFound('bounty'); })();
+  const publicBounty = ({ sponsor, ...bounty }: typeof bounties.$inferSelect) => ({ ...bounty, ...(sponsor ? { sponsor } : {}) });
+  const getBounty = (id: string) => {
+    const bounty = db.select().from(bounties).where(eq(bounties.id, id)).get();
+    if (!bounty) throw notFound('bounty');
+    return publicBounty(bounty);
+  };
   const getClipper = (token: string) => db.select().from(clippers).where(eq(clippers.token, token)).get() ?? (() => { throw notFound('clipper'); })();
 
   function getRelease(): ReleaseResponse {
@@ -64,10 +75,11 @@ export function createServices(db: ReturnType<typeof openDb>) {
   }
 
   function listBounties() {
-    return db.select().from(bounties).all();
+    return db.select().from(bounties).all().map(publicBounty);
   }
 
   function createBounty(body: z.infer<typeof createBountyBody>) {
+    if (body.sponsor && body.sponsor.budgetUsd > body.budget) throw new HttpError(400, 'sponsor budget exceeds bounty budget');
     if (!db.select().from(hooks).where(eq(hooks.id, body.hookId)).get()) throw new HttpError(400, 'unknown hookId');
     const bounty = { ...body, id: 'bounty-' + randomUUID().slice(0, 8), spent: 0 };
     db.insert(bounties).values(bounty).run();
@@ -128,12 +140,13 @@ export function createServices(db: ReturnType<typeof openDb>) {
       cpm: effectiveCpm(bounty.spent, approvedViews),
       lift: liftFromStreams(streams, bounty.startsAt, bounty.endsAt),
       topClippers: [...byClipper.values()].sort((a, b) => b.views - a.views).slice(0, 5),
+      ...(bounty.sponsor ? { sponsor: { clipCount: rows.length, views: approvedViews } } : {}),
     };
   }
 
   function getClipperHome(token: string): ClipperHomeResponse {
     const clipper = getClipper(token);
-    return { clipper, bounties: db.select().from(bounties).where(eq(bounties.status, 'active')).all() };
+    return { clipper, bounties: db.select().from(bounties).where(eq(bounties.status, 'active')).all().map(publicBounty) };
   }
 
   function listClipperSubmissions(token: string) {

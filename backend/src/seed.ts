@@ -105,6 +105,7 @@ export function seed(db: Db) {
     brief: 'Make a clip with the chorus of Neon Hearts (0:42-0:57). Show your city at night. Tag @maravane and use the official sound.',
     status: 'active', platforms: PLATFORMS,
     rules: ['Use the official Neon Hearts sound', 'Clip must stay public for 30 days', 'No bought views or engagement', 'Min. 1,000 views to qualify'],
+    sponsor: { name: 'Night City', budgetUsd: 1000, requiredMention: '@nightcity' },
     budget: 3000, spent, startsAt: BOUNTY_START, endsAt: BOUNTY_END,
   }).run();
 
