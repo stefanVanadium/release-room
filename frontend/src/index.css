@@ -29,26 +29,26 @@
 }
 
 [data-theme='dusk'] {
-  /* gemini fills the real dusk values; these are placeholders that keep contrast */
-  --canvas: 22 25 34;
-  --surface: 30 34 46;
-  --ink: 236 238 244;
-  --ink-muted: 160 168 184;
-  --line: 52 58 74;
-  --brand: 122 152 214;
-  --brand-hover: 146 172 226;
-  --brand-soft: 40 50 74;
-  --on-brand: 16 20 30;
-  --accent: 245 158 11;
-  --accent-soft: 64 44 22;
-  --glass: 28 32 44;
-  --glass-alpha: 0.68;
+  /* after sunset: deep warm navy + horizon amber primary + twilight slate accent */
+  --canvas: 18 21 30;
+  --surface: 26 30 42;
+  --ink: 240 242 248;
+  --ink-muted: 166 174 192;
+  --line: 56 64 84;
+  --brand: 240 140 72;             /* horizon amber #F08C48 (7.8:1 on #12151E) */
+  --brand-hover: 247 164 104;
+  --brand-soft: 66 42 26;
+  --on-brand: 18 21 30;
+  --accent: 136 168 224;           /* twilight slate-blue #88A8E0 */
+  --accent-soft: 34 46 70;
+  --glass: 24 28 40;
+  --glass-alpha: 0.66;
   --glass-border: 255 255 255;
-  --sky-1: #1b2233;
-  --sky-2: #3a3550;
-  --sky-3: #7a4a3c;
-  --sky-4: #c46a2a;
-  --sky-muted: 0.55;
+  --sky-1: #141b2d;
+  --sky-2: #2d2942;
+  --sky-3: #6e3f32;
+  --sky-4: #b85d24;
+  --sky-muted: 0.48;
   color-scheme: dark;
 }
 
