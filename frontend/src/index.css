@@ -12,6 +12,7 @@
   --edge: rgba(230, 215, 255, 0.16);
   --glass: rgba(24, 19, 34, 0.42);
   --glass-2: rgba(255, 255, 255, 0.04);
+  --row-hover: rgba(220, 200, 255, 0.08);
   --acc: #c9a7ff;
   --onacc: #160c28;
   --acc-2: #8b5cf6;
@@ -48,6 +49,7 @@
   --edge: rgba(255, 255, 255, 0.85);
   --glass: rgba(255, 255, 255, 0.5);
   --glass-2: rgba(255, 255, 255, 0.55);
+  --row-hover: rgba(122, 63, 242, 0.08);
   --acc: #7a3ff2;
   --onacc: #ffffff;
   --acc-2: #a78bfa;
