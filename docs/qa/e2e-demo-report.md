@@ -1,7 +1,7 @@
 # E2E Demo Verification Report (`pitch/demo.md`)
 
 - **Branch:** `fix/e4-e5-demo-gemini-laur`
-- **Script:** [`e2e/demo.spec.mjs`](file:///home/stefanlv/hackathon/release_room_public/e2e/demo.spec.mjs)
+- **Script:** [`e2e/demo.spec.mjs`](../../e2e/demo.spec.mjs)
 - **Environment:** `DEMO_REPLAY=1 ./dev start` after `./dev reset` (Chromium headless `1440×900` dark; `390×844` dark for E4)
 - **Result:** **PASS 100%** (exit code `0`)
 - **Console errors:** `0`
@@ -23,18 +23,18 @@
 ## Bug-uri remediate
 
 1. **Link de clipper (`/c/<token>?bounty=<id>`) + Copy pe pagina bounty-ului**
-   - **Locație:** [`frontend/src/pages/bounties/detail.tsx`](file:///home/stefanlv/hackathon/release_room_public/frontend/src/pages/bounties/detail.tsx#L186-L205)
+   - **Locație:** [`frontend/src/pages/bounties/detail.tsx`](../../frontend/src/pages/bounties/detail.tsx#L186-L205)
    - **Remediere:** Afișare `<Link to={clipperPath}>` (folosind token-ul din prima submisie sau `clip886b7534` ca fallback) și buton **Copy** cu feedback vizual.
 
 2. **Selectarea bounty-ului corect pe pagina clipperului (`/c/<token>`)**
-   - **Locație:** [`frontend/src/pages/clipper/index.tsx`](file:///home/stefanlv/hackathon/release_room_public/frontend/src/pages/clipper/index.tsx#L222-L234) și [`backend/src/services.ts`](file:///home/stefanlv/hackathon/release_room_public/backend/src/services.ts#L176-L182)
+   - **Locație:** [`frontend/src/pages/clipper/index.tsx`](../../frontend/src/pages/clipper/index.tsx#L222-L234) și [`backend/src/services.ts`](../../backend/src/services.ts#L176-L182)
    - **Remediere:** `getClipperHome` ordonează bounty-urile active cu cel mai nou primul (`ORDER BY rowid DESC`), iar `ClipperPage` citește `?bounty=` din `useSearchParams()` cu fallback la `bounties[0]`.
 
 3. **Status corect în bannerul Undo din `BountyDetailPage`**
-   - **Locație:** [`frontend/src/pages/bounties/detail.tsx`](file:///home/stefanlv/hackathon/release_room_public/frontend/src/pages/bounties/detail.tsx#L41-L65) și [`frontend/src/pages/bounties/detail.tsx`](file:///home/stefanlv/hackathon/release_room_public/frontend/src/pages/bounties/detail.tsx#L276-L281)
+   - **Locație:** [`frontend/src/pages/bounties/detail.tsx`](../../frontend/src/pages/bounties/detail.tsx#L41-L65) și [`frontend/src/pages/bounties/detail.tsx`](../../frontend/src/pages/bounties/detail.tsx#L276-L281)
    - **Remediere:** Starea `undo` reține noul status (`next: 'approved' | 'rejected'`), iar bannerul randează `t('detail.' + undo.next)`.
 
 ## Observații non-blocante
 
-- **E1 KPI labels:** [`frontend/src/pages/overview/index.tsx`](file:///home/stefanlv/hackathon/release_room_public/frontend/src/pages/overview/index.tsx#L108-L156) afișează `Approved views`, `Streaming lift`, `Budget paid`, `Effective CPM` (față de formularea din `pitch/demo.md`: hook ales, bounty activ, views totale, lift streaming).
-- **Ruta `/report`:** [`frontend/src/App.tsx`](file:///home/stefanlv/hackathon/release_room_public/frontend/src/App.tsx#L35-L41) definește doar `bounties/:id/report`; navigarea directă pe `/report` afișează pagina 404 (`EmptyState`).
+- **E1 KPI labels:** [`frontend/src/pages/overview/index.tsx`](../../frontend/src/pages/overview/index.tsx#L108-L156) afișează `Approved views`, `Streaming lift`, `Budget paid`, `Effective CPM` (față de formularea din `pitch/demo.md`: hook ales, bounty activ, views totale, lift streaming).
+- **Ruta `/report`:** [`frontend/src/App.tsx`](../../frontend/src/App.tsx#L35-L41) definește doar `bounties/:id/report`; navigarea directă pe `/report` afișează pagina 404 (`EmptyState`).
