@@ -1,5 +1,5 @@
 import { ArrowUp, RotateCcw, Square } from 'lucide-react';
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useLocation, useMatch, useNavigate } from 'react-router';
 import { useCopilot, type CopilotContext } from '../../api';
 import { useLang, useT, type Translate } from '../../lib/i18n';
@@ -63,6 +63,13 @@ export function CopilotDock({
   const contextRef = useRef(context);
   contextRef.current = context;
 
+  useLayoutEffect(() => {
+    const input = inputRef.current;
+    if (!input) return;
+    input.style.height = 'auto';
+    input.style.height = `${input.scrollHeight}px`;
+  }, [draft, open]);
+
   useEffect(() => {
     const el = listRef.current;
     if (el) el.scrollTop = el.scrollHeight;
@@ -89,7 +96,7 @@ export function CopilotDock({
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode !== 229) {
       e.preventDefault();
       handleSend();
     }
@@ -158,7 +165,7 @@ export function CopilotDock({
       </div>
 
       <div className="border-t border-[var(--line-glass)] p-3">
-        <div className="flex items-end gap-2 rounded-xl border border-[var(--line-glass)] bg-[var(--glass-2)] px-3 py-2 focus-within:border-[var(--acc)]">
+        <div className="flex items-end gap-2 rounded-xl border border-[var(--line-glass)] bg-[var(--glass-2)] pr-2 py-1 focus-within:border-[var(--acc)] focus-within:ring-1 focus-within:ring-[var(--acc)]">
           <textarea
             ref={inputRef}
             rows={1}
@@ -167,14 +174,14 @@ export function CopilotDock({
             onKeyDown={handleKeyDown}
             placeholder={t('copilot.placeholder')}
             aria-label={t('copilot.message')}
-            className="max-h-28 flex-1 resize-none bg-transparent text-[13px] text-[var(--fg)] placeholder:text-[var(--fg-3)] focus:outline-none"
+            className="min-h-[40px] max-h-[120px] min-w-0 flex-1 resize-none bg-transparent px-3 py-2.5 text-[13px] leading-5 text-[var(--fg)] placeholder:text-[var(--fg-3)] focus:outline-none"
           />
           {loading ? (
             <button
               type="button"
               onClick={stop}
               title={t('copilot.stop')}
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--glass-2)] text-[var(--fg)] transition-opacity hover:opacity-80"
+              className="mb-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--glass-2)] text-[var(--fg)] transition-opacity hover:opacity-80"
             >
               <Square className="h-3 w-3 fill-current" />
             </button>
@@ -184,7 +191,7 @@ export function CopilotDock({
               disabled={!draft.trim()}
               onClick={handleSend}
               title={t('copilot.send')}
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-opacity hover:opacity-90 disabled:opacity-40"
+              className="mb-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-opacity hover:opacity-90 disabled:opacity-40"
               style={{ background: 'var(--acc)', color: 'var(--onacc)' }}
             >
               <ArrowUp className="h-4 w-4" />
