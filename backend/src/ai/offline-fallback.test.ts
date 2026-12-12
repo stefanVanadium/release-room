@@ -27,6 +27,22 @@ afterEach(() => {
 });
 
 describe('AI offline fallback without API keys', () => {
+  it('recommends a city from mock insights for the radar question', async () => {
+    vi.stubEnv('DEMO_REPLAY', '1');
+    const app = buildApp();
+    try {
+      for (const [message, lang, city] of [['Unde să cânt?', 'ro', 'București'], ['Where should I play a show?', 'en', 'Bucharest']]) {
+        const result = await app.inject({ method: 'POST', url: '/api/ai/chat', payload: { conversationId: null, message, context: { route: '/radar', lang } } });
+        expect(result.statusCode).toBe(200);
+        expect(result.body).toContain('"name":"get_city_insights"');
+        expect(result.body).toContain(city);
+        expect(result.body.toLowerCase()).toContain('mock');
+        expect(result.body).toContain('44%');
+        expect(result.body).toContain('event: done');
+      }
+    } finally { await app.close(); }
+  });
+
   it('completes all demo prompts and tools over SSE with 200 OK and event: done', async () => {
     const app = buildApp();
     try {
