@@ -3,16 +3,16 @@ import { z } from 'zod';
 import { registerReleaseRoutes } from './releases';
 import { registerClipRoutes } from './clips';
 import { registerAiRoutes } from './ai/chat';
-import { openDb } from './db';
+import { openDb, type Db } from './db';
 import { seedIfEmpty } from './seed';
 import { createBountyBody, createServices, HttpError, reviewBody } from './services';
 
 export { platformFromUrl } from './services';
 
-export function buildApp() {
-  const db = openDb();
+export function buildApp(options: { db?: Db; logger?: boolean } = {}) {
+  const db = options.db ?? openDb();
   seedIfEmpty(db);
-  const app = Fastify({ logger: process.env.NODE_ENV !== 'test', logController: new LogController({ disableRequestLogging: true }) });
+  const app = Fastify({ logger: options.logger ?? process.env.NODE_ENV !== 'test', logController: new LogController({ disableRequestLogging: true }) });
   const buckets = new Map<string, { count: number; until: number }>();
   let nextBucketSweep = 0;
   app.addHook('onRequest', async (req, reply) => {
