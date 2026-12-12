@@ -103,19 +103,19 @@ export function BountyDetailPage() {
       key: 'actions',
       header: '',
       align: 'right',
-      render: (s) => (
-        <div className="flex justify-end gap-1">
-          {s.status !== 'approved' && (
-            <Button
-              variant="secondary"
-              className="h-8 px-2"
-              disabled={review.isPending}
-              onClick={() => setStatus(s, 'approved')}
-              aria-label={`Approve @${s.clipper.handle}`}
-            >
-              <Check className="h-4 w-4" /> Approve
-            </Button>
-          )}
+      render: (s) => s.status === 'approved' ? (
+        <Badge tone="success">Aprobat · {fmtMoney(s.payout ?? 0, true)}</Badge>
+      ) : (
+        <div className="flex flex-wrap justify-end gap-1">
+          <Button
+            variant="secondary"
+            className="h-8 px-2"
+            disabled={review.isPending}
+            onClick={() => setStatus(s, 'approved')}
+            aria-label={`Approve @${s.clipper.handle}`}
+          >
+            <Check className="h-4 w-4" /> Approve
+          </Button>
           {s.status !== 'rejected' && (
             <Button
               variant="ghost"
