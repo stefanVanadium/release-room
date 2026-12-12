@@ -146,7 +146,7 @@ export function BountyDetailPage() {
       <p className="max-w-3xl text-sm text-ink-muted">{b.brief}</p>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Kpi label="Budget spent" value={compact(b.spent)} hint={`of ${budgetMoney(b.budget)}`} />
+        <Kpi label="Budget spent" value={budgetMoney(b.spent)} hint={`of ${budgetMoney(b.budget)}`} />
         <Kpi label="Approved" value={number(approved.length)} hint={`${pending} waiting`} />
         <Kpi label="Views (all clips)" value={compact(totalViews)} />
         <Kpi label="Flagged" value={number(flagged)} hint={flagged ? 'review before approving' : 'none'} />
