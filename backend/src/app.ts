@@ -103,6 +103,8 @@ export function buildApp() {
         const last = db.select().from(viewPoints).where(eq(viewPoints.bountyId, sub.bountyId)).orderBy(desc(viewPoints.date)).get();
         if (last) db.update(viewPoints).set({ views: last.views + delta })
           .where(and(eq(viewPoints.bountyId, sub.bountyId), eq(viewPoints.date, last.date))).run();
+        // a new bounty has no series yet: start it on the submission's day
+        else if (delta > 0) db.insert(viewPoints).values({ bountyId: sub.bountyId, date: sub.submittedAt.slice(0, 10), views: delta }).run();
       }
       const approved = db.select().from(submissions).where(and(eq(submissions.bountyId, sub.bountyId), eq(submissions.status, 'approved'))).all();
       const spent = Math.round(approved.reduce((a, s) => a + (s.payout ?? 0), 0) * 100) / 100;
