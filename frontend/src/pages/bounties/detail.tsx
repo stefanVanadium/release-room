@@ -11,7 +11,8 @@ import { ErrorState } from '../../components/ErrorState';
 import { Kpi } from '../../components/Kpi';
 import { Skeleton } from '../../components/Skeleton';
 import { Table, type Column } from '../../components/Table';
-import { budgetMoney, compact, money, number, shortDate } from './wizard/fields';
+import { fmtCompact, fmtDate, fmtMoney, fmtNumber } from '../../components/format';
+import { PLATFORM_LABEL } from './wizard/fields';
 
 type Filter = 'all' | SubmissionStatus | 'flagged';
 
@@ -54,11 +55,11 @@ export function BountyDetailPage() {
       render: (s) => (
         <div className="min-w-0">
           <div className="font-medium">@{s.clipper.handle}</div>
-          <div className="text-xs text-ink-muted">{number(s.clipper.followers)} followers</div>
+          <div className="text-xs text-ink-muted">{fmtNumber(s.clipper.followers)} followers</div>
         </div>
       ),
     },
-    { key: 'platform', header: 'Platform', render: (s) => <Badge>{s.platform}</Badge> },
+    { key: 'platform', header: 'Platform', render: (s) => <Badge>{PLATFORM_LABEL[s.platform]}</Badge> },
     {
       key: 'url',
       header: 'Clip',
@@ -68,7 +69,7 @@ export function BountyDetailPage() {
         </a>
       ),
     },
-    { key: 'views', header: 'Views', align: 'right', render: (s) => number(s.views) },
+    { key: 'views', header: 'Views', align: 'right', render: (s) => fmtNumber(s.views) },
     {
       key: 'bot',
       header: 'Bot score',
@@ -94,8 +95,8 @@ export function BountyDetailPage() {
       render: (s) => {
         // approved below minViews pays 0 — say "not qualified" instead of looking like we paid nothing
         if (s.payout === 0) return <span title="under the platform min views" className="text-ink-muted">below min views</span>;
-        if (s.payout !== null) return money(s.payout);
-        return <span className="text-ink-muted">≈ {money(s.estimatedPayout)}</span>;
+        if (s.payout !== null) return fmtMoney(s.payout, true);
+        return <span className="text-ink-muted">≈ {fmtMoney(s.estimatedPayout, true)}</span>;
       },
     },
     {
@@ -131,25 +132,28 @@ export function BountyDetailPage() {
     },
   ];
 
+  const renderColumn = (key: string, submission: SubmissionWithClipper) =>
+    columns.find((column) => column.key === key)!.render(submission);
+
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <div className="text-xs uppercase tracking-wide text-ink-muted">{b.status} · ends {shortDate(b.endsAt)}</div>
-          <h1 className="text-xl font-semibold">{b.title}</h1>
+        <div className="min-w-0">
+          <div className="text-xs uppercase tracking-wide text-ink-muted">{b.status} · ends {fmtDate(b.endsAt)}</div>
+          <h1 className="break-words text-xl font-semibold">{b.title}</h1>
         </div>
-        <div className="flex gap-2">
-          <Link to="/bounties"><Button variant="secondary">All bounties</Button></Link>
-          <Link to={`/bounties/${b.id}/report`}><Button variant="secondary">Report</Button></Link>
+        <div className="flex flex-wrap gap-2">
+          <Link to="/bounties" className="inline-flex h-control items-center justify-center rounded border border-line bg-white px-4 text-sm font-medium hover:bg-canvas">All bounties</Link>
+          <Link to={`/bounties/${b.id}/report`} className="inline-flex h-control items-center justify-center rounded border border-line bg-white px-4 text-sm font-medium hover:bg-canvas">Report</Link>
         </div>
       </div>
       <p className="max-w-3xl text-sm text-ink-muted">{b.brief}</p>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Kpi label="Budget spent" value={budgetMoney(b.spent)} hint={`of ${budgetMoney(b.budget)}`} />
-        <Kpi label="Approved" value={number(approved.length)} hint={`${pending} waiting`} />
-        <Kpi label="Views (all clips)" value={compact(totalViews)} />
-        <Kpi label="Flagged" value={number(flagged)} hint={flagged ? 'review before approving' : 'none'} />
+        <Kpi label="Budget spent" value={fmtMoney(b.spent, true)} hint={`of ${fmtMoney(b.budget)}`} />
+        <Kpi label="Approved" value={fmtNumber(approved.length)} hint={`${pending} waiting`} />
+        <Kpi label="Views (all clips)" value={fmtCompact(totalViews)} />
+        <Kpi label="Flagged" value={fmtNumber(flagged)} hint={flagged ? 'review before approving' : 'none'} />
       </div>
 
       {review.isError && <ErrorState message={review.error.message} onRetry={() => review.reset()} />}
@@ -174,12 +178,14 @@ export function BountyDetailPage() {
 
       <Card
         title="Clips"
+        className="min-w-0 [&>header]:flex-wrap [&>header]:py-2"
         actions={
-          <div className="flex flex-wrap gap-1">
+          <div role="group" aria-label="Filter clips" className="flex flex-wrap gap-1">
             {(['all', 'submitted', 'approved', 'rejected', 'flagged'] as Filter[]).map((f) => (
               <button
                 key={f}
                 onClick={() => setFilter(f)}
+                aria-pressed={filter === f}
                 className={`h-8 rounded px-2 text-xs ${filter === f ? 'bg-brand-soft font-medium text-brand' : 'text-ink-muted hover:bg-black/5'}`}
               >
                 {f}
@@ -191,7 +197,27 @@ export function BountyDetailPage() {
         {filtered.length === 0 ? (
           <EmptyState title="No clips here" description={rows.length === 0 ? 'Share the clipper link so creators can submit.' : 'Nothing matches this filter.'} />
         ) : (
-          <Table columns={columns} rows={filtered} rowKey={(s) => s.id} />
+          <>
+            <div className="hidden lg:block"><Table columns={columns} rows={filtered} rowKey={(s) => s.id} /></div>
+            <div className="space-y-3 lg:hidden">
+              {filtered.map((s) => (
+                <div key={s.id} className="min-w-0 space-y-3 rounded border border-line p-3 text-sm">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    {renderColumn('clipper', s)} {renderColumn('platform', s)}
+                  </div>
+                  <dl className="grid grid-cols-2 gap-2">
+                    {columns.filter((column) => ['url', 'views', 'bot', 'status', 'payout'].includes(column.key)).map((column) => (
+                      <div key={column.key} className="min-w-0">
+                        <dt className="text-xs text-ink-muted">{column.header}</dt>
+                        <dd>{column.render(s)}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  {renderColumn('actions', s)}
+                </div>
+              ))}
+            </div>
+          </>
         )}
       </Card>
     </div>
