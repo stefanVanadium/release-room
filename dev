@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Release Room dev helper: ./dev setup | start | reset
+# Release Room dev helper: ./dev setup | start | check | reset
 set -euo pipefail
 caller_dir="$PWD"
 cd "$(dirname "$0")"
@@ -24,6 +24,10 @@ case "${1:-}" in
     echo "Frontend http://localhost:5173  (also on your LAN IP, e.g. for the phone page /c/<token>)"
     exec pnpm -r --parallel dev
     ;;
+  check)
+    cd backend
+    exec node --import tsx ../scripts/demo-check.mjs
+    ;;
   hooks)
     shift
     cd "$caller_dir"
@@ -34,7 +38,7 @@ case "${1:-}" in
     echo "DB deleted; it is re-seeded on the next ./dev start"
     ;;
   *)
-    echo "usage: ./dev setup | start | reset | hooks <mp3> [--release-id ID]" >&2
+    echo "usage: ./dev setup | start | check | reset | hooks <mp3> [--release-id ID]" >&2
     exit 1
     ;;
 esac
