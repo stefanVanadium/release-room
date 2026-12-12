@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { Link } from 'react-router';
 import { useChooseHook, useHooks, useRelease } from '../../api';
 import { Card } from '../../components/Card';
 import { EmptyState } from '../../components/EmptyState';
@@ -27,7 +28,17 @@ export function HooksPage() {
       </div>
 
       {chosen && (
-        <Card title={`Chosen hook · ${chosen.label} ${fmtWindow(chosen)}`}>
+        <Card
+          title={`Chosen hook · ${chosen.label} ${fmtWindow(chosen)}`}
+          actions={
+            <Link
+              to="/bounties/new"
+              className="inline-flex h-control items-center rounded bg-brand px-3 text-sm font-medium text-white hover:bg-brand-hover"
+            >
+              Launch bounty
+            </Link>
+          }
+        >
           <p className="text-sm text-ink-muted">“{chosen.lyricLine}” — score {chosen.score}/100</p>
         </Card>
       )}
