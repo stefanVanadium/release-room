@@ -10,6 +10,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { DB_PATH, schema, type Db } from '../db';
 import { HttpError } from '../services';
+import { resolveReleaseAudio } from '../releases';
 
 const exec = promisify(execFile);
 const storage = fileURLToPath(new URL('../../../frontend/public/storage/', import.meta.url));
@@ -46,7 +47,7 @@ async function ensureClipFile(db: Db, clip: typeof schema.generatedClips.$inferS
     const hook = db.select().from(schema.hooks).where(eq(schema.hooks.id, clip.hookId)).get();
     const release = hook && db.select().from(schema.releases).where(eq(schema.releases.id, hook.releaseId)).get();
     if (!hook || !release) throw new HttpError(404, 'clip not found');
-    const audio = asset(release.audioUrl);
+    const audio = resolveReleaseAudio(db, release);
     const cover = asset(release.coverUrl);
     await mkdir(clipsDir, { recursive: true });
     const work = await mkdtemp(join(tmpdir(), 'release-room-render-'));
@@ -78,7 +79,7 @@ export function registerClipRoutes(api: FastifyInstance, db: Db) {
     if (!hook) throw new HttpError(404, 'hook not found');
     const release = db.select().from(schema.releases).where(eq(schema.releases.id, hook.releaseId)).get();
     if (!release) throw new HttpError(404, 'release not found');
-    const audio = asset(release.audioUrl);
+    const audio = resolveReleaseAudio(db, release);
     const cover = asset(release.coverUrl);
     if (busy) throw new HttpError(429, 'clip generation is busy');
     busy = true;

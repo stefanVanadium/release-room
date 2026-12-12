@@ -121,3 +121,5 @@ export const generatedClips = sqliteTable('generated_clips', {
 export const bountyClipExamples = sqliteTable('bounty_clip_examples', {
   bountyId: text('bounty_id').notNull(), clipId: text('clip_id').notNull(),
 });
+
+export const releaseAudio = sqliteTable('release_audio', { releaseId: text('release_id').primaryKey(), extension: text('extension').notNull() });

@@ -1,5 +1,6 @@
 import Fastify from 'fastify';
 import { z } from 'zod';
+import { registerReleaseRoutes } from './releases';
 import { registerClipRoutes } from './clips';
 import { registerAiRoutes } from './ai/chat';
 import { openDb } from './db';
@@ -30,7 +31,7 @@ export function buildApp() {
     api.addHook('preValidation', async (req) => {
       if (!req.routeOptions.url) return;
       params.parse(req.params);
-      query.parse(req.query);
+      if (!(req.method === 'POST' && req.routeOptions.url === '/api/releases')) query.parse(req.query);
     });
 
     api.get('/release', async () => services.getRelease());
@@ -77,6 +78,7 @@ export function buildApp() {
     });
 
     api.get('/radar', async () => services.getRadar());
+    registerReleaseRoutes(api, db, services);
     registerAiRoutes(api, services);
     registerClipRoutes(api, db);
   }, { prefix: '/api' });
