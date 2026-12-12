@@ -49,7 +49,7 @@ export function HooksPage() {
       {hooks.isLoading ? (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="space-y-3 rounded border border-line bg-white p-4">
+            <div key={i} className="glass space-y-3 rounded-[18px] p-4">
               <Skeleton className="h-5 w-1/2" />
               <Skeleton className="h-4 w-3/4" />
               <Skeleton className="h-16 w-full" />
