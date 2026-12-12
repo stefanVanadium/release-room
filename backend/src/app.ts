@@ -22,11 +22,24 @@ export function buildApp() {
   const services = createServices(db);
 
   app.register(async (api) => {
+    const params = z.record(z.string(), z.string().refine((value) => value.trim().length > 0));
+    const query = z.strictObject({});
+    const emptyBody = query.optional();
+
+    api.addHook('preValidation', async (req) => {
+      if (!req.routeOptions.url) return;
+      params.parse(req.params);
+      query.parse(req.query);
+    });
+
     api.get('/release', async () => services.getRelease());
 
     api.get('/hooks', async () => services.listHooks());
 
-    api.post<{ Params: { id: string } }>('/hooks/:id/choose', async (req) => services.chooseHook(req.params.id));
+    api.post<{ Params: { id: string } }>('/hooks/:id/choose', async (req) => {
+      emptyBody.parse(req.body);
+      return services.chooseHook(req.params.id);
+    });
 
     api.get('/bounties', async () => services.listBounties());
 
@@ -49,7 +62,10 @@ export function buildApp() {
 
     api.get('/timeline', async () => services.listTimeline());
 
-    api.post<{ Params: { id: string } }>('/timeline/:id/toggle', async (req) => services.toggleTask(req.params.id));
+    api.post<{ Params: { id: string } }>('/timeline/:id/toggle', async (req) => {
+      emptyBody.parse(req.body);
+      return services.toggleTask(req.params.id);
+    });
 
     api.get('/radar', async () => services.getRadar());
     registerAiRoutes(api, services);
