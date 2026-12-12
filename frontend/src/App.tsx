@@ -11,6 +11,7 @@ import { HowToPage } from './pages/howto';
 import { OverviewPage } from './pages/overview';
 import { RadarPage } from './pages/radar';
 import { ReportPage } from './pages/report';
+import { SettingsPage } from './pages/settings';
 import { TimelinePage } from './pages/timeline';
 
 export default function App() {
@@ -28,6 +29,7 @@ export default function App() {
           <Route path="timeline" element={<TimelinePage />} />
           <Route path="radar" element={<RadarPage />} />
           <Route path="how-to" element={<HowToPage />} />
+          <Route path="settings" element={<SettingsPage />} />
           <Route path="*" element={<EmptyState title="Page not found" description="This address does not exist. Use the menu to go back to the release." />} />
         </Route>
         <Route element={<ClipperLayout />}>
