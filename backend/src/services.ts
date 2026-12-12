@@ -70,7 +70,7 @@ export function createServices(db: ReturnType<typeof openDb>) {
     return clipper;
   };
   const publicClipper = ({ tokenExpiresAt: _expires, tokenRevokedAt: _revoked, token, ...clipper }: typeof clippers.$inferSelect) => ({
-    ...clipper, ...(process.env.NODE_ENV !== 'production' && demoClipperToken.test(token) ? { token } : {}),
+    ...clipper, ...(process.env.NODE_ENV !== 'production' && !_revoked && demoClipperToken.test(token) ? { token } : {}),
   });
 
   function getReleaseById(id: string): ReleaseResponse {
@@ -141,7 +141,10 @@ export function createServices(db: ReturnType<typeof openDb>) {
     const rows = db.select({ s: submissions, c: clippers }).from(submissions)
       .innerJoin(clippers, eq(submissions.clipperId, clippers.id))
       .where(eq(submissions.bountyId, bounty.id)).orderBy(asc(submissions.submittedAt)).all();
-    return { ...bounty, ...soundStats(bounty.sounds, rows.map((r) => r.s)), submissions: rows.map((r) => ({ ...r.s, clipper: publicClipper(r.c), comments: commentsFor(r.s.id) })) };
+    const demoToken = process.env.NODE_ENV !== 'production'
+      ? db.select().from(clippers).all().find((c) => !c.tokenRevokedAt && demoClipperToken.test(c.token))?.token
+      : undefined;
+    return { ...bounty, ...(demoToken ? { demoClipperToken: demoToken } : {}), ...soundStats(bounty.sounds, rows.map((r) => r.s)), submissions: rows.map((r) => ({ ...r.s, clipper: publicClipper(r.c), comments: commentsFor(r.s.id) })) };
   }
 
   function reviewSubmission(id: string, status: z.infer<typeof reviewBody>['status']) {

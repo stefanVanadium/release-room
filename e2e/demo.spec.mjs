@@ -83,7 +83,7 @@ try {
   attachListeners(page, 'desktop');
 
   let createdBountyId = null;
-  let clipperToken = null;
+  let e3Passed = false;
 
   // ---------------------------------------------------------------------------
   // E1: Overview (/) + Copilot
@@ -203,6 +203,7 @@ try {
     await bountyHeading.waitFor({ state: 'visible', timeout: 5000 });
     const heading = await bountyHeading.innerText();
 
+    e3Passed = true;
     record(
       'E3',
       'Lansare Bounty (Copilot -> /bounties/<id>)',
@@ -219,20 +220,17 @@ try {
   const e4Bugs = [];
   let mobileContext = null;
   try {
-    // First check if /bounties/<id> exposes a /c/<token> link as pitch/demo.md expects
-    const clipperLinkCount =
-      (await page.locator('a[href*="/c/"]').count()) + (await page.getByText(/\/c\/clip/).count());
-    if (clipperLinkCount === 0) {
-      e4Bugs.push(
-        'BountyDetailPage (frontend/src/pages/bounties/detail.tsx) does not display or provide a copyable clipper link (/c/<token>), contradicting pitch/demo.md E4.',
-      );
-    }
-
-    // Fallback: obtain a valid seeded clipper token from API so we can test /c/<token>
-    const seededRes = await fetch(`${API_URL}/api/bounties/bounty-1`);
-    const seededData = await seededRes.json();
-    clipperToken = seededData?.submissions?.[0]?.clipper?.token;
-    assert.ok(clipperToken, 'Could not obtain seeded clipper token from /api/bounties/bounty-1');
+    assert.ok(e3Passed, 'E3 failed; cannot test the newly created bounty link');
+    const clipperLink = page.locator('a[href^="/c/"]').first();
+    await clipperLink.waitFor({ state: 'visible', timeout: 5000 });
+    const clipperHref = await clipperLink.getAttribute('href');
+    assert.ok(clipperHref, 'Bounty detail does not provide a clipper link');
+    const clipperUrl = new URL(clipperHref, BASE_URL);
+    assert.equal(clipperUrl.searchParams.get('bounty'), createdBountyId);
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.getByRole('button', { name: /^(Copy|Copiază)$/ }).click();
+    await page.getByRole('button', { name: /^(Copied|Copiat)$/ }).waitFor({ state: 'visible' });
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), clipperUrl.href, 'Copy did not write the displayed link');
 
     mobileContext = await browser.newContext({
       viewport: { width: 390, height: 844 },
@@ -241,7 +239,7 @@ try {
     const mobilePage = await mobileContext.newPage();
     attachListeners(mobilePage, 'mobile-clipper');
 
-    await mobilePage.goto(`${BASE_URL}/c/${clipperToken}`, { waitUntil: 'networkidle' });
+    await mobilePage.goto(clipperUrl.href, { waitUntil: 'networkidle' });
     await mobilePage.locator('h1').waitFor({ state: 'visible', timeout: 5000 });
 
     const mobileBodyText = await mobilePage.locator('body').innerText();
@@ -251,7 +249,7 @@ try {
       : null;
     if (expectedNewBountyRes && !mobileBodyText.includes(expectedNewBountyRes.title)) {
       e4Bugs.push(
-        `ClipperPage (frontend/src/pages/clipper/index.tsx:230) picks home.data?.bounties[0] and backend getClipperHome (backend/src/services.ts:128) returns all active bounties in DB insertion order, so /c/${clipperToken} targets seeded "bounty-1" ("${seededData.title}") instead of the newly created bounty "${expectedNewBountyRes.title}" (${createdBountyId}).`,
+        `The clipper link did not open the newly created bounty "${expectedNewBountyRes.title}" (${createdBountyId}).`,
       );
     }
 
@@ -262,10 +260,10 @@ try {
     await urlInput.fill(validTikTokUrl);
     await submitBtn.click();
 
-    await mobilePage
-      .locator('text=/Estimated earning|Câștig estimat/i')
-      .waitFor({ state: 'visible', timeout: 5000 });
-    const estText = await mobilePage.locator('text=/Estimated earning|Câștig estimat/i').innerText();
+    const successMessage = mobilePage.getByText(/^(Sent\. Estimated earning:|Trimis\. Câștig estimat:)/i);
+    await successMessage.waitFor({ state: 'visible', timeout: 5000 });
+    const estText = await successMessage.innerText();
+    await mobilePage.waitForFunction(() => document.querySelector('input[placeholder*="tiktok.com"]')?.value === '');
 
     // Submit invalid domain link (https://vimeo.com/12345)
     await urlInput.fill('https://vimeo.com/12345');

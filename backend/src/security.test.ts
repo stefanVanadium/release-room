@@ -41,6 +41,18 @@ it('expires and revokes strong tokens and denies legacy tokens in production', (
   expect(() => services.getClipperHome(token)).toThrow('clipper not found');
 });
 
+it('only provides an active demo token in nonproduction bounty detail', () => {
+  const db = openDb(); seedIfEmpty(db);
+  const services = createServices(db);
+  const token = services.getBountyDetail('bounty-1').demoClipperToken;
+  expect(token).toMatch(/^clip[0-9a-f]{8}$/);
+  db.update(schema.clippers).set({ tokenRevokedAt: new Date().toISOString() }).run();
+  expect(services.getBountyDetail('bounty-1').demoClipperToken).toBeUndefined();
+  expect(services.getBountyDetail('bounty-1').submissions.every((s) => !s.clipper.token)).toBe(true);
+  vi.stubEnv('NODE_ENV', 'production');
+  expect(services.getBountyDetail('bounty-1')).not.toHaveProperty('demoClipperToken');
+});
+
 it('never exposes production clipper credentials in bounty detail or report', async () => {
   vi.stubEnv('NODE_ENV', 'production');
   const app = buildApp();
@@ -54,6 +66,7 @@ it('never exposes production clipper credentials in bounty detail or report', as
     for (const response of [detail, report]) {
       expect(response.statusCode).toBe(200);
       expect(response.body).not.toContain('"token"');
+      expect(response.body).not.toContain('demoClipperToken');
       expect(response.body).not.toContain('tokenExpiresAt');
       expect(response.body).not.toContain('tokenRevokedAt');
       expect(response.headers['cache-control']).toBe('no-store');

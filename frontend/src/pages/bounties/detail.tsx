@@ -77,8 +77,8 @@ export function BountyDetailPage() {
   const totalViews = rows.reduce((n, s) => n + s.views, 0);
   const pending = rows.filter((s) => s.status === 'submitted').length;
   const flagged = rows.filter((s) => s.flagged).length;
-  const clipperToken = b.submissions[0]?.clipper.token ?? 'clip886b7534';
-  const clipperPath = `/c/${clipperToken}?bounty=${encodeURIComponent(b.id)}`;
+  const clipperToken = b.submissions.find((s) => s.clipper.token)?.clipper.token ?? b.demoClipperToken;
+  const clipperPath = clipperToken ? `/c/${encodeURIComponent(clipperToken)}?bounty=${encodeURIComponent(b.id)}` : null;
 
   const setStatus = (s: SubmissionWithClipper, status: SubmissionStatus) => {
     const next = status === 'submitted' ? 'rejected' : status;
@@ -202,7 +202,7 @@ export function BountyDetailPage() {
       </div>
       <p className="max-w-3xl text-sm text-ink-muted">{b.brief}</p>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-[var(--glass-2)] px-4 py-2.5 text-sm">
+      {clipperPath && <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-[var(--glass-2)] px-4 py-2.5 text-sm">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <span className="text-xs uppercase tracking-wide text-ink-muted">{t('detail.clipperLink')}</span>
           <Link to={clipperPath} className="truncate font-mono text-xs text-brand hover:underline">
@@ -213,17 +213,21 @@ export function BountyDetailPage() {
           type="button"
           variant="secondary"
           className="h-8 shrink-0 px-3 text-xs"
-          onClick={() => {
-            const url = `${window.location.origin}${clipperPath}`;
-            void navigator.clipboard?.writeText(url).catch(() => {});
-            setCopied(true);
-            window.setTimeout(() => setCopied(false), 2000);
+          onClick={async () => {
+            if (!navigator.clipboard) return;
+            try {
+              await navigator.clipboard.writeText(`${window.location.origin}${clipperPath}`);
+              setCopied(true);
+              window.setTimeout(() => setCopied(false), 2000);
+            } catch {
+              setCopied(false);
+            }
           }}
         >
           {copied ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
           {copied ? t('detail.copied') : t('detail.copy')}
         </Button>
-      </div>
+      </div>}
 
       {b.platforms.length > 0 && (
         <div className="flex flex-wrap gap-2">
