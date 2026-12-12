@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { lazy, useEffect } from 'react';
 import { useLang, useT } from './lib/i18n';
 import { Route, Routes } from 'react-router';
 import { AppShell } from './components/AppShell';
@@ -6,17 +6,19 @@ import { Backdrop } from './components/Backdrop';
 import { ClipperLayout } from './components/ClipperLayout';
 import { CopilotDock } from './components/copilot';
 import { EmptyState } from './components/EmptyState';
-import { BountiesPage, BountyDetailPage, BountyNewPage } from './pages/bounties';
-import { ClipperPage } from './pages/clipper';
-import { DropPage } from './pages/drop';
-import { HooksPage } from './pages/hooks';
-import { HowToPage } from './pages/howto';
-import { OverviewPage } from './pages/overview';
-import { RadarPage } from './pages/radar';
-import { ReportPage } from './pages/report';
-import { SettingsPage } from './pages/settings';
-import { TimelinePage } from './pages/timeline';
-import { TracksPage } from './pages/tracks';
+const BountiesPage = lazy(() => import('./pages/bounties').then((module) => ({ default: module.BountiesPage })));
+const BountyDetailPage = lazy(() => import('./pages/bounties/detail').then((module) => ({ default: module.BountyDetailPage })));
+const BountyNewPage = lazy(() => import('./pages/bounties/wizard').then((module) => ({ default: module.BountyNewPage })));
+const ClipperPage = lazy(() => import('./pages/clipper').then((module) => ({ default: module.ClipperPage })));
+const DropPage = lazy(() => import('./pages/drop').then((module) => ({ default: module.DropPage })));
+const HooksPage = lazy(() => import('./pages/hooks').then((module) => ({ default: module.HooksPage })));
+const HowToPage = lazy(() => import('./pages/howto').then((module) => ({ default: module.HowToPage })));
+const OverviewPage = lazy(() => import('./pages/overview').then((module) => ({ default: module.OverviewPage })));
+const RadarPage = lazy(() => import('./pages/radar').then((module) => ({ default: module.RadarPage })));
+const ReportPage = lazy(() => import('./pages/report').then((module) => ({ default: module.ReportPage })));
+const SettingsPage = lazy(() => import('./pages/settings').then((module) => ({ default: module.SettingsPage })));
+const TimelinePage = lazy(() => import('./pages/timeline').then((module) => ({ default: module.TimelinePage })));
+const TracksPage = lazy(() => import('./pages/tracks').then((module) => ({ default: module.TracksPage })));
 
 export default function App() {
   const [lang] = useLang();

@@ -1,7 +1,8 @@
 import { Moon, Sun } from 'lucide-react';
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { useT } from '../lib/i18n';
 import { Outlet } from 'react-router';
+import { Skeleton } from './Skeleton';
 
 /** Mobile layout for /c/:token and /drop: no sidebar, single column, Lilac glass, touch targets >= 40px. */
 export function ClipperLayout() {
@@ -41,7 +42,7 @@ export function ClipperLayout() {
         </button>
       </header>
       <main className="mt-3">
-        <Outlet />
+        <Suspense fallback={<Skeleton />}><Outlet /></Suspense>
       </main>
     </div>
   );

@@ -1,5 +1,5 @@
 import { BarChart3, BookOpen, CalendarClock, LayoutDashboard, Megaphone, Radar, Settings, Sparkles } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import { useT } from '../lib/i18n';
 import { useCurrency } from '../lib/currency';
@@ -7,6 +7,7 @@ import { formatShortcut } from '../lib/platform';
 import { useBounties } from '../api';
 import { ASK_COPILOT_EVENT, askCopilot } from './copilot';
 import { ThemeToggle } from './ThemeToggle';
+import { Skeleton } from './Skeleton';
 import { cx } from './cx';
 
 export function CopilotSlot({ children }: { children?: ReactNode }) {
@@ -198,7 +199,7 @@ export function AppShell({ copilot }: { copilot?: ReactNode }) {
             <span>{t('copilot.ask')}</span>
           </button>
         </div>
-        <Outlet />
+        <Suspense fallback={<Skeleton />}><Outlet /></Suspense>
       </main>
 
       <CopilotSlot>{copilot}</CopilotSlot>
