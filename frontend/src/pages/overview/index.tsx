@@ -1,6 +1,5 @@
 import { Link } from 'react-router';
 import { useBounties, useHooks, useRelease } from '../../api';
-import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorState } from '../../components/ErrorState';
@@ -9,6 +8,7 @@ import { Skeleton } from '../../components/Skeleton';
 import { fmtWindow } from '../hooks/HookCard';
 
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' });
+const usd = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
 
 function daysUntil(iso: string) {
   const ms = new Date(iso).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0);
@@ -38,8 +38,8 @@ export function OverviewPage() {
             <h1 className="text-xl font-semibold">Release Room</h1>
             <p className="text-sm text-ink-muted">Release dashboard.</p>
           </div>
-          <Link to="/hooks">
-            <Button variant="secondary">View hooks</Button>
+          <Link to="/hooks" className="inline-flex h-control items-center rounded border border-line bg-white px-4 text-sm font-medium hover:bg-canvas">
+            View hooks
           </Link>
         </div>
         {error ? (
@@ -72,8 +72,8 @@ export function OverviewPage() {
           <h1 className="text-xl font-semibold">Release Room</h1>
           <p className="text-sm text-ink-muted">Release dashboard.</p>
         </div>
-        <Link to="/hooks">
-          <Button variant="secondary">View hooks</Button>
+        <Link to="/hooks" className="inline-flex h-control items-center rounded border border-line bg-white px-4 text-sm font-medium hover:bg-canvas">
+          View hooks
         </Link>
       </div>
 
@@ -100,33 +100,30 @@ export function OverviewPage() {
         <Kpi
           label="Active bounty"
           value={active ? active.title : '—'}
-          hint={active ? `$${active.spent.toLocaleString('en-US')} of $${active.budget.toLocaleString('en-US')} · ${active.platforms.length} platforms` : 'No active campaign'}
+          hint={active ? `${usd(active.spent)} of ${usd(active.budget)} · ${active.platforms.length} platforms` : 'No active campaign'}
         />
         <Kpi
           label="Budget spent"
           value={active ? `${spent}%` : '—'}
           hint={active ? `ends ${fmtDate(active.endsAt)}` : undefined}
         />
-        <Kpi
-          label="Report"
-          value={active ? 'view' : '—'}
-          hint={
-            active ? (
-              <Link to={`/bounties/${active.id}/report`} className="text-brand hover:underline">
-                Streaming lift & top clippers
-              </Link>
-            ) : undefined
-          }
-        />
       </div>
+
+      {active && (
+        <div className="flex justify-end">
+          <Link to={`/bounties/${active.id}/report`} className="inline-flex h-control items-center rounded border border-line bg-white px-4 text-sm font-medium hover:bg-canvas">
+            Campaign report
+          </Link>
+        </div>
+      )}
 
       {!active && (
         <EmptyState
           title="No active campaign"
           description="Launch a bounty on the chosen hook to start clipping."
           action={
-            <Link to="/bounties/new">
-              <Button>Launch bounty</Button>
+            <Link to="/bounties/new" className="inline-flex h-control items-center rounded bg-brand px-4 text-sm font-medium text-white hover:bg-brand-hover">
+              Launch bounty
             </Link>
           }
         />
