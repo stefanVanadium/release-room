@@ -16,7 +16,7 @@ import { Skeleton } from '../../components/Skeleton';
 import { Table } from '../../components/Table';
 import { chart, fmtMoney, fmtPercent } from '../../components/format';
 
-const axis = { fontSize: 11, fill: chart.muted } as const;
+const axis = { fontSize: 11, fill: 'var(--fg)' } as const;
 
 const tooltipContentStyle = {
   backgroundColor: 'rgb(var(--surface) / 0.96)',
@@ -187,7 +187,7 @@ export function ReportPage() {
                       y={Math.round(base)}
                       stroke={chart.muted}
                       strokeDasharray="4 4"
-                      label={{ value: t("report.baseline"), position: 'insideTopLeft', fill: chart.muted, fontSize: 11 }}
+                      label={{ value: t("report.baseline"), position: 'insideTopLeft', fill: 'var(--fg)', fontSize: 11 }}
                     />
                   )}
                   {startLabel && startLabel >= (streams[0]?.date ?? '') && (
@@ -196,7 +196,7 @@ export function ReportPage() {
                       stroke={chart.primary}
                       strokeDasharray="3 3"
                       strokeOpacity={0.7}
-                      label={{ value: t("report.bountyStart"), position: 'insideTopRight', fill: chart.primary, fontSize: 11 }}
+                      label={{ value: t("report.bountyStart"), position: 'insideTopRight', fill: 'var(--fg)', fontSize: 11 }}
                     />
                   )}
                   <Area type="monotone" dataKey="streams" stroke={chart.primary} strokeWidth={2} fill="url(#streamsFill)" />
