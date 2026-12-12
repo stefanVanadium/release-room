@@ -6,6 +6,9 @@
   "bounty": "Pregătesc bounty-ul de 500 € pentru TikTok și Reels.",
   "review": "Am găsit clipurile trimise cu peste 10.000 de vizualizări. Confirmă fiecare plată.",
   "report": "Am verificat raportul și performanța clipurilor.",
+  "brief": "Am pregătit brief-ul pentru creatori pe baza campaniei selectate.",
+  "toggleTask": "Am pregătit actualizarea task-ului din timeline, după confirmarea ta.",
+  "radar": "Am verificat Sound Radar și tendințele curente.",
   "unknown": "Replay-ul demonstrativ acceptă doar scenariul de lansare, hook, bounty, review și raport.",
   "en": {
     "today": "I checked the release and timeline. Today’s priority is reviewing clips.",
@@ -14,6 +17,9 @@
     "bounty": "I’ll prepare the €500 bounty for TikTok and Reels.",
     "review": "I found submissions with over 10,000 views. Confirm each payout.",
     "report": "I checked the campaign report and clip performance.",
+    "brief": "I drafted the creator brief from the selected campaign.",
+    "toggleTask": "I prepared the timeline task update after your confirmation.",
+    "radar": "I checked Sound Radar and current sound trends.",
     "unknown": "Demo replay covers the release, hook, bounty, review and report scenario."
   }
 }

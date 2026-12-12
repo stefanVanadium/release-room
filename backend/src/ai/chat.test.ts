@@ -35,6 +35,7 @@ describe('AI chat', () => {
 
   it('emits AI_UNAVAILABLE without a key', async () => {
     vi.stubEnv('ANTHROPIC_API_KEY', '');
+    vi.stubEnv('DEMO_REPLAY', '0');
     const app = buildApp();
     try {
       const response = await app.inject({ method: 'POST', url: '/api/ai/chat', payload });

@@ -184,6 +184,7 @@ export function useCopilot(options?: { onNavigate?: (route: string) => void }) {
       abortRef.current = controller;
       setLoading(true);
       setError(null);
+      let sawTerminal = false;
 
       try {
         const res = await fetch('/api' + path, {
@@ -196,6 +197,7 @@ export function useCopilot(options?: { onNavigate?: (route: string) => void }) {
         await consumeSse(
           res,
           (event, data) => {
+            if (event === 'done') sawTerminal = true;
             if (event === 'meta' && typeof data.conversationId === 'string') {
               setConversationId(data.conversationId);
             } else if (event === 'text' && typeof data.delta === 'string') {
@@ -219,6 +221,7 @@ export function useCopilot(options?: { onNavigate?: (route: string) => void }) {
                 void qc.invalidateQueries();
               }
             } else if (event === 'confirm') {
+              sawTerminal = true;
               const confirm: CopilotPendingConfirm = {
                 callId: String(data.callId ?? ''),
                 name: String(data.name ?? ''),
@@ -231,6 +234,7 @@ export function useCopilot(options?: { onNavigate?: (route: string) => void }) {
             } else if (event === 'navigate' && typeof data.route === 'string') {
               onNavigateRef.current?.(data.route);
             } else if (event === 'error') {
+              sawTerminal = true;
               const key = data.code === 'AI_UNAVAILABLE' ? 'copilot.unavailable'
                 : data.code === 'AI_INCOMPLETE' ? 'copilot.incomplete'
                 : data.code === 'AI_TOOL_LIMIT' ? 'copilot.toolLimit'
@@ -240,13 +244,16 @@ export function useCopilot(options?: { onNavigate?: (route: string) => void }) {
           },
           controller.signal,
         );
+        if (!sawTerminal && !controller.signal.aborted) {
+          setError(translate(getLang(), 'copilot.connectionError'));
+        }
       } catch {
         if (!controller.signal.aborted) {
           setError(translate(getLang(), 'copilot.connectionError'));
         }
       } finally {
         setMessages((prev) => prev.map((m) => (m.id === assistantId ? { ...m, streaming: false } : m)));
-        setLoading(false);
+        if (abortRef.current === controller) setLoading(false);
       }
     },
     [qc],
@@ -293,6 +300,7 @@ export function useCopilot(options?: { onNavigate?: (route: string) => void }) {
 
   const stop = useCallback(() => {
     abortRef.current?.abort();
+    setMessages((prev) => prev.map((m) => (m.streaming ? { ...m, streaming: false } : m)));
     setLoading(false);
   }, []);
 
