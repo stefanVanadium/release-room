@@ -5,7 +5,8 @@ import { Card } from '../../components/Card';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorState } from '../../components/ErrorState';
 import { Skeleton } from '../../components/Skeleton';
-import { HookCard, fmtWindow } from './HookCard';
+import { fmtWindow } from '../../components/format';
+import { HookCard } from './HookCard';
 import { HookPlayer } from './HookPlayer';
 
 export function HooksPage() {
@@ -29,22 +30,24 @@ export function HooksPage() {
 
       {chosen && (
         <Card
-          title={`Chosen hook · ${chosen.label} ${fmtWindow(chosen)}`}
+          title={`Chosen hook · ${chosen.label} ${fmtWindow(chosen.startSec, chosen.endSec)}`}
           actions={
             <Link
               to="/bounties/new"
-              className="inline-flex h-control items-center rounded bg-brand px-3 text-sm font-medium text-white hover:bg-brand-hover"
+              className="inline-flex h-control items-center rounded bg-brand px-4 text-sm font-medium text-white transition hover:bg-brand-hover"
             >
               Launch bounty
             </Link>
           }
         >
-          <p className="text-sm text-ink-muted">“{chosen.lyricLine}” — score {chosen.score}/100</p>
+          <p className="text-sm text-ink-muted">
+            “{chosen.lyricLine}” — score <span className="font-mono tabular-nums text-ink">{chosen.score}/100</span>
+          </p>
         </Card>
       )}
 
       {hooks.isLoading ? (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {[0, 1, 2].map((i) => (
             <div key={i} className="space-y-3 rounded border border-line bg-white p-4">
               <Skeleton className="h-5 w-1/2" />
@@ -58,7 +61,7 @@ export function HooksPage() {
       ) : !hooks.data?.length ? (
         <EmptyState title="No hooks found" description="Data is missing — run `./dev reset`, then `./dev start`." />
       ) : (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {hooks.data.map((hook) => (
             <HookCard
               key={hook.id}
@@ -74,18 +77,13 @@ export function HooksPage() {
 
       {choose.isError && <ErrorState message={choose.error.message} onRetry={() => choose.reset()} />}
 
-      <Card title="Player">
+      <Card title="Preview player">
         {release.isLoading ? (
-          <Skeleton className="h-8" />
+          <Skeleton className="h-10" />
         ) : release.isError ? (
           <ErrorState message={release.error.message} onRetry={() => release.refetch()} />
         ) : release.data ? (
-          <div className="space-y-2">
-            <HookPlayer src={release.data.audioUrl} hook={playing} onEnded={stop} />
-            <p className="text-xs text-ink-muted">
-              {playing ? `Window ${fmtWindow(playing)} (${playing.label})` : 'Pick a card to preview the hook.'}
-            </p>
-          </div>
+          <HookPlayer src={release.data.audioUrl} hook={playing} onToggle={stop} onEnded={stop} />
         ) : (
           <EmptyState title="Audio unavailable" />
         )}

@@ -1,9 +1,23 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Pause, Play } from 'lucide-react';
 import type { Hook } from '@rr/shared/types';
+import { Button } from '../../components/Button';
+import { fmtTime, fmtWindow } from '../../components/format';
 
-/** One audio element for the whole list; plays only the hook window [startSec, endSec]. */
-export function HookPlayer({ src, hook, onEnded }: { src: string; hook: Hook | null; onEnded: () => void }) {
+/** Custom audio player for the hook list; plays only [startSec, endSec]. */
+export function HookPlayer({
+  src,
+  hook,
+  onToggle,
+  onEnded,
+}: {
+  src: string;
+  hook: Hook | null;
+  onToggle: () => void;
+  onEnded: () => void;
+}) {
   const ref = useRef<HTMLAudioElement>(null);
+  const [current, setCurrent] = useState(0);
 
   useEffect(() => {
     const audio = ref.current;
@@ -12,28 +26,78 @@ export function HookPlayer({ src, hook, onEnded }: { src: string; hook: Hook | n
       audio.pause();
       return;
     }
-    // If the server ships a pre-cut clip, it starts at 0 and the window is the whole clip.
-    if (audio.currentTime < hook.startSec || audio.currentTime > hook.endSec) {
+    if (audio.currentTime < hook.startSec || audio.currentTime >= hook.endSec) {
       audio.currentTime = hook.startSec;
+      setCurrent(hook.startSec);
     }
     void audio.play().catch(() => onEnded());
   }, [hook, src, onEnded]);
 
+  const span = hook ? Math.max(1, hook.endSec - hook.startSec) : 1;
+  const elapsed = hook ? Math.min(span, Math.max(0, current - hook.startSec)) : 0;
+  const pct = hook ? Math.round((elapsed / span) * 100) : 0;
+
   return (
-    <audio
-      ref={ref}
-      src={src}
-      preload="metadata"
-      onTimeUpdate={() => {
-        const audio = ref.current;
-        if (audio && hook && audio.currentTime >= hook.endSec) {
-          audio.pause();
-          onEnded();
-        }
-      }}
-      onEnded={onEnded}
-      className="w-full"
-      controls
-    />
+    <div className="flex flex-wrap items-center gap-4">
+      <audio
+        ref={ref}
+        src={src}
+        preload="metadata"
+        className="hidden"
+        onTimeUpdate={() => {
+          const audio = ref.current;
+          if (!audio || !hook) return;
+          setCurrent(audio.currentTime);
+          if (audio.currentTime >= hook.endSec) {
+            audio.pause();
+            onEnded();
+          }
+        }}
+        onEnded={onEnded}
+      />
+
+      <Button
+        type="button"
+        variant={hook ? 'primary' : 'secondary'}
+        onClick={onToggle}
+        disabled={!hook}
+        aria-label={hook ? 'Pause preview' : 'Play preview'}
+        className="w-24 shrink-0"
+      >
+        {hook ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+        {hook ? 'Pause' : 'Play'}
+      </Button>
+
+      <div className="min-w-0 flex-1 space-y-1.5">
+        <div className="flex items-baseline justify-between gap-2 text-xs">
+          <span className="truncate font-medium text-ink">
+            {hook ? `${hook.label} · “${hook.lyricLine}”` : 'Pick a hook card above to preview its 15-second window.'}
+          </span>
+          <span className="shrink-0 font-mono tabular-nums text-ink-muted">
+            {hook ? `${fmtTime(hook.startSec + elapsed)} / ${fmtTime(hook.endSec)}` : '0:00 / 0:00'}
+          </span>
+        </div>
+
+        <div
+          role="progressbar"
+          aria-valuenow={pct}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label={hook ? `Hook window ${fmtWindow(hook.startSec, hook.endSec)}` : 'No hook selected'}
+          onClick={(e) => {
+            const audio = ref.current;
+            if (!audio || !hook) return;
+            const rect = e.currentTarget.getBoundingClientRect();
+            const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+            const next = hook.startSec + ratio * span;
+            audio.currentTime = next;
+            setCurrent(next);
+          }}
+          className="h-2 w-full cursor-pointer overflow-hidden rounded bg-black/10"
+        >
+          <div className="h-full rounded bg-brand transition-[width] duration-150" style={{ width: `${pct}%` }} />
+        </div>
+      </div>
+    </div>
   );
 }
