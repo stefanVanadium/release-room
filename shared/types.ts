@@ -26,7 +26,7 @@ export interface Sponsor { name: string; logoUrl?: string; budgetUsd: number; re
 export interface Bounty {
   id: string; releaseId: string; hookId: string; title: string; brief: string;
   status: BountyStatus; platforms: PlatformRate[]; rules: string[];
-  budget: number; spent: number; startsAt: string; endsAt: string; sponsor?: Sponsor;
+  budget: number; spent: number; startsAt: string; endsAt: string; sponsor?: Sponsor; clipExamples?: string[];
 }
 
 export interface Clipper { id: string; handle: string; platform: Platform; followers: number; token: string }

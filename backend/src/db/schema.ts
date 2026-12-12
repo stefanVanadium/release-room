@@ -112,3 +112,10 @@ export const submissionComments = sqliteTable('submission_comments', {
 export const clipOfWeek = sqliteTable('clip_of_week', {
   bountyId: text('bounty_id').primaryKey(), submissionId: text('submission_id').notNull(),
 });
+
+export const generatedClips = sqliteTable('generated_clips', {
+  id: text('id').primaryKey(), hookId: text('hook_id').notNull(), style: text('style').notNull(),
+});
+export const bountyClipExamples = sqliteTable('bounty_clip_examples', {
+  bountyId: text('bounty_id').notNull(), clipId: text('clip_id').notNull(),
+});

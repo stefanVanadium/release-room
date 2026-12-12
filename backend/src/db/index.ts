@@ -18,6 +18,8 @@ CREATE TABLE IF NOT EXISTS submissions (id TEXT PRIMARY KEY, bounty_id TEXT NOT 
 CREATE TABLE IF NOT EXISTS bounty_messages (id TEXT PRIMARY KEY, bounty_id TEXT NOT NULL, author_role TEXT NOT NULL, author_name TEXT NOT NULL, body TEXT NOT NULL, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS submission_comments (id TEXT PRIMARY KEY, submission_id TEXT NOT NULL, body TEXT, reaction TEXT, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS clip_of_week (bounty_id TEXT PRIMARY KEY, submission_id TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS generated_clips (id TEXT PRIMARY KEY, hook_id TEXT NOT NULL, style TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS bounty_clip_examples (bounty_id TEXT NOT NULL, clip_id TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS view_points (bounty_id TEXT NOT NULL, date TEXT NOT NULL, views INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS stream_points (release_id TEXT NOT NULL, date TEXT NOT NULL, streams INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS release_tasks (id TEXT PRIMARY KEY, release_id TEXT NOT NULL, phase TEXT NOT NULL, title TEXT NOT NULL, offset_days INTEGER NOT NULL, required INTEGER NOT NULL, done INTEGER NOT NULL);
