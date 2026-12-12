@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import { useBounties } from '../../api';
 import { Badge } from '../../components/Badge';
+import { ButtonLink } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorState } from '../../components/ErrorState';
@@ -44,12 +45,7 @@ export function BountiesPage() {
     <div className="min-w-0 space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Bounties</h1>
-        <Link
-          to="/bounties/new"
-          className="inline-flex h-control items-center justify-center gap-2 rounded-full bg-[var(--acc)] px-4 text-sm font-medium text-[var(--onacc)] transition hover:brightness-105"
-        >
-          New bounty
-        </Link>
+        <ButtonLink to="/bounties/new">New bounty</ButtonLink>
       </div>
       <Card className="min-w-0">
         {bounties.isLoading ? (

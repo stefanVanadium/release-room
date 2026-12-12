@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import type { PlatformRate } from '@rr/shared/types';
 import { useBounties, useCreateBounty, useHooks, useRelease } from '../../../api';
-import { Button } from '../../../components/Button';
+import { Button, ButtonLink } from '../../../components/Button';
 import { Card } from '../../../components/Card';
 import { EmptyState } from '../../../components/EmptyState';
 import { ErrorState } from '../../../components/ErrorState';
@@ -68,7 +68,7 @@ export function BountyNewPage() {
         <EmptyState
           title="Choose a hook first"
           description="Every bounty is built around the hook you picked. Pick one in Hook Studio, then come back."
-          action={<Link to="/hooks" className="inline-flex h-control items-center justify-center rounded-full bg-[var(--acc)] px-4 text-sm font-medium text-[var(--onacc)] transition hover:brightness-105">Go to Hook Studio</Link>}
+          action={<ButtonLink to="/hooks">Go to Hook Studio</ButtonLink>}
         />
       </div>
     );

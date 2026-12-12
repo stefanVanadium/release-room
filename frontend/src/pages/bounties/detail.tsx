@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import { AlertTriangle, Check, RotateCcw, X } from 'lucide-react';
 import type { SubmissionStatus, SubmissionWithClipper } from '@rr/shared/types';
 import { useBounty, useReviewSubmission } from '../../api';
 import { Badge } from '../../components/Badge';
-import { Button } from '../../components/Button';
+import { Button, ButtonLink } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorState } from '../../components/ErrorState';
@@ -143,8 +143,8 @@ export function BountyDetailPage() {
           <h1 className="break-words text-3xl font-semibold tracking-tight sm:text-4xl">{b.title}</h1>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link to="/bounties" className="inline-flex h-control items-center justify-center rounded-full bg-[var(--glass-2)] px-4 text-sm font-medium ring-1 ring-inset ring-[var(--line-glass)] transition hover:bg-[var(--glass)]">All bounties</Link>
-          <Link to={`/bounties/${b.id}/report`} className="inline-flex h-control items-center justify-center rounded-full bg-[var(--glass-2)] px-4 text-sm font-medium ring-1 ring-inset ring-[var(--line-glass)] transition hover:bg-[var(--glass)]">Report</Link>
+          <ButtonLink to="/bounties" variant="secondary">All bounties</ButtonLink>
+          <ButtonLink to={`/bounties/${b.id}/report`} variant="secondary">Report</ButtonLink>
         </div>
       </div>
       <p className="max-w-3xl text-sm text-ink-muted">{b.brief}</p>
