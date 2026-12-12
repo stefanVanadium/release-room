@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import type { PlatformRate } from '@rr/shared/types';
 import { useCreateBounty, useHooks, useRelease } from '../../../api';
+import { Badge } from '../../../components/Badge';
 import { Button, ButtonLink } from '../../../components/Button';
 import { Card } from '../../../components/Card';
 import { EmptyState } from '../../../components/EmptyState';
@@ -41,13 +42,14 @@ export function BountyNewPage() {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const step = Math.min(5, Math.max(1, Number(params.get('step')) || 1));
+  const selectedCity = params.get('city')?.trim() || '';
 
   const release = useRelease();
   const hooks = useHooks();
   const create = useCreateBounty();
 
   const [model, setModel] = useState<Model>('cpm');
-  const [title, setTitle] = useState('');
+  const [title, setTitle] = useState(() => (selectedCity ? `${selectedCity} City Bounty` : ''));
   const [brief, setBrief] = useState('');
   const [rateInputs, setRateInputs] = useState<Partial<Record<PlatformRate['platform'], Partial<RateFields>>>>({});
   const [enabled, setEnabled] = useState<Record<string, boolean>>({ tiktok: true, instagram: false, youtube: false });
@@ -65,7 +67,7 @@ export function BountyNewPage() {
 
   const chosen = hooks.data?.find((h) => h.chosen);
 
-  const go = (next: number) => setParams({ step: String(next) });
+  const go = (next: number) => setParams(selectedCity ? { step: String(next), city: selectedCity } : { step: String(next) });
 
   if (hooks.isLoading) return <Skeleton className="h-64" />;
   if (hooks.isError) return <ErrorState message={hooks.error.message} onRetry={() => hooks.refetch()} />;
@@ -179,6 +181,12 @@ export function BountyNewPage() {
         <Card title={STEPS[step - 1]}>
           {step === 1 && (
             <div className="space-y-4">
+              {selectedCity && (
+                <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+                  <Badge tone="hot">{selectedCity}</Badge>
+                  <span>City bounty prefilled for {selectedCity}</span>
+                </div>
+              )}
               <p className="text-sm text-ink-muted">{t('wizard.payQuestion')}</p>
               <div className="grid gap-3 sm:grid-cols-2">
                 <ModelOption

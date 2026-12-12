@@ -10,6 +10,7 @@ import { Skeleton } from '../../components/Skeleton';
 import { fmtNumber } from '../../components/format';
 import { cx } from '../../components/cx';
 import { SoundMap } from './SoundMap';
+import { WhereItsHotCard } from './WhereItsHotCard';
 
 function Delta({ uses, delta }: { uses: number; delta: number }) {
   const [lang] = useLang();
@@ -120,6 +121,8 @@ export function RadarPage() {
       ) : (
         <>
           <SoundMap sounds={sortedSounds} currentArtist={currentArtist} onSelectSound={handleSelectSound} />
+
+          <WhereItsHotCard />
 
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div
