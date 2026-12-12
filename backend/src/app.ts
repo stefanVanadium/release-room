@@ -2,7 +2,7 @@ import { effectiveCpm, liftFromStreams, payout } from '@rr/shared/calc';
 import type {
   BountyDetailResponse, ClipperHomeResponse, Platform, ReleaseResponse, ReportResponse, TopClipper,
 } from '@rr/shared/types';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq } from 'drizzle-orm';
 import Fastify from 'fastify';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
@@ -97,6 +97,13 @@ export function buildApp() {
       // payout is written ONLY on approve; reject clears it. bounty.spent is recomputed from approved payouts.
       const next = { status, payout: status === 'approved' ? sub.estimatedPayout : null };
       db.update(submissions).set(next).where(eq(submissions.id, sub.id)).run();
+      // keep the views chart in step with approvals: add/remove this clip's views on the latest day
+      const delta = (status === 'approved' ? sub.views : 0) - (sub.status === 'approved' ? sub.views : 0);
+      if (delta !== 0) {
+        const last = db.select().from(viewPoints).where(eq(viewPoints.bountyId, sub.bountyId)).orderBy(desc(viewPoints.date)).get();
+        if (last) db.update(viewPoints).set({ views: last.views + delta })
+          .where(and(eq(viewPoints.bountyId, sub.bountyId), eq(viewPoints.date, last.date))).run();
+      }
       const approved = db.select().from(submissions).where(and(eq(submissions.bountyId, sub.bountyId), eq(submissions.status, 'approved'))).all();
       const spent = Math.round(approved.reduce((a, s) => a + (s.payout ?? 0), 0) * 100) / 100;
       db.update(bounties).set({ spent }).where(eq(bounties.id, sub.bountyId)).run();
