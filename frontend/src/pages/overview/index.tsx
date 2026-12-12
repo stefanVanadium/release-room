@@ -1,18 +1,103 @@
 import { Link } from 'react-router';
-import { useBounties, useHooks, useRelease } from '../../api';
+import type { Bounty } from '@rr/shared/types';
+import { useBounties, useHooks, useRelease, useReport } from '../../api';
+import { Badge } from '../../components/Badge';
 import { Card } from '../../components/Card';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorState } from '../../components/ErrorState';
 import { Kpi } from '../../components/Kpi';
 import { Skeleton } from '../../components/Skeleton';
-import { fmtWindow } from '../hooks/HookCard';
+import { fmtCompact, fmtDate, fmtMoney, fmtOffset, fmtPercent, fmtRate, fmtWindow } from '../../components/format';
 
-const fmtDate = (iso: string) => new Date(iso).toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' });
-const usd = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
-
-function daysUntil(iso: string) {
-  const ms = new Date(iso).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0);
+function daysSince(iso: string) {
+  const ms = new Date().setHours(0, 0, 0, 0) - new Date(iso).setHours(0, 0, 0, 0);
   return Math.round(ms / 86_400_000);
+}
+
+function ActiveCampaignBlock({ bounty }: { bounty: Bounty }) {
+  const report = useReport(bounty.id);
+  const viewsTotal = report.data ? report.data.views.reduce((sum, p) => sum + p.views, 0) : null;
+  const pct = bounty.budget > 0 ? Math.min(100, Math.round((100 * bounty.spent) / bounty.budget)) : 0;
+
+  return (
+    <>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Kpi
+          label="Approved views"
+          value={viewsTotal !== null ? fmtCompact(viewsTotal) : '—'}
+          hint={report.data ? `CPM ${report.data.cpm !== null ? fmtMoney(report.data.cpm, true) : '—'}` : 'Loading report…'}
+        />
+        <Kpi
+          label="Streaming lift"
+          value={report.data ? fmtPercent(report.data.lift) : '—'}
+          hint="daily streams vs 28-day baseline"
+        />
+        <Kpi
+          label="Budget spent"
+          value={fmtMoney(bounty.spent, true)}
+          hint={`of ${fmtMoney(bounty.budget)} · ${pct}% used`}
+        />
+        <Kpi
+          label="Ends"
+          value={fmtDate(bounty.endsAt)}
+          hint={`${bounty.platforms.length} platforms active`}
+        />
+      </div>
+
+      <Card
+        title="Active campaign"
+        actions={
+          <div className="flex items-center gap-2">
+            <Link
+              to={`/bounties/${bounty.id}/report`}
+              className="inline-flex h-control items-center rounded border border-line bg-white px-4 text-sm font-medium text-ink transition hover:bg-canvas"
+            >
+              Campaign report
+            </Link>
+            <Link
+              to={`/bounties/${bounty.id}`}
+              className="inline-flex h-control items-center rounded bg-brand px-4 text-sm font-medium text-white transition hover:bg-brand-hover"
+            >
+              Review clips
+            </Link>
+          </div>
+        }
+      >
+        <div className="grid gap-6 md:grid-cols-2">
+          <div className="space-y-3">
+            <div className="flex items-center gap-2">
+              <span className="text-base font-semibold">{bounty.title}</span>
+              <Badge tone="success">Active</Badge>
+            </div>
+            <p className="text-sm text-ink-muted">{bounty.brief}</p>
+            <div className="flex flex-wrap gap-2">
+              {bounty.platforms.map((p) => (
+                <Badge key={p.platform} tone="neutral">
+                  {p.platform} · {fmtRate(p.ratePer1k)}/1k (cap {fmtMoney(p.maxPayout)})
+                </Badge>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-col justify-between gap-3 rounded border border-line bg-canvas/50 p-4">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="text-xs font-medium uppercase tracking-wide text-ink-muted">Budget progress</span>
+              <span className="font-mono text-sm font-semibold tabular-nums">
+                {fmtMoney(bounty.spent, true)} / {fmtMoney(bounty.budget)}
+              </span>
+            </div>
+            <div className="h-2 w-full overflow-hidden rounded bg-black/10">
+              <div className="h-full rounded bg-brand transition-all" style={{ width: `${pct}%` }} />
+            </div>
+            <div className="flex items-center justify-between text-xs text-ink-muted">
+              <span>Started {fmtDate(bounty.startsAt)}</span>
+              <span>Ends {fmtDate(bounty.endsAt)}</span>
+            </div>
+          </div>
+        </div>
+      </Card>
+    </>
+  );
 }
 
 export function OverviewPage() {
@@ -30,30 +115,41 @@ export function OverviewPage() {
   const chosen = hooks.data?.find((h) => h.chosen) ?? null;
   const active = bounties.data?.find((b) => b.status === 'active') ?? null;
 
-  if (loading || error) {
+  const header = (
+    <div className="flex items-center justify-between gap-3">
+      <div>
+        <h1 className="text-xl font-semibold">Release Room</h1>
+        <p className="text-sm text-ink-muted">Release overview and active clipping campaign.</p>
+      </div>
+      <Link
+        to="/hooks"
+        className="inline-flex h-control items-center rounded border border-line bg-white px-4 text-sm font-medium text-ink transition hover:bg-canvas"
+      >
+        Hook Studio
+      </Link>
+    </div>
+  );
+
+  if (loading) {
     return (
       <div className="space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <h1 className="text-xl font-semibold">Release Room</h1>
-            <p className="text-sm text-ink-muted">Release dashboard.</p>
-          </div>
-          <Link to="/hooks" className="inline-flex h-control items-center rounded border border-line bg-white px-4 text-sm font-medium hover:bg-canvas">
-            View hooks
-          </Link>
+        {header}
+        <Skeleton className="h-28" />
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {[0, 1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-24" />
+          ))}
         </div>
-        {error ? (
-          <ErrorState message={error.message} onRetry={retry} />
-        ) : (
-          <>
-            <Skeleton className="h-28" />
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              {[0, 1, 2, 3].map((i) => (
-                <Skeleton key={i} className="h-24" />
-              ))}
-            </div>
-          </>
-        )}
+        <Skeleton className="h-44" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="space-y-4">
+        {header}
+        <ErrorState message={error.message} onRetry={retry} />
       </div>
     );
   }
@@ -62,67 +158,52 @@ export function OverviewPage() {
     return <EmptyState title="No release" description="Seed has not run — run `./dev reset`, then `./dev start`." />;
   }
 
-  const t = daysUntil(release.data.releaseDate);
-  const spent = active ? Math.round((100 * active.spent) / active.budget) : 0;
+  const offset = daysSince(release.data.releaseDate);
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold">Release Room</h1>
-          <p className="text-sm text-ink-muted">Release dashboard.</p>
-        </div>
-        <Link to="/hooks" className="inline-flex h-control items-center rounded border border-line bg-white px-4 text-sm font-medium hover:bg-canvas">
-          View hooks
-        </Link>
-      </div>
+      {header}
 
       <Card>
         <div className="flex flex-wrap items-center gap-4">
           <img src={release.data.coverUrl} alt={release.data.title} className="h-20 w-20 rounded object-cover" />
-          <div className="min-w-0">
-            <div className="text-lg font-semibold">{release.data.title}</div>
-            <div className="text-sm text-ink-muted">{release.data.artist.name} · {fmtDate(release.data.releaseDate)}</div>
+          <div className="min-w-0 space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-lg font-semibold">{release.data.title}</span>
+              {chosen && (
+                <Badge tone="brand">
+                  Hook {chosen.score}/100 · {chosen.label} {fmtWindow(chosen.startSec, chosen.endSec)}
+                </Badge>
+              )}
+            </div>
+            <div className="text-sm text-ink-muted">
+              {release.data.artist.name} · Released {fmtDate(release.data.releaseDate)}
+            </div>
           </div>
           <div className="ml-auto text-right">
-            <div className="font-mono text-2xl font-semibold tabular-nums">{t === 0 ? 'today' : t > 0 ? `T-${t}` : `T+${-t}`}</div>
-            <div className="text-xs text-ink-muted">{t === 0 ? 'release day' : t > 0 ? 'days until release' : 'days since release'}</div>
+            <div className="font-mono text-2xl font-semibold tabular-nums">{fmtOffset(offset)}</div>
+            <div className="text-xs text-ink-muted">
+              {offset === 0 ? 'release day' : offset > 0 ? 'days since release' : 'days until release'}
+            </div>
           </div>
         </div>
       </Card>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Kpi
-          label="Chosen hook"
-          value={chosen ? `${chosen.score}/100` : '—'}
-          hint={chosen ? `${chosen.label} · ${fmtWindow(chosen)}` : 'Pick a hook in Hook Studio'}
-        />
-        <Kpi
-          label="Active bounty"
-          value={active ? active.title : '—'}
-          hint={active ? `${usd(active.spent)} of ${usd(active.budget)} · ${active.platforms.length} platforms` : 'No active campaign'}
-        />
-        <Kpi
-          label="Budget spent"
-          value={active ? `${spent}%` : '—'}
-          hint={active ? `ends ${fmtDate(active.endsAt)}` : undefined}
-        />
-      </div>
-
-      {active && (
-        <div className="flex justify-end">
-          <Link to={`/bounties/${active.id}/report`} className="inline-flex h-control items-center rounded border border-line bg-white px-4 text-sm font-medium hover:bg-canvas">
-            Campaign report
-          </Link>
-        </div>
-      )}
-
-      {!active && (
+      {active ? (
+        <ActiveCampaignBlock bounty={active} />
+      ) : (
         <EmptyState
           title="No active campaign"
-          description="Launch a bounty on the chosen hook to start clipping."
+          description={
+            chosen
+              ? `Launch a bounty on ${chosen.label} (${fmtWindow(chosen.startSec, chosen.endSec)}) to start clipping.`
+              : 'Pick a hook in Hook Studio and launch a bounty to start clipping.'
+          }
           action={
-            <Link to="/bounties/new" className="inline-flex h-control items-center rounded bg-brand px-4 text-sm font-medium text-white hover:bg-brand-hover">
+            <Link
+              to="/bounties/new"
+              className="inline-flex h-control items-center rounded bg-brand px-4 text-sm font-medium text-white transition hover:bg-brand-hover"
+            >
               Launch bounty
             </Link>
           }
