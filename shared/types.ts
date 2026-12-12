@@ -29,7 +29,7 @@ export interface Bounty {
   id: string; releaseId: string; hookId: string; title: string; brief: string;
   status: BountyStatus; platforms: PlatformRate[]; rules: string[];
   budget: number; spent: number; startsAt: string; endsAt: string;
-  sponsor?: Sponsor; sounds?: BountySound[];
+  sponsor?: Sponsor; sounds?: BountySound[]; clipExamples?: string[];
 }
 
 export interface Clipper { id: string; handle: string; platform: Platform; followers: number; token: string }

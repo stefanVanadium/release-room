@@ -34,7 +34,7 @@ export function BountyMessagesCard({
       ? clipperHandle.startsWith('@')
         ? clipperHandle
         : `@${clipperHandle}`
-      : '@you';
+      : t('clipper.youHandle');
     const next: BountyMessage = {
       id: `${bountyId}-local-${Date.now()}`,
       bountyId,

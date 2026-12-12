@@ -1,5 +1,6 @@
 import type { Bounty } from '@rr/shared/types';
 import { Badge } from '../../components/Badge';
+import { useT } from '../../lib/i18n';
 
 export type BountySponsor = {
   name: string;
@@ -20,6 +21,7 @@ export function sponsorSplit(totalBudget: number, sponsor: BountySponsor) {
 }
 
 export function SponsorBadge({ sponsor }: { sponsor: Pick<BountySponsor, 'name' | 'logoUrl'> }) {
+  const t = useT();
   return (
     <Badge tone="neutral">
       <span className="inline-flex items-center gap-1.5">
@@ -30,7 +32,7 @@ export function SponsorBadge({ sponsor }: { sponsor: Pick<BountySponsor, 'name' 
             className="h-4 w-4 shrink-0 rounded-sm object-contain"
           />
         )}
-        <span>Sponsored by {sponsor.name}</span>
+        <span>{t('sponsor.sponsoredBy', { name: sponsor.name })}</span>
       </span>
     </Badge>
   );

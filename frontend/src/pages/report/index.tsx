@@ -147,32 +147,32 @@ export function ReportPage() {
 
       {(sponsor || reportSponsor) && (
         <Card
-          title="Brand sponsor impact"
+          title={t('report.sponsorImpact')}
           actions={sponsor ? <SponsorBadge sponsor={sponsor} /> : undefined}
         >
           <div className="space-y-3">
             {sponsor?.requiredMention && (
               <div className="flex flex-wrap items-center gap-2 text-sm">
-                <span className="text-ink-muted">Required mention:</span>
+                <span className="text-ink-muted">{t('report.requiredMention')}</span>
                 <Badge tone="brand">{sponsor.requiredMention}</Badge>
               </div>
             )}
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="rounded-xl border border-[var(--line-glass)] bg-[var(--glass-2)] px-4 py-3">
-                <div className="text-xs text-[var(--fg-2)]">Approved clips</div>
+                <div className="text-xs text-[var(--fg-2)]">{t('report.approvedClips')}</div>
                 <div className="mt-1 text-xl font-semibold tabular-nums text-[var(--fg)]">
                   {fmtNumber(sponsorClipCount)}
                 </div>
               </div>
               <div className="rounded-xl border border-[var(--line-glass)] bg-[var(--glass-2)] px-4 py-3">
-                <div className="text-xs text-[var(--fg-2)]">Views delivered</div>
+                <div className="text-xs text-[var(--fg-2)]">{t('report.viewsDelivered')}</div>
                 <div className="mt-1 text-xl font-semibold tabular-nums text-[var(--fg)]">
                   {fmtCompact(sponsorViews)}
                 </div>
               </div>
               {sponsor && (
                 <div className="rounded-xl border border-[var(--line-glass)] bg-[var(--glass-2)] px-4 py-3">
-                  <div className="text-xs text-[var(--fg-2)]">Co-funded budget</div>
+                  <div className="text-xs text-[var(--fg-2)]">{t('report.cofundedBudget')}</div>
                   <div className="mt-1 text-xl font-semibold tabular-nums text-[var(--fg)]">
                     {fmtMoney(sponsor.budgetUsd)}
                   </div>
@@ -270,8 +270,8 @@ export function ReportPage() {
       )}
 
       <Card
-        title="Performance by Sound"
-        actions={<span className="text-xs text-ink-muted tabular-nums">{fmtCompact(soundTotalViews)} views</span>}
+        title={t('report.performanceBySound')}
+        actions={<span className="text-xs text-ink-muted tabular-nums">{t('report.soundViewsTotal', { count: fmtCompact(soundTotalViews) })}</span>}
       >
         {report.isLoading || bounty.isLoading ? (
           <Skeleton className="h-32" />
@@ -292,10 +292,10 @@ export function ReportPage() {
                     </div>
                     <div className="flex shrink-0 items-center gap-3 text-xs tabular-nums">
                       <span className="text-ink-muted">
-                        <strong className="font-semibold text-[var(--fg)]">{fmtNumber(clips)}</strong> clips
+                        <strong className="font-semibold text-[var(--fg)]">{fmtNumber(clips)}</strong> {t('sounds.clips')}
                       </span>
                       <span className="text-ink-muted">
-                        <strong className="font-semibold text-[var(--fg)]">{fmtCompact(soundViews)}</strong> views
+                        <strong className="font-semibold text-[var(--fg)]">{fmtCompact(soundViews)}</strong> {t('sounds.views')}
                       </span>
                       <span className="font-semibold text-[var(--fg)]">{fmtPercent(share, false)}</span>
                     </div>

@@ -16,13 +16,13 @@ Hackstage 2026 · Tools for Artists & Talents · Vanadium Systems
 
 A song breaks on TikTok when hundreds of creators use the right 15 seconds. Today artists guess which part, pay creators by DM and never learn what the money did. Release Room does it in one flow:
 
-1. **Hook Studio** analyses the track and ranks candidate hooks; you pick one.
-2. **Bounties** turn that hook into a paid clipping campaign (rate per 1k views, caps per platform, budget).
-3. **Creators** join from a private link, no account, and submit clips.
+1. **Tracks & Hook Studio** let you switch between releases or upload a new WAV/MP3 (≤ 25 MB), analyse the track and rank candidate hooks; you pick one.
+2. **Bounties** turn that hook into a paid clipping campaign (rate per 1k views, caps per platform, budget, optional brand/sponsor co-funding and 2–3 sounds).
+3. **Creators** join from a private link, no account, submit clips, read bounty messages, get clip feedback/reactions and see the leaderboard & **Clip of the week**.
 4. **Review** clips with views and bot scores, approve or reject, and the budget updates live.
-5. **Report** shows views, CPM and streaming lift per campaign.
+5. **Report & Sound Radar** show views, CPM, streaming lift with a per-sound (`bySound`) and sponsor breakdown, plus **Where it's hot** momentum cities that prefill a new bounty.
 
-An **AI Copilot** runs the same actions from chat ("approve every clip over 10k views") and always asks for confirmation before it writes anything.
+An **AI Copilot** runs the same actions from chat ("approve every clip over 10k views", drafting briefs, posting bounty messages) and always asks for confirmation before it writes anything.
 
 ## Screens
 
@@ -67,8 +67,8 @@ Each creator gets a private link (`/c/<token>`). Submitting a clip needs no acco
 
 | Area | Status | Notes |
 |---|---|---|
-| Backend API & persistence | **Real** | Express + SQLite (`backend/data/app.db`), full CRUD for releases, hooks, bounties, and submissions. |
-| Dashboard & clipper flow | **Real** | React/Vite UI (Overview, Hook Studio, Bounties, Campaign Report, Timeline, Sound Radar, `/c/<token>`). |
-| AI Copilot | **Real** | Tool-calling against the live SQLite DB with a mandatory `ConfirmCard` before any write action. |
+| Backend API & persistence | **Real** | Fastify + SQLite (`backend/data/app.db`), strict Zod validation + magic-bytes/25 MB check on audio upload; full CRUD for releases, hooks, bounties + sponsor, submissions, messages/comments/community. |
+| Dashboard & clipper flow | **Real** | React/Vite UI (Overview, Tracks, Hook Studio, Bounties + sponsor + 2–3 sounds, Campaign Report with `bySound` & sponsor, Timeline, Sound Radar with "Where it's hot", `/c/<token>` with messages, feedback & leaderboard; cross-OS Mac/Win/Linux). |
+| AI Copilot | **Real** | Tool-calling against the live SQLite DB with a mandatory `ConfirmCard` before any write action (including `draft_brief` and `post_bounty_message`). |
 | Audio hook analysis | **Real** | Local Python `librosa` worker (`worker/hooks.py`) extracts candidate hook windows from audio files. |
-| Views, bot scores & payouts | **Mock / Simulated** | Deterministic seed data for the demo release; TikTok/IG/YT views, bot-score flags, streaming lift, and payouts are simulated locally (no live social API keys or real payments required). |
+| Views, bot scores, payouts & some UI states | **Mock / Simulated** | Deterministic seed data for the demo release; the `/tracks` UI upload and `/c/<token>` UI feed use local mocks ready to wire to the API routes; no live social API keys or real payments required. |

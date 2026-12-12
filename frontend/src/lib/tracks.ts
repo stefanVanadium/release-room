@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { getLang, translate, type TranslationKey } from './i18n';
 
 export type TrackRelease = {
   id: string;
@@ -38,31 +39,50 @@ type TracksStoreState = {
   activeId: string;
 };
 
+export type AudioFileErrorKey =
+  | 'tracks.errorFormat'
+  | 'tracks.errorMime'
+  | 'tracks.errorEmpty'
+  | 'tracks.errorSize';
+
 /**
  * Validate an audio file for track upload (.mp3 or .wav, up to 25 MB).
- * Returns null when valid or a user-facing error message.
+ * Returns null when valid or an i18n translation key for the error.
  */
-export function validateAudioFile(file: { name: string; size: number; type?: string }): string | null {
+export function validateAudioFileCode(file: { name: string; size: number; type?: string }): AudioFileErrorKey | null {
   const lowerName = file.name.trim().toLowerCase();
   const hasValidExt = lowerName.endsWith('.mp3') || lowerName.endsWith('.wav');
   if (!hasValidExt) {
-    return 'Unsupported format. Please select an .mp3 or .wav audio file.';
+    return 'tracks.errorFormat';
   }
 
   const mime = file.type?.trim().toLowerCase();
   if (mime && !ALLOWED_MIME_TYPES.has(mime)) {
-    return 'Invalid audio MIME type. Only MP3 and WAV files are supported.';
+    return 'tracks.errorMime';
   }
 
   if (!(file.size > 0)) {
-    return 'The selected audio file is empty.';
+    return 'tracks.errorEmpty';
   }
 
   if (file.size > MAX_AUDIO_BYTES) {
-    return 'File exceeds the 25 MB maximum size limit.';
+    return 'tracks.errorSize';
   }
 
   return null;
+}
+
+/**
+ * Validate an audio file for track upload (.mp3 or .wav, up to 25 MB).
+ * Returns null when valid or a user-facing error message.
+ */
+export function validateAudioFile(
+  file: { name: string; size: number; type?: string },
+  translateKey?: (key: TranslationKey) => string,
+): string | null {
+  const code = validateAudioFileCode(file);
+  if (!code) return null;
+  return translateKey ? translateKey(code) : translate(getLang(), code);
 }
 
 function readReleaseQueryParam(): string | null {
