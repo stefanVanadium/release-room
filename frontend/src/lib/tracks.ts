@@ -1,0 +1,236 @@
+import { useSyncExternalStore } from 'react';
+
+export type TrackRelease = {
+  id: string;
+  title: string;
+  artist: string;
+  releaseDate: string;
+  status: 'ready' | 'analyzing';
+  fileName?: string;
+  fileSizeBytes?: number;
+  hooksCount: number;
+};
+
+export const MAX_AUDIO_BYTES = 25 * 1024 * 1024;
+
+const STORAGE_KEY = 'rr_tracks_v1';
+const RELEASE_PARAM = 'release';
+
+const ALLOWED_MIME_TYPES = new Set([
+  'audio/mpeg',
+  'audio/mp3',
+  'audio/wav',
+  'audio/x-wav',
+  'audio/wave',
+]);
+
+const SEED_TRACK: TrackRelease = {
+  id: 'release-1',
+  title: 'Glass Halo',
+  artist: 'Mara Vane',
+  releaseDate: '2026-12-20',
+  status: 'ready',
+  hooksCount: 3,
+};
+
+type TracksStoreState = {
+  tracks: TrackRelease[];
+  activeId: string;
+};
+
+/**
+ * Validate an audio file for track upload (.mp3 or .wav, up to 25 MB).
+ * Returns null when valid or a user-facing error message.
+ */
+export function validateAudioFile(file: { name: string; size: number; type?: string }): string | null {
+  const lowerName = file.name.trim().toLowerCase();
+  const hasValidExt = lowerName.endsWith('.mp3') || lowerName.endsWith('.wav');
+  if (!hasValidExt) {
+    return 'Unsupported format. Please select an .mp3 or .wav audio file.';
+  }
+
+  const mime = file.type?.trim().toLowerCase();
+  if (mime && !ALLOWED_MIME_TYPES.has(mime)) {
+    return 'Invalid audio MIME type. Only MP3 and WAV files are supported.';
+  }
+
+  if (!(file.size > 0)) {
+    return 'The selected audio file is empty.';
+  }
+
+  if (file.size > MAX_AUDIO_BYTES) {
+    return 'File exceeds the 25 MB maximum size limit.';
+  }
+
+  return null;
+}
+
+function readReleaseQueryParam(): string | null {
+  if (typeof window === 'undefined') return null;
+  const params = new URLSearchParams(window.location.search);
+  const value = params.get(RELEASE_PARAM);
+  return value && value.trim() ? value.trim() : null;
+}
+
+function syncReleaseQueryParam(id: string) {
+  if (typeof window === 'undefined') return;
+  const url = new URL(window.location.href);
+  if (url.searchParams.get(RELEASE_PARAM) === id) return;
+  url.searchParams.set(RELEASE_PARAM, id);
+  window.history.replaceState(window.history.state, '', url.toString());
+}
+
+function isTrackRelease(value: unknown): value is TrackRelease {
+  if (!value || typeof value !== 'object') return false;
+  const v = value as Record<string, unknown>;
+  return (
+    typeof v.id === 'string' &&
+    typeof v.title === 'string' &&
+    typeof v.artist === 'string' &&
+    typeof v.releaseDate === 'string' &&
+    (v.status === 'ready' || v.status === 'analyzing') &&
+    typeof v.hooksCount === 'number'
+  );
+}
+
+function loadInitialState(): TracksStoreState {
+  let tracks: TrackRelease[] = [SEED_TRACK];
+  let storedActiveId = SEED_TRACK.id;
+
+  if (typeof window !== 'undefined') {
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as { tracks?: unknown; activeId?: unknown };
+        if (Array.isArray(parsed.tracks)) {
+          const valid = parsed.tracks.filter(isTrackRelease);
+          if (valid.length > 0) {
+            tracks = valid;
+          }
+        }
+        if (typeof parsed.activeId === 'string') {
+          storedActiveId = parsed.activeId;
+        }
+      }
+    } catch {
+      // Ignore malformed localStorage entries and fall back to seed data.
+    }
+  }
+
+  const queryId = readReleaseQueryParam();
+  const preferredId = queryId && tracks.some((t) => t.id === queryId) ? queryId : storedActiveId;
+  const activeId = tracks.some((t) => t.id === preferredId) ? preferredId : tracks[0].id;
+
+  return { tracks, activeId };
+}
+
+function persistState(next: TracksStoreState) {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    // Ignore storage quota errors in restricted environments.
+  }
+}
+
+let state: TracksStoreState = loadInitialState();
+const listeners = new Set<() => void>();
+
+function setState(next: TracksStoreState) {
+  state = next;
+  persistState(state);
+  listeners.forEach((listener) => listener());
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+function getSnapshot(): TracksStoreState {
+  return state;
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('popstate', () => {
+    const queryId = readReleaseQueryParam();
+    if (queryId && queryId !== state.activeId && state.tracks.some((t) => t.id === queryId)) {
+      setState({ ...state, activeId: queryId });
+    }
+  });
+
+  window.addEventListener('storage', (event) => {
+    if (event.key === STORAGE_KEY) {
+      state = loadInitialState();
+      listeners.forEach((listener) => listener());
+    }
+  });
+}
+
+/** Return the reactive list of all track releases. */
+export function useTracks(): TrackRelease[] {
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot).tracks;
+}
+
+/** Return the currently active track release. */
+export function useActiveTrack(): TrackRelease {
+  const { tracks, activeId } = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+  return tracks.find((t) => t.id === activeId) ?? tracks[0];
+}
+
+/** Set the active track by ID and sync localStorage + ?release= query param. */
+export function selectTrack(id: string) {
+  if (!state.tracks.some((t) => t.id === id)) return;
+  syncReleaseQueryParam(id);
+  if (state.activeId === id) return;
+  setState({ ...state, activeId: id });
+}
+
+export type UploadMockTrackInput = {
+  title: string;
+  artist: string;
+  releaseDate: string;
+  file: { name: string; size: number; type?: string };
+};
+
+/**
+ * Create a track in 'analyzing' state, select it, and transition to 'ready' after ~600ms.
+ * Ready to be replaced with POST /api/releases/upload.
+ */
+export function uploadMockTrack({ title, artist, releaseDate, file }: UploadMockTrackInput): TrackRelease {
+  const error = validateAudioFile(file);
+  if (error) {
+    throw new Error(error);
+  }
+
+  const id = `release-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+  const newTrack: TrackRelease = {
+    id,
+    title: title.trim(),
+    artist: artist.trim() || 'Mara Vane',
+    releaseDate,
+    status: 'analyzing',
+    fileName: file.name,
+    fileSizeBytes: file.size,
+    hooksCount: 0,
+  };
+
+  setState({
+    tracks: [newTrack, ...state.tracks],
+    activeId: id,
+  });
+  syncReleaseQueryParam(id);
+
+  window.setTimeout(() => {
+    setState({
+      ...state,
+      tracks: state.tracks.map((track) =>
+        track.id === id ? { ...track, status: 'ready', hooksCount: 3 } : track,
+      ),
+    });
+  }, 600);
+
+  return newTrack;
+}
