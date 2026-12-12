@@ -108,7 +108,7 @@ export function seed(db: Db) {
   // ViewPoints: each submission's views spread over days from its submission date (decaying)
   const days = Array.from({ length: 14 }, (_, d) => addDays(BOUNTY_START, d));
   const daily = new Map(days.map((d) => [d, 0]));
-  for (const s of subs) {
+  for (const s of subs.filter((x) => x.status === 'approved')) {
     const from = days.indexOf(s.submittedAt.slice(0, 10));
     const span = days.length - from;
     const w = Array.from({ length: span }, (_, k) => Math.pow(0.7, k));
