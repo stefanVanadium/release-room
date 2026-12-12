@@ -204,8 +204,8 @@ export function ClipperPage() {
   const bounty = home.data?.bounties[0];
   const mySubs = subs.data ?? [];
   const hook = useMemo(
-    () => hooks.data?.find((h) => h.chosen) ?? hooks.data?.[0],
-    [hooks.data],
+    () => hooks.data?.find((h) => h.id === bounty?.hookId) ?? hooks.data?.find((h) => h.chosen) ?? hooks.data?.[0],
+    [hooks.data, bounty?.hookId],
   );
 
   if (home.isLoading) {
@@ -255,7 +255,12 @@ export function ClipperPage() {
         {release.data && hook ? (
           <div className="space-y-3">
             <div className="flex items-center gap-3">
-              <img src={release.data.coverUrl} alt="" className="h-14 w-14 rounded object-cover" />
+              <img
+                src={release.data.coverUrl}
+                alt=""
+                className="h-14 w-14 rounded object-cover"
+                onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }}
+              />
               <div className="min-w-0">
                 <div className="truncate text-sm font-medium">{release.data.title}</div>
                 <div className="truncate text-xs text-ink-muted">{release.data.artist.name}</div>
