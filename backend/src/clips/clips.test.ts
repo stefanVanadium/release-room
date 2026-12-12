@@ -12,6 +12,12 @@ it('renders three playable hook clips and assigns them to new bounties', async (
   const dir = mkdtempSync(join(tmpdir(), 'clip-test-'));
   try {
     expect((await app.inject({ method: 'POST', url: '/api/hooks/missing/clips' })).statusCode).toBe(404);
+    expect((await app.inject('/api/clips/missing')).statusCode).toBe(404);
+    const seededBounty = (await app.inject('/api/bounties/bounty-1')).json();
+    expect(seededBounty.clipExamples).toEqual(['starter-clip-1', 'starter-clip-2', 'starter-clip-3']);
+    const seededClip = await app.inject(`/api/clips/${seededBounty.clipExamples[0]}`);
+    expect(seededClip.statusCode).toBe(200);
+    expect(seededClip.headers['content-type']).toContain('video/mp4');
     const result = await app.inject({ method: 'POST', url: '/api/hooks/hook-1/clips' });
     expect(result.statusCode).toBe(200);
     const clips = result.json().clips;

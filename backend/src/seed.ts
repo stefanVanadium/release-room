@@ -109,6 +109,16 @@ export function seed(db: Db) {
     budget: 3000, spent, startsAt: BOUNTY_START, endsAt: BOUNTY_END,
   }).run();
 
+  const starterClips = [
+    { id: 'starter-clip-1', hookId: 'hook-1', style: 'pulse' },
+    { id: 'starter-clip-2', hookId: 'hook-1', style: 'spotlight' },
+    { id: 'starter-clip-3', hookId: 'hook-1', style: 'minimal' },
+  ] as const;
+  for (const clip of starterClips) {
+    db.insert(schema.generatedClips).values(clip).run();
+    db.insert(schema.bountyClipExamples).values({ bountyId: 'bounty-1', clipId: clip.id }).run();
+  }
+
   db.insert(schema.bountyMessages).values([
     { id: 'message-1', bountyId: 'bounty-1', authorRole: 'artist', authorName: 'Mara Vane', body: 'Excited to see your city at night!', createdAt: '2026-12-01T10:00:00Z' },
     { id: 'message-2', bountyId: 'bounty-1', authorRole: 'clipper', authorName: clippers[0].handle, body: 'Looking forward to creating with this sound.', createdAt: '2026-12-02T10:00:00Z' },
