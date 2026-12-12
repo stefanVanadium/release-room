@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useParams } from 'react-router';
-import { AlertTriangle, ArrowLeft, Check, RotateCcw, X } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Check, ExternalLink, RotateCcw, X } from 'lucide-react';
 import type { SubmissionStatus, SubmissionWithClipper } from '@rr/shared/types';
 import { useBounty, useReviewSubmission } from '../../api';
 import { Badge } from '../../components/Badge';
@@ -54,30 +54,33 @@ export function BountyDetailPage() {
       header: 'Clipper',
       render: (s) => (
         <div className="min-w-0">
-          <div className="font-medium">@{s.clipper.handle}</div>
-          <div className="text-xs text-ink-muted">{fmtNumber(s.clipper.followers)} followers</div>
+          <div className="flex items-center gap-1.5 font-medium">
+            <span className="truncate">@{s.clipper.handle}</span>
+            <a
+              href={s.url}
+              target="_blank"
+              rel="noreferrer"
+              aria-label={`Open clip by @${s.clipper.handle}`}
+              title="Open clip"
+              className="shrink-0 text-[var(--acc)] hover:opacity-80"
+            >
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+            </a>
+          </div>
+          <div className="text-xs text-ink-muted">{fmtCompact(s.clipper.followers)} followers</div>
         </div>
       ),
     },
     { key: 'platform', header: 'Platform', render: (s) => <Badge>{PLATFORM_LABEL[s.platform]}</Badge> },
-    {
-      key: 'url',
-      header: 'Clip',
-      render: (s) => (
-        <a href={s.url} target="_blank" rel="noreferrer" className="text-brand hover:underline">
-          open
-        </a>
-      ),
-    },
-    { key: 'views', header: 'Views', align: 'right', render: (s) => fmtNumber(s.views) },
+    { key: 'views', header: 'Views', align: 'right', render: (s) => fmtCompact(s.views) },
     {
       key: 'bot',
-      header: 'Bot score',
+      header: 'Bot',
       align: 'right',
       render: (s) =>
         s.flagged ? (
-          <span className="inline-flex items-center gap-1 font-medium text-rose-300 [[data-theme='light']_&]:text-rose-700">
-            <AlertTriangle className="h-4 w-4" aria-hidden /> {s.botScore} flagged
+          <span className="inline-flex items-center gap-1 whitespace-nowrap font-medium text-rose-300 [[data-theme='light']_&]:text-rose-700">
+            <AlertTriangle className="h-3.5 w-3.5" aria-hidden /> {s.botScore}
           </span>
         ) : (
           <span className="text-ink-muted">{s.botScore}</span>
@@ -92,11 +95,12 @@ export function BountyDetailPage() {
       key: 'payout',
       header: 'Payout',
       align: 'right',
+      className: 'whitespace-nowrap',
       render: (s) => {
         // approved below minViews pays 0 — say "not qualified" instead of looking like we paid nothing
-        if (s.payout === 0) return <span title="under the platform min views" className="text-ink-muted">below min views</span>;
+        if (s.payout === 0) return <span title="under the platform min views" className="whitespace-nowrap text-ink-muted">&lt; min</span>;
         if (s.payout !== null) return fmtMoney(s.payout, true);
-        return <span className="text-ink-muted">≈ {fmtMoney(s.estimatedPayout, true)}</span>;
+        return <span className="whitespace-nowrap text-ink-muted">≈ {fmtMoney(s.estimatedPayout, true)}</span>;
       },
     },
     {
@@ -209,7 +213,7 @@ export function BountyDetailPage() {
                     {renderColumn('clipper', s)} {renderColumn('platform', s)}
                   </div>
                   <dl className="grid grid-cols-2 gap-2">
-                    {columns.filter((column) => ['url', 'views', 'bot', 'status', 'payout'].includes(column.key)).map((column) => (
+                    {columns.filter((column) => ['views', 'bot', 'status', 'payout'].includes(column.key)).map((column) => (
                       <div key={column.key} className="min-w-0">
                         <dt className="text-xs text-ink-muted">{column.header}</dt>
                         <dd>{column.render(s)}</dd>
