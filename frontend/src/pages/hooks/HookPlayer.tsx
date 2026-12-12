@@ -93,9 +93,9 @@ export function HookPlayer({
             audio.currentTime = next;
             setCurrent(next);
           }}
-          className="h-2 w-full cursor-pointer overflow-hidden rounded bg-black/10"
+          className="h-2 w-full cursor-pointer overflow-hidden rounded-full bg-[var(--glass-2)] ring-1 ring-inset ring-[var(--line-glass)]"
         >
-          <div className="h-full rounded bg-brand transition-[width] duration-150" style={{ width: `${pct}%` }} />
+          <div className="h-full rounded-full bg-[var(--acc)] transition-[width] duration-150" style={{ width: `${pct}%` }} />
         </div>
       </div>
     </div>
