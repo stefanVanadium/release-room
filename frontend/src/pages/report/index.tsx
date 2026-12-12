@@ -1,11 +1,12 @@
 import { ArrowLeft } from 'lucide-react';
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import {
   Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts';
 import type { BountyStatus, StreamPoint } from '@rr/shared/types';
 import { useBounty, useReport } from '../../api';
 import { Badge } from '../../components/Badge';
+import { ButtonLink } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorState } from '../../components/ErrorState';
@@ -61,7 +62,7 @@ export function ReportPage() {
     <div className="space-y-4">
       <header className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h1 className="text-xl font-semibold">{bounty.data?.title ?? 'Campaign report'}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-[var(--fg)]">{bounty.data?.title ?? 'Campaign report'}</h1>
           <p className="flex items-center gap-2 text-sm text-ink-muted">
             {bounty.data ? (
               <>
@@ -75,12 +76,9 @@ export function ReportPage() {
             )}
           </p>
         </div>
-        <Link
-          to={`/bounties/${id}`}
-          className="inline-flex h-control items-center gap-1 rounded px-2 text-sm font-medium text-brand hover:bg-brand-soft"
-        >
+        <ButtonLink to={`/bounties/${id}`} variant="secondary">
           <ArrowLeft className="h-4 w-4" /> All clips
-        </Link>
+        </ButtonLink>
       </header>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

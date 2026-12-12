@@ -14,7 +14,12 @@ function Delta({ uses, delta }: { uses: number; delta: number }) {
   const Icon = positive ? TrendingUp : TrendingDown;
   return (
     <span
-      className={cx('inline-flex items-center gap-1 font-mono text-xs tabular-nums', positive ? 'text-green-800' : 'text-red-800')}
+      className={cx(
+        'inline-flex items-center gap-1 font-mono text-xs tabular-nums',
+        positive
+          ? 'text-emerald-400 [[data-theme=light]_&]:text-emerald-700'
+          : 'text-rose-400 [[data-theme=light]_&]:text-rose-700',
+      )}
       title={`${fmtNumber(delta)} uses in the last 24h`}
     >
       <Icon className="h-3.5 w-3.5" aria-hidden />
@@ -33,7 +38,7 @@ export function RadarPage() {
   return (
     <div className="space-y-4">
       <header>
-        <h1 className="text-xl font-semibold">Sound radar</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-[var(--fg)]">Sound radar</h1>
         <p className="text-sm text-ink-muted">Sounds in the label catalogue and how fast they are being picked up.</p>
       </header>
 
@@ -53,16 +58,18 @@ export function RadarPage() {
 
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {sounds.map((sound) => (
-              <Card key={sound.id} className="transition hover:-translate-y-0.5">
+              <Card key={sound.id}>
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="truncate text-sm font-semibold">{sound.soundName}</div>
+                    <div className="truncate text-sm font-semibold text-[var(--fg)]">{sound.soundName}</div>
                     <div className="truncate text-xs text-ink-muted">{sound.artist}</div>
                   </div>
-                  {sound.delta24h > 0 && <Flame className="h-4 w-4 shrink-0 text-amber-600" aria-label="rising" />}
+                  {sound.delta24h > 0 && (
+                    <Flame className="h-4 w-4 shrink-0 text-amber-400 [[data-theme=light]_&]:text-amber-600" aria-label="rising" />
+                  )}
                 </div>
                 <div className="mt-3 flex items-baseline gap-1">
-                  <span className="font-mono text-xl font-semibold tabular-nums">{fmtNumber(sound.uses)}</span>
+                  <span className="font-mono text-xl font-semibold tabular-nums text-[var(--fg)]">{fmtNumber(sound.uses)}</span>
                   <span className="text-xs text-ink-muted">uses</span>
                 </div>
                 <div className="mt-2">
@@ -73,11 +80,11 @@ export function RadarPage() {
           </div>
 
           <Card title="Recent highlights">
-            <ul className="divide-y divide-line">
+            <ul className="divide-y divide-[var(--line-glass)]">
               {highlights.map((sound) => (
-                <li key={sound.id} className="flex items-center justify-between gap-3 py-2">
+                <li key={sound.id} className="flex items-center justify-between gap-3 py-2.5">
                   <div className="min-w-0">
-                    <div className="truncate text-sm font-medium">{sound.soundName}</div>
+                    <div className="truncate text-sm font-medium text-[var(--fg)]">{sound.soundName}</div>
                     <div className="truncate text-xs text-ink-muted">{sound.artist}</div>
                   </div>
                   <Delta uses={sound.uses} delta={sound.delta24h} />
