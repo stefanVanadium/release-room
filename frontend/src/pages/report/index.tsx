@@ -1,4 +1,5 @@
-import { useParams } from 'react-router';
+import { ArrowLeft } from 'lucide-react';
+import { Link, useParams } from 'react-router';
 import {
   Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts';
@@ -55,9 +56,15 @@ export function ReportPage() {
               : 'Views, cost and streaming lift for this bounty.'}
           </p>
         </div>
+        <Link
+          to={`/bounties/${id}`}
+          className="inline-flex h-control items-center gap-1 rounded px-2 text-sm font-medium text-brand hover:bg-brand-soft"
+        >
+          <ArrowLeft className="h-4 w-4" /> All clips
+        </Link>
       </header>
 
-      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {report.isLoading ? (
           [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-24" />)
         ) : report.isError ? (
@@ -112,7 +119,7 @@ export function ReportPage() {
                     </linearGradient>
                   </defs>
                   <CartesianGrid vertical={false} stroke="#e6e1d8" />
-                  <XAxis dataKey="date" tickFormatter={day} tick={axis} tickLine={false} axisLine={false} />
+                  <XAxis dataKey="date" tickFormatter={day} tick={axis} tickLine={false} axisLine={false} minTickGap={28} />
                   <YAxis tickFormatter={num} tick={axis} tickLine={false} axisLine={false} width={52} />
                   <Tooltip
                     formatter={(value: number) => [num(value), 'views']}
@@ -139,7 +146,7 @@ export function ReportPage() {
                     </linearGradient>
                   </defs>
                   <CartesianGrid vertical={false} stroke="#e6e1d8" />
-                  <XAxis dataKey="date" tickFormatter={day} tick={axis} tickLine={false} axisLine={false} />
+                  <XAxis dataKey="date" tickFormatter={day} tick={axis} tickLine={false} axisLine={false} minTickGap={28} />
                   <YAxis tickFormatter={num} tick={axis} tickLine={false} axisLine={false} width={52} />
                   <Tooltip
                     formatter={(value: number) => [num(value), 'streams']}
@@ -157,6 +164,8 @@ export function ReportPage() {
                     <ReferenceLine
                       x={startLabel}
                       stroke="#0a5fd8"
+                      strokeDasharray="3 3"
+                      strokeOpacity={0.7}
                       label={{ value: 'bounty start', position: 'insideTopRight', fill: '#0a5fd8', fontSize: 11 }}
                     />
                   )}
