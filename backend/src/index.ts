@@ -1,3 +1,5 @@
+// backend/.env is optional (gitignored); exported variables win over it
+try { process.loadEnvFile(); } catch {}
 import { buildApp } from './app';
 
 const app = buildApp();
