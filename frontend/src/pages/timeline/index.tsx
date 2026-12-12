@@ -76,7 +76,6 @@ export function TimelinePage() {
   const toggle = useToggleTask();
 
   const tasks = timeline.data ?? [];
-  const done = tasks.filter((t) => t.done).length;
 
   const phases: { phase: string; tasks: ReleaseTask[] }[] = [];
   for (const task of tasks) {
@@ -86,6 +85,8 @@ export function TimelinePage() {
   }
 
   const activePhases = phases.filter((g) => g.tasks.some((t) => !t.done));
+  const activeTasks = activePhases.flatMap((g) => g.tasks);
+  const activeDone = activeTasks.filter((t) => t.done).length;
   const completedPhases = phases.filter((g) => g.tasks.length > 0 && g.tasks.every((t) => t.done));
 
   const renderPhaseCard = (group: { phase: string; tasks: ReleaseTask[] }) => (
@@ -120,9 +121,9 @@ export function TimelinePage() {
             {release.data ? t("timeline.releases", { title: release.data.title, date: fmtDate(release.data.releaseDate) }) : t("timeline.tasksPerPhaseRelativeToRelease")}
           </p>
         </div>
-        {tasks.length > 0 && (
+        {activeTasks.length > 0 && (
           <div className="text-sm text-ink-muted">
-            <span className="font-mono tabular-nums text-ink">{done}</span> / {tasks.length} {t("timeline.done")}
+            <span className="font-mono tabular-nums text-ink">{activeDone}</span> / <span className="font-mono tabular-nums">{activeTasks.length}</span> {t("timeline.done")}
           </div>
         )}
       </header>

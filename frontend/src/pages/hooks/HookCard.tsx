@@ -10,17 +10,14 @@ import { fmtWindow } from '../../components/format';
 
 const hookTones = [
   {
-    card: 'border-l-4 border-l-[#8B5CF6]',
     tag: 'bg-[#8B5CF6]/15 text-[#C4B5FD] ring-1 ring-inset ring-[#8B5CF6]/30 [[data-theme=light]_&]:bg-[#EDE9FE] [[data-theme=light]_&]:text-[#5B21B6]',
     bar: 'bg-[#8B5CF6]',
   },
   {
-    card: 'border-l-4 border-l-[#A855F7]',
     tag: 'bg-[#A855F7]/15 text-[#D8B4FE] ring-1 ring-inset ring-[#A855F7]/30 [[data-theme=light]_&]:bg-[#F3E8FF] [[data-theme=light]_&]:text-[#6B21A8]',
     bar: 'bg-[#A855F7]',
   },
   {
-    card: 'border-l-4 border-l-[#D946EF]',
     tag: 'bg-[#D946EF]/15 text-[#F0ABFC] ring-1 ring-inset ring-[#D946EF]/30 [[data-theme=light]_&]:bg-[#FAE8FF] [[data-theme=light]_&]:text-[#86198F]',
     bar: 'bg-[#D946EF]',
   },
@@ -43,8 +40,7 @@ export function HookCard({
     <article
       className={cx(
         'glass flex flex-col gap-3 rounded-[18px] border p-4 transition',
-        tone.card,
-        active ? 'border-brand ring-1 ring-brand' : 'border-[var(--line-glass)]',
+        active || hook.chosen ? 'border-[var(--acc)]' : 'border-[var(--line-glass)]',
       )}
     >
       <header className="flex items-start justify-between gap-3">

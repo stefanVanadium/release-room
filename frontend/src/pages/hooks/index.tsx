@@ -15,10 +15,12 @@ export function HooksPage() {
   const hooks = useHooks();
   const release = useRelease();
   const choose = useChooseHook();
-  const [playingId, setPlayingId] = useState<string | null>(null);
+  const [selectedHookId, setSelectedHookId] = useState<string | null>(null);
+  const [isPlaying, setIsPlaying] = useState(false);
 
-  const stop = useCallback(() => setPlayingId(null), []);
-  const playing = hooks.data?.find((h) => h.id === playingId) ?? null;
+  const togglePlay = useCallback(() => setIsPlaying((p) => !p), []);
+  const endPlay = useCallback(() => setIsPlaying(false), []);
+  const selectedHook = hooks.data?.find((h) => h.id === selectedHookId) ?? null;
   const chosen = hooks.data?.find((h) => h.chosen) ?? null;
 
   return (
@@ -36,7 +38,7 @@ export function HooksPage() {
           actions={
             <Link
               to="/bounties/new"
-              className="inline-flex h-control items-center rounded-full bg-[var(--acc)] px-4 text-[13px] font-medium text-[var(--onacc)] shadow-[0_10px_30px_-8px_color-mix(in_srgb,var(--acc)_70%,transparent),inset_0_1px_0_rgba(255,255,255,.4)] transition hover:brightness-105"
+              className="my-1 inline-flex min-h-[40px] items-center rounded-full bg-[var(--acc)] px-4 py-2 text-[13px] font-medium text-[var(--onacc)] shadow-[0_10px_30px_-8px_color-mix(in_srgb,var(--acc)_70%,transparent),inset_0_1px_0_rgba(255,255,255,.4)] transition hover:brightness-105"
             >
               {t("hooks.launchBounty")}
             </Link>
@@ -69,8 +71,15 @@ export function HooksPage() {
               key={hook.id}
               hook={hook}
               index={index}
-              active={hook.id === playingId}
-              onPlay={() => setPlayingId((id) => (id === hook.id ? null : hook.id))}
+              active={hook.id === selectedHookId && isPlaying}
+              onPlay={() => {
+                if (selectedHookId === hook.id) {
+                  setIsPlaying((p) => !p);
+                } else {
+                  setSelectedHookId(hook.id);
+                  setIsPlaying(true);
+                }
+              }}
               onChoose={() => choose.mutate(hook.id)}
               choosing={choose.isPending && choose.variables === hook.id}
             />
@@ -80,17 +89,25 @@ export function HooksPage() {
 
       {choose.isError && <ErrorState message={choose.error.message} onRetry={() => choose.reset()} />}
 
-      <Card title={t("hooks.previewPlayer")}>
-        {release.isLoading ? (
-          <Skeleton className="h-10" />
-        ) : release.isError ? (
-          <ErrorState message={release.error.message} onRetry={() => release.refetch()} />
-        ) : release.data ? (
-          <HookPlayer src={release.data.audioUrl} hook={playing} onToggle={stop} onEnded={stop} />
-        ) : (
-          <EmptyState title={t("hooks.audioUnavailable")} />
-        )}
-      </Card>
+      <div className="sticky bottom-3 z-20">
+        <Card title={t("hooks.previewPlayer")}>
+          {release.isLoading ? (
+            <Skeleton className="h-10" />
+          ) : release.isError ? (
+            <ErrorState message={release.error.message} onRetry={() => release.refetch()} />
+          ) : release.data ? (
+            <HookPlayer
+              src={release.data.audioUrl}
+              hook={selectedHook}
+              isPlaying={isPlaying}
+              onToggle={togglePlay}
+              onEnded={endPlay}
+            />
+          ) : (
+            <EmptyState title={t("hooks.audioUnavailable")} />
+          )}
+        </Card>
+      </div>
     </div>
   );
 }
