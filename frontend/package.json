@@ -10,8 +10,8 @@
     "preview": "vite preview --host 0.0.0.0"
   },
   "dependencies": {
+    "@fontsource/geist": "^5.3.1",
     "@fontsource/jetbrains-mono": "^5.1.0",
-    "@fontsource/onest": "^5.1.0",
     "@rr/shared": "workspace:*",
     "@tanstack/react-query": "^5.62.0",
     "lucide-react": "^0.468.0",

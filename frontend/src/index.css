@@ -2,85 +2,243 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Theme tokens as RGB channels. sunset = light default (winter sunset sky), dusk = dark ("after sunset"). */
-:root,
-[data-theme='sunset'] {
-  --canvas: 238 240 244;
-  --surface: 255 255 255;          /* data surfaces (cards, tables) are used at .94-.96 */
-  --ink: 29 32 40;                 /* warm navy #1d2028 */
-  --ink-muted: 92 98 112;
-  --line: 214 220 230;
-  --brand: 47 74 122;              /* dusk blue #2F4A7A: primary CTA */
-  --brand-hover: 36 58 98;
-  --brand-soft: 226 232 243;
-  --on-brand: 255 255 255;
-  --accent: 233 134 63;            /* amber #E9863F: live / hot / positive lift only */
-  --accent-soft: 253 236 222;
-  --glass: 255 255 255;
-  --glass-alpha: 0.6;
-  --glass-border: 255 255 255;
-  /* sky: periwinkle -> lavender -> coral -> amber */
-  --sky-1: #7e93b8;
-  --sky-2: #b7a9bd;
-  --sky-3: #f0a07a;
-  --sky-4: #f5b24a;
-  --sky-muted: 0.42;               /* how much sky shows behind work screens */
-  --on-sky: 29 32 40;
-  color-scheme: light;
-}
+/* Lilac Glass theme (from overview-f.html). Dark is default; light via [data-theme='light']. */
+:root {
+  --bg: #0b0910;
+  --fg: #f4f1fa;
+  --fg-2: #a8a1b8;
+  --fg-3: #6f6880;
+  --line-glass: rgba(220, 200, 255, 0.08);
+  --edge: rgba(230, 215, 255, 0.16);
+  --glass: rgba(24, 19, 34, 0.42);
+  --glass-2: rgba(255, 255, 255, 0.04);
+  --acc: #c9a7ff;
+  --onacc: #160c28;
+  --acc-2: #8b5cf6;
+  --sh: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 30px 60px -30px rgba(0, 0, 0, 0.7);
+  --c1: 0.07, 0.05, 0.11;
+  --c2: 0.33, 0.2, 0.55;
+  --c3: 0.62, 0.45, 0.95;
+  --c4: 0.95, 0.55, 0.75;
+  --int: 0.55;
+  --g: clamp(14px, 1.6vw, 24px);
 
-[data-theme='dusk'] {
-  /* after sunset: deep warm navy + horizon amber primary + twilight slate accent */
-  --canvas: 18 21 30;
-  --surface: 26 30 42;
-  --ink: 240 242 248;
-  --ink-muted: 166 174 192;
-  --line: 56 64 84;
-  --brand: 136 168 224;            /* twilight blue #88A8E0: CTA stays blue in both themes */
-  --brand-hover: 160 186 232;
-  --brand-soft: 34 46 70;
-  --on-brand: 18 21 30;
-  --accent: 240 140 72;            /* horizon amber #F08C48: live / hot / lift only (7.8:1 on #12151E) */
-  --accent-soft: 66 42 26;
-  --glass: 24 28 40;
-  --glass-alpha: 0.66;
-  --glass-border: 255 255 255;
-  --sky-1: #141b2d;
-  --sky-2: #2d2942;
-  --sky-3: #6e3f32;
-  --sky-4: #b85d24;
-  --sky-muted: 0.48;
-  --on-sky: 240 242 248;
+  /* RGB channels for Tailwind utilities */
+  --canvas: 11 9 16;
+  --surface: 24 19 34;
+  --ink: 244 241 250;
+  --ink-muted: 168 161 184;
+  --line: 54 44 74;
+  --brand: 201 167 255;
+  --brand-hover: 218 194 255;
+  --brand-soft: 42 30 66;
+  --on-brand: 22 12 40;
+  --accent: 139 92 246;
+  --accent-soft: 46 31 77;
+  --on-sky: 244 241 250;
   color-scheme: dark;
 }
 
+[data-theme='light'] {
+  --bg: #f4f1f9;
+  --fg: #1b1527;
+  --fg-2: #625a74;
+  --fg-3: #8d86a0;
+  --line-glass: rgba(60, 30, 120, 0.08);
+  --edge: rgba(255, 255, 255, 0.85);
+  --glass: rgba(255, 255, 255, 0.5);
+  --glass-2: rgba(255, 255, 255, 0.55);
+  --acc: #7a3ff2;
+  --onacc: #ffffff;
+  --acc-2: #a78bfa;
+  --sh: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 24px 50px -28px rgba(60, 30, 120, 0.35);
+  --c1: 0.96, 0.95, 0.98;
+  --c2: 0.86, 0.8, 0.98;
+  --c3: 0.78, 0.66, 0.99;
+  --c4: 0.99, 0.8, 0.9;
+  --int: 0.7;
+
+  /* RGB channels for Tailwind utilities */
+  --canvas: 244 241 249;
+  --surface: 255 255 255;
+  --ink: 27 21 39;
+  --ink-muted: 98 90 116;
+  --line: 224 217 238;
+  --brand: 122 63 242;
+  --brand-hover: 104 48 220;
+  --brand-soft: 237 229 254;
+  --on-brand: 255 255 255;
+  --accent: 122 63 242;
+  --accent-soft: 237 229 254;
+  --on-sky: 27 21 39;
+  color-scheme: light;
+}
+
 @layer base {
-  body { @apply font-sans text-ink antialiased; font-variant-numeric: tabular-nums; background: rgb(var(--canvas)); }
-  td, th { font-variant-numeric: tabular-nums; }
-  /* desaturated sky behind every screen */
-  body::before {
-    content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-    background: linear-gradient(180deg, var(--sky-1) 0%, var(--sky-2) 45%, var(--sky-3) 80%, var(--sky-4) 100%);
-    opacity: var(--sky-muted); filter: saturate(0.6);
+  html,
+  body {
+    background: var(--bg);
+  }
+  body {
+    @apply font-sans text-ink antialiased;
+    color: var(--fg);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.003em;
+  }
+  td,
+  th {
+    font-variant-numeric: tabular-nums;
   }
 }
 
 @layer components {
-  /* glass: chrome only (sidebar, topbar, context cards). Never put tables/KPIs directly on it. */
+  .grain {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0.06;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
   .glass {
-    background: rgb(var(--glass) / var(--glass-alpha));
-    border: 1px solid rgb(var(--glass-border) / 0.55);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6), 0 8px 24px -12px rgb(29 32 40 / 0.25);
+    position: relative;
+    background: var(--glass);
+    backdrop-filter: blur(30px) saturate(1.6);
+    -webkit-backdrop-filter: blur(30px) saturate(1.6);
+    box-shadow: var(--sh);
+    isolation: isolate;
   }
-  [data-theme='dusk'] .glass { border-color: rgb(var(--glass-border) / 0.12); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 8px 24px -12px rgb(0 0 0 / 0.5); }
-  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .glass { -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3); }
+
+  .glass::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(170deg, var(--edge), transparent 40%, transparent 70%, var(--line-glass));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
   }
-  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .glass { background: rgb(var(--glass)); }
+
+  .glass::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(400px circle at var(--mx, 50%) var(--my, -20%), rgba(255, 255, 255, 0.07), transparent 40%);
+    opacity: 0;
+    transition: opacity 0.3s;
   }
-  /* data surface: near-solid so numbers keep 4.5:1 */
-  .surface { background: rgb(var(--surface) / 0.95); }
-  /* vivid sky for hero bands, login, fan pages */
-  .sky-vivid { background: linear-gradient(180deg, var(--sky-1) 0%, var(--sky-2) 40%, var(--sky-3) 75%, var(--sky-4) 100%); }
+
+  .glass:hover::after {
+    opacity: 1;
+  }
+
+  [data-theme='light'] .glass::after {
+    background: radial-gradient(400px circle at var(--mx, 50%) var(--my, -20%), rgba(255, 255, 255, 0.6), transparent 40%);
+  }
+
+  /* Data surface fallback for dense tables/controls */
+  .surface {
+    background: var(--glass);
+  }
+
+  /* AppShell 3-column layout matching overview-f.html breakpoints */
+  .app-shell {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 232px minmax(0, 1fr) 336px;
+    gap: 12px;
+    padding: 12px;
+    min-height: 100vh;
+  }
+
+  .app-side {
+    border-radius: 18px;
+    padding: 16px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    position: sticky;
+    top: 12px;
+    height: calc(100vh - 24px);
+  }
+
+  .app-main {
+    padding: clamp(20px, 3vw, 40px) clamp(16px, 3vw, 44px) 80px;
+    max-width: 1120px;
+    width: 100%;
+    margin: 0 auto;
+    min-width: 0;
+  }
+
+  .cop-slot {
+    border-radius: 18px;
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: 12px;
+    height: calc(100vh - 24px);
+    overflow: hidden;
+  }
+
+  @media (max-width: 1320px) {
+    .app-shell {
+      grid-template-columns: 64px minmax(0, 1fr);
+    }
+    .app-side {
+      padding: 14px 8px;
+      align-items: center;
+    }
+    .app-side .side-hide {
+      display: none;
+    }
+    .app-side .side-link {
+      width: 44px;
+      height: 40px;
+      justify-content: center;
+      padding: 0;
+    }
+  }
+
+  @media (max-width: 1320px) and (min-width: 1101px) {
+    .app-shell {
+      grid-template-columns: 64px minmax(0, 1fr) 320px;
+    }
+  }
+
+  @media (max-width: 1100px) {
+    .cop-slot {
+      position: fixed;
+      right: 12px;
+      bottom: 12px;
+      top: auto;
+      height: min(560px, calc(100vh - 24px));
+      width: 340px;
+      max-width: calc(100vw - 24px);
+      z-index: 20;
+      transform: translateY(calc(100% - 56px));
+      transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .cop-slot.open,
+    .cop-slot:focus-within {
+      transform: none;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
