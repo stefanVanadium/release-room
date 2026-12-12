@@ -1,5 +1,6 @@
 import Fastify from 'fastify';
 import { z } from 'zod';
+import { registerClipRoutes } from './clips';
 import { registerAiRoutes } from './ai/chat';
 import { openDb } from './db';
 import { seedIfEmpty } from './seed';
@@ -77,6 +78,7 @@ export function buildApp() {
 
     api.get('/radar', async () => services.getRadar());
     registerAiRoutes(api, services);
+    registerClipRoutes(api, db);
   }, { prefix: '/api' });
 
   return app;

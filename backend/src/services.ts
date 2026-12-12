@@ -2,7 +2,7 @@ import { effectiveCpm, liftFromStreams, payout } from '@rr/shared/calc';
 import type {
   BountyDetailResponse, ClipperHomeResponse, Platform, ReleaseResponse, ReportResponse, TopClipper,
 } from '@rr/shared/types';
-import { and, asc, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { openDb, schema } from './db';
@@ -47,7 +47,7 @@ export class HttpError extends Error {
 const notFound = (what: string) => new HttpError(404, what + ' not found');
 
 export function createServices(db: ReturnType<typeof openDb>) {
-  const publicBounty = ({ sponsor, ...bounty }: typeof bounties.$inferSelect) => ({ ...bounty, ...(sponsor ? { sponsor } : {}) });
+  const publicBounty = ({ sponsor, ...bounty }: typeof bounties.$inferSelect) => ({ ...bounty, ...(sponsor ? { sponsor } : {}), clipExamples: examples(bounty.id) });
   const getBounty = (id: string) => {
     const bounty = db.select().from(bounties).where(eq(bounties.id, id)).get();
     if (!bounty) throw notFound('bounty');
@@ -74,6 +74,9 @@ export function createServices(db: ReturnType<typeof openDb>) {
     return { ...hook, chosen: true };
   }
 
+  function examples(id: string) {
+    return db.select().from(schema.bountyClipExamples).where(eq(schema.bountyClipExamples.bountyId, id)).orderBy(sql`rowid`).all().map((row) => row.clipId);
+  }
   function listBounties() {
     return db.select().from(bounties).all().map(publicBounty);
   }
@@ -82,8 +85,12 @@ export function createServices(db: ReturnType<typeof openDb>) {
     if (body.sponsor && body.sponsor.budgetUsd > body.budget) throw new HttpError(400, 'sponsor budget exceeds bounty budget');
     if (!db.select().from(hooks).where(eq(hooks.id, body.hookId)).get()) throw new HttpError(400, 'unknown hookId');
     const bounty = { ...body, id: 'bounty-' + randomUUID().slice(0, 8), spent: 0 };
-    db.insert(bounties).values(bounty).run();
-    return bounty;
+    const clipExamples = db.select().from(schema.generatedClips).where(eq(schema.generatedClips.hookId, body.hookId)).orderBy(sql`rowid DESC`).limit(3).all().reverse().map((clip) => clip.id);
+    db.transaction((tx) => {
+      tx.insert(bounties).values(bounty).run();
+      for (const clipId of clipExamples) tx.insert(schema.bountyClipExamples).values({ bountyId: bounty.id, clipId }).run();
+    });
+    return { ...bounty, clipExamples };
   }
 
   function commentsFor(id: string) {
