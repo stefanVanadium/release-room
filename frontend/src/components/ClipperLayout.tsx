@@ -1,9 +1,11 @@
 import { Moon, Sun } from 'lucide-react';
 import { useState } from 'react';
+import { useT } from '../lib/i18n';
 import { Outlet } from 'react-router';
 
 /** Mobile layout for /c/:token and /drop: no sidebar, single column, Lilac glass, touch targets >= 40px. */
 export function ClipperLayout() {
+  const t = useT();
   const [theme, setTheme] = useState<'dark' | 'light'>(() =>
     document.documentElement.dataset.theme === 'light' ? 'light' : 'dark',
   );
@@ -31,8 +33,8 @@ export function ClipperLayout() {
         <button
           type="button"
           onClick={toggleTheme}
-          aria-label={`Switch to ${next} theme`}
-          title={`Switch to ${next} theme`}
+          aria-label={t(next === 'light' ? 'theme.switchLight' : 'theme.switchDark')}
+          title={t(next === 'light' ? 'theme.switchLight' : 'theme.switchDark')}
           className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[var(--glass-2)] text-[var(--fg-2)] ring-1 ring-inset ring-[var(--line-glass)] transition-colors hover:text-[var(--fg)]"
         >
           <Icon className="h-4 w-4" />

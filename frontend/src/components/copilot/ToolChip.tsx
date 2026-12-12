@@ -1,28 +1,30 @@
 import { Check, ChevronDown, ChevronRight, AlertCircle } from 'lucide-react';
 import { useState } from 'react';
+import { useT, type TranslationKey } from '../../lib/i18n';
 import type { CopilotToolCall } from '../../api';
 
-const TOOL_LABELS: Record<string, string> = {
-  get_release: 'Lansare & KPI',
-  list_hooks: 'Lista hook-uri',
-  choose_hook: 'Alege hook',
-  list_bounties: 'Lista bounties',
-  get_bounty: 'Detalii bounty',
-  create_bounty: 'Creează bounty',
-  review_submission: 'Review clip',
-  get_report: 'Raport campanie',
-  list_timeline: 'Timeline lansare',
-  toggle_task: 'Bifează task',
-  get_radar: 'Sound Radar',
-  analyze_clips: 'Analiză clipuri',
-  draft_brief: 'Brief clipperi',
-  tweak_template: 'Ajustare template',
-  navigate: 'Navigare',
+const toolLabels: Record<string, TranslationKey> = {
+  get_release: 'tool.get_release',
+  list_hooks: 'tool.list_hooks',
+  choose_hook: 'tool.choose_hook',
+  list_bounties: 'tool.list_bounties',
+  get_bounty: 'tool.get_bounty',
+  create_bounty: 'tool.create_bounty',
+  review_submission: 'tool.review_submission',
+  get_report: 'tool.get_report',
+  list_timeline: 'tool.list_timeline',
+  toggle_task: 'tool.toggle_task',
+  get_radar: 'tool.get_radar',
+  analyze_clips: 'tool.analyze_clips',
+  draft_brief: 'tool.draft_brief',
+  tweak_template: 'tool.tweak_template',
+  navigate: 'tool.navigate',
 };
 
 export function ToolChip({ tool }: { tool: CopilotToolCall }) {
+  const t = useT();
   const [expanded, setExpanded] = useState(false);
-  const label = TOOL_LABELS[tool.name] ?? tool.name;
+  const label = Object.hasOwn(toolLabels, tool.name) ? t(toolLabels[tool.name]) : tool.name;
   const hasInput = Object.keys(tool.input ?? {}).length > 0;
 
   return (

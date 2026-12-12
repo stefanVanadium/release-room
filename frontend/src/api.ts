@@ -75,6 +75,8 @@ export function useToggleTask() {
   });
 }
 
+import { getLang, translate, type Lang } from './lib/i18n';
+
 // --- Copilot SSE hook (PLAN §2.3) ---
 import { useCallback, useRef, useState } from 'react';
 
@@ -82,6 +84,7 @@ export interface CopilotContext {
   route: string;
   objectId?: string;
   currency?: 'USD' | 'EUR' | 'RON';
+  lang?: Lang;
 }
 
 export interface CopilotToolCall {
@@ -228,14 +231,18 @@ export function useCopilot(options?: { onNavigate?: (route: string) => void }) {
             } else if (event === 'navigate' && typeof data.route === 'string') {
               onNavigateRef.current?.(data.route);
             } else if (event === 'error') {
-              setError(String(data.message ?? 'Eroare AI.'));
+              const key = data.code === 'AI_UNAVAILABLE' ? 'copilot.unavailable'
+                : data.code === 'AI_INCOMPLETE' ? 'copilot.incomplete'
+                : data.code === 'AI_TOOL_LIMIT' ? 'copilot.toolLimit'
+                : 'copilot.aiError';
+              setError(translate(getLang(), key));
             }
           },
           controller.signal,
         );
-      } catch (err) {
+      } catch {
         if (!controller.signal.aborted) {
-          setError(err instanceof Error ? err.message : 'Eroare de conexiune.');
+          setError(translate(getLang(), 'copilot.connectionError'));
         }
       } finally {
         setMessages((prev) => prev.map((m) => (m.id === assistantId ? { ...m, streaming: false } : m)));

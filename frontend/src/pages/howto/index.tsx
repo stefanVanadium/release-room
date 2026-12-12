@@ -1,3 +1,4 @@
+import { useT } from '../../lib/i18n';
 import { Link } from 'react-router';
 import { Badge } from '../../components/Badge';
 import { Card } from '../../components/Card';
@@ -5,53 +6,55 @@ import { Card } from '../../components/Card';
 const link = 'font-medium text-brand hover:underline';
 const code = 'rounded-md bg-[var(--glass-2)] px-1.5 py-0.5 font-mono text-xs text-[var(--fg)] ring-1 ring-inset ring-[var(--line-glass)]';
 
-const steps = [
-  {
-    title: 'Pick the hook',
-    to: '/hooks',
-    screen: 'Hook Studio',
-    text: 'Every song has a few windows worth clipping. Listen to each card, compare the server score, then choose one. The chosen hook is what the campaign is built on.',
-  },
-  {
-    title: 'Launch the campaign',
-    to: '/bounties/new',
-    screen: 'New bounty',
-    text: 'Set the budget, the platforms, the rate per 1k views, the minimum views a clip needs and the maximum payout per clip. Title and brief arrive prefilled from the hook.',
-  },
-  {
-    title: 'Clippers send clips',
-    to: '/bounties',
-    screen: 'Bounty detail',
-    text: 'Each clipper gets a private link on their phone. They paste the TikTok, Instagram or YouTube link; views and the estimated payout are pulled in automatically.',
-  },
-  {
-    title: 'Review the clips',
-    to: '/bounties',
-    screen: 'Bounty detail',
-    text: 'Approve or reject each clip. Payout is written only on approve and the budget only counts approved clips; a reject is reversible from the toast.',
-  },
-  {
-    title: 'Watch the numbers move',
-    to: '/bounties',
-    screen: 'Campaign report',
-    text: 'Clip views, streaming lift, effective CPM and the top clippers. Approving a clip updates the views series, so the report reacts in the same minute.',
-  },
-];
+
 
 export function HowToPage() {
+  const t = useT();
+  const steps = [
+    {
+      title: t("howto.pickTheHook"),
+      to: '/hooks',
+      screen: 'Hook Studio',
+      text: t("howto.everySongHasAFewWindows"),
+    },
+    {
+      title: t("howto.launchTheCampaign"),
+      to: '/bounties/new',
+      screen: t("howto.newBounty"),
+      text: t("howto.setTheBudgetThePlatformsThe"),
+    },
+    {
+      title: t("howto.clippersSendClips"),
+      to: '/bounties',
+      screen: t("howto.bountyDetail"),
+      text: t("howto.eachClipperGetsAPrivateLink"),
+    },
+    {
+      title: t("howto.reviewTheClips"),
+      to: '/bounties',
+      screen: t("howto.bountyDetail"),
+      text: t("howto.approveOrRejectEachClipPayout"),
+    },
+    {
+      title: t("howto.watchTheNumbersMove"),
+      to: '/bounties',
+      screen: t("howto.campaignReport"),
+      text: t("howto.clipViewsStreamingLiftEffectiveCPM"),
+    },
+  ];
   return (
     <div className="space-y-4">
       <header className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[var(--fg)]">How it works</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-[var(--fg)]">{t("howto.howItWorks")}</h1>
           <p className="text-sm text-ink-muted">
-            Release Room pays short-form creators to push one song. Five screens, one loop — this page is the tour.
+            {t("howto.extra20")}
           </p>
         </div>
-        <Badge tone="brand">Start here</Badge>
+        <Badge tone="brand">{t("howto.startHere")}</Badge>
       </header>
 
-      <Card title="The loop">
+      <Card title={t("howto.theLoop")}>
         <ol className="space-y-3">
           {steps.map((step, i) => (
             <li key={step.title} className="flex gap-3">
@@ -73,86 +76,85 @@ export function HowToPage() {
       </Card>
 
       <div className="grid gap-3 xl:grid-cols-2">
-        <Card title="If you are the artist">
+        <Card title={t("howto.ifYouAreTheArtist")}>
           <ul className="list-disc space-y-1 pl-5 text-sm">
-            <li>Listen to the hooks and choose the window you want people to clip.</li>
-            <li>Decide the budget and how much a thousand views is worth.</li>
-            <li>Approve clips you are happy to pay for; reject the rest.</li>
-            <li>Read the report after a day: accepted views, lift in streams, cost per thousand views.</li>
+            <li>{t("howto.extra0")}</li>
+            <li>{t("howto.extra1")}</li>
+            <li>{t("howto.extra2")}</li>
+            <li>{t("howto.extra3")}</li>
           </ul>
         </Card>
-        <Card title="If you are the clipper">
+        <Card title={t("howto.ifYouAreTheClipper")}>
           <ul className="list-disc space-y-1 pl-5 text-sm">
-            <li>Open the private link your artist sent you — it works on a phone.</li>
-            <li>Film a vertical clip with the official sound and post it publicly.</li>
-            <li>Paste the link; the app shows views and what the clip is worth so far.</li>
-            <li>Approved clips get paid; the estimate becomes the real payout.</li>
+            <li>{t("howto.extra4")}</li>
+            <li>{t("howto.extra5")}</li>
+            <li>{t("howto.extra6")}</li>
+            <li>{t("howto.extra7")}</li>
           </ul>
         </Card>
       </div>
 
-      <Card title="Glossary">
+      <Card title={t("howto.glossary")}>
         <dl className="grid gap-3 text-sm sm:grid-cols-2">
           <div>
             <dt className="font-semibold">Hook</dt>
-            <dd className="text-ink-muted">A short window of the song (start–end) that clippers must use.</dd>
+            <dd className="text-ink-muted">{t("howto.extra8")}</dd>
           </div>
           <div>
-            <dt className="font-semibold">Bounty</dt>
-            <dd className="text-ink-muted">The campaign: budget, platforms, rate per 1k views, min views and max payout.</dd>
+            <dt className="font-semibold">{t('howto.bountyTerm')}</dt>
+            <dd className="text-ink-muted">{t("howto.extra9")}</dd>
           </div>
           <div>
-            <dt className="font-semibold">Estimated payout</dt>
-            <dd className="text-ink-muted">What a clip would earn from its views, before review.</dd>
+            <dt className="font-semibold">{t("howto.estimatedPayout")}</dt>
+            <dd className="text-ink-muted">{t("howto.extra10")}</dd>
           </div>
           <div>
-            <dt className="font-semibold">Payout</dt>
-            <dd className="text-ink-muted">The amount actually owed. Written only when a clip is approved.</dd>
+            <dt className="font-semibold">{t("howto.payout")}</dt>
+            <dd className="text-ink-muted">{t("howto.extra11")}</dd>
           </div>
           <div>
-            <dt className="font-semibold">Effective CPM</dt>
-            <dd className="text-ink-muted">Budget spent divided by approved views, per thousand. Lower is better.</dd>
+            <dt className="font-semibold">{t("howto.effectiveCPM")}</dt>
+            <dd className="text-ink-muted">{t("howto.extra12")}</dd>
           </div>
           <div>
-            <dt className="font-semibold">Lift</dt>
+            <dt className="font-semibold">{t("howto.lift")}</dt>
             <dd className="text-ink-muted">
-              How much the song streams grew after the campaign started, against the weeks before it.
+              {t("howto.extra19")}
             </dd>
           </div>
           <div>
-            <dt className="font-semibold">Bot score</dt>
-            <dd className="text-ink-muted">A flag on suspicious view patterns; a high score means look before you approve.</dd>
+            <dt className="font-semibold">{t("howto.botScore")}</dt>
+            <dd className="text-ink-muted">{t("howto.extra13")}</dd>
           </div>
           <div>
-            <dt className="font-semibold">Budget spent</dt>
-            <dd className="text-ink-muted">The sum of approved payouts. Rejecting a clip lowers it back.</dd>
+            <dt className="font-semibold">{t("howto.budgetSpent")}</dt>
+            <dd className="text-ink-muted">{t("howto.extra14")}</dd>
           </div>
         </dl>
       </Card>
 
       <div className="grid gap-3 xl:grid-cols-2">
-        <Card title="Demo data">
+        <Card title={t("howto.demoData")}>
           <ul className="list-disc space-y-1 pl-5 text-sm">
-            <li>One release, four hooks, one active campaign, real-looking clips and views.</li>
-            <li>Numbers are generated with a fixed seed, so the same figures appear after every reset.</li>
-            <li>Payments are simulated — no card, no money, no external service.</li>
-            <li>Everything runs on your machine; the phone reaches the same server over the local network.</li>
+            <li>{t("howto.extra15")}</li>
+            <li>{t("howto.extra16")}</li>
+            <li>{t("howto.extra17")}</li>
+            <li>{t("howto.extra18")}</li>
           </ul>
         </Card>
-        <Card title="Run it locally">
+        <Card title={t("howto.runItLocally")}>
           <ol className="list-disc space-y-1.5 pl-5 text-sm">
             <li>
-              <code className={code}>./dev setup</code> — installs and creates the database.
+              <code className={code}>./dev setup</code> — {t("howto.setup")}
             </li>
             <li>
-              <code className={code}>./dev start</code> — API on :3001, app on :5173.
+              <code className={code}>./dev start</code> — {t("howto.start")}
             </li>
             <li>
-              <code className={code}>./dev reset</code> — wipes the database and reseeds it (run this before a demo).
+              <code className={code}>./dev reset</code> — {t("howto.reset")}
             </li>
             <li>
-              On a phone, use <code className={code}>http://&lt;your-lan-ip&gt;:5173</code> and open the clipper link
-              you were given.
+              {t("howto.phoneBefore")} <code className={code}>http://&lt;your-lan-ip&gt;:5173</code> {t("howto.phoneAfter")}
             </li>
           </ol>
         </Card>

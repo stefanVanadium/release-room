@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+import { useLang, useT } from './lib/i18n';
 import { Route, Routes } from 'react-router';
 import { AppShell } from './components/AppShell';
 import { Backdrop } from './components/Backdrop';
@@ -16,6 +18,9 @@ import { SettingsPage } from './pages/settings';
 import { TimelinePage } from './pages/timeline';
 
 export default function App() {
+  const [lang] = useLang();
+  const t = useT();
+  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
   return (
     <>
       <Backdrop />
@@ -31,7 +36,7 @@ export default function App() {
           <Route path="radar" element={<RadarPage />} />
           <Route path="how-to" element={<HowToPage />} />
           <Route path="settings" element={<SettingsPage />} />
-          <Route path="*" element={<EmptyState title="Page not found" description="This address does not exist. Use the menu to go back to the release." />} />
+          <Route path="*" element={<EmptyState title={t('app.notFound')} description={t('app.notFoundHelp')} />} />
         </Route>
         <Route element={<ClipperLayout />}>
           <Route path="c/:token" element={<ClipperPage />} />

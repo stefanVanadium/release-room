@@ -1,3 +1,4 @@
+import { useT, useLang, locale } from '../../lib/i18n';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import type { Bounty, Platform, ReleaseTask, ReportResponse } from '@rr/shared/types';
@@ -5,7 +6,7 @@ import { useBounties, useBounty, useHooks, useRelease, useReport, useTimeline, u
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorState } from '../../components/ErrorState';
 import { Skeleton } from '../../components/Skeleton';
-import { fmtCompact, fmtMoney, fmtPercent, fmtTime } from '../../components/format';
+import { fmtMoney, fmtPercent, fmtTime } from '../../components/format';
 import './overview.css';
 
 const CLIP_GRADIENTS = [
@@ -41,19 +42,19 @@ function buildSparkPath(values: number[]) {
   return { line, area: `${line} L100 26 L0 26Z` };
 }
 
-function eyebrowText(offset: number) {
-  if (offset === 0) return 'Live · ziua lansării';
-  if (offset > 0) return `Live · ziua ${offset} după lansare`;
-  return `În curând · ${Math.abs(offset)} zile până la lansare`;
+function eyebrowText(offset: number, t: ReturnType<typeof useT>) {
+  if (offset === 0) return t("overview.live");
+  if (offset > 0) return t("overview.dayAfter", { count: offset });
+  return t("overview.dayBefore", { count: Math.abs(offset) });
 }
 
-function taskDayLabel(task: ReleaseTask, offset: number) {
-  if (task.done) return 'Bifat';
-  if (task.offsetDays === offset) return 'Azi';
-  if (task.offsetDays < offset) return 'Restant';
-  if (task.offsetDays > 0) return `Ziua ${task.offsetDays}`;
-  if (task.offsetDays === 0) return 'Lansare';
-  return `Cu ${Math.abs(task.offsetDays)}z înainte`;
+function taskDayLabel(task: ReleaseTask, offset: number, t: ReturnType<typeof useT>) {
+  if (task.done) return t("overview.checked");
+  if (task.offsetDays === offset) return t("overview.today");
+  if (task.offsetDays < offset) return t("overview.overdue");
+  if (task.offsetDays > 0) return t("overview.day", { count: task.offsetDays });
+  if (task.offsetDays === 0) return t("overview.release");
+  return t("overview.before", { count: Math.abs(task.offsetDays) });
 }
 
 function StatsBar({
@@ -69,11 +70,15 @@ function StatsBar({
   error: Error | null;
   onRetry: () => void;
 }) {
+  const [lang] = useLang();
+  const fmtCompact = (n: number) => new Intl.NumberFormat(locale(lang), { notation: 'compact', maximumFractionDigits: 1 }).format(n);
+
+  const t = useT();
   const gradId = useId();
 
   if (loading) {
     return (
-      <section className="ov-stats glass" aria-label="Statistici campanie">
+      <section className="ov-stats glass" aria-label={t("overview.campaignStatistics")}>
         {[0, 1, 2, 3].map((i) => (
           <div key={i} className="ov-st">
             <Skeleton className="h-3 w-20" />
@@ -100,12 +105,12 @@ function StatsBar({
   const streamsSpark = buildSparkPath((report?.streams ?? []).slice(-14).map((p) => p.streams));
 
   return (
-    <section className="ov-stats glass" aria-label="Statistici campanie">
+    <section className="ov-stats glass" aria-label={t("overview.campaignStatistics")}>
       <div className="ov-st">
-        <div className="ov-st-l">Views aprobate</div>
+        <div className="ov-st-l">{t("overview.approvedViews")}</div>
         <div className="ov-st-v">{fmtCompact(viewsTotal)}</div>
         <div className="ov-st-h">
-          <span className="ov-up">{report?.topClippers.length ?? 0}</span> clipperi activi
+          <span className="ov-up">{report?.topClippers.length ?? 0}</span> {t("overview.activeCreators")}
         </div>
         <svg viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true">
           <defs>
@@ -120,9 +125,9 @@ function StatsBar({
       </div>
 
       <div className="ov-st">
-        <div className="ov-st-l">Lift streaming</div>
+        <div className="ov-st-l">{t("overview.streamingLift")}</div>
         <div className="ov-st-v">{report ? fmtPercent(report.lift) : '—'}</div>
-        <div className="ov-st-h">vs. ultimele 28 zile</div>
+        <div className="ov-st-h">{t("overview.vsLast28Days")}</div>
         <svg viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true">
           <path d={streamsSpark.area} fill={`url(#${gradId})`} />
           <path d={streamsSpark.line} fill="none" stroke="var(--acc)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
@@ -130,10 +135,10 @@ function StatsBar({
       </div>
 
       <div className="ov-st">
-        <div className="ov-st-l">Buget plătit</div>
+        <div className="ov-st-l">{t("overview.budgetPaid")}</div>
         <div className="ov-st-v">{fmtMoney(bounty.spent, true)}</div>
         <div className="ov-st-h">
-          din {fmtMoney(bounty.budget)} · {pct}%
+          {t("overview.of")} {fmtMoney(bounty.budget)} · {pct}%
         </div>
         <svg viewBox="0 0 100 26" aria-hidden="true">
           <rect y="14" width="100" height="5" rx="2.5" fill="var(--line-glass)" />
@@ -142,9 +147,9 @@ function StatsBar({
       </div>
 
       <div className="ov-st">
-        <div className="ov-st-l">CPM efectiv</div>
+        <div className="ov-st-l">{t("overview.effectiveCPM")}</div>
         <div className="ov-st-v">{report && report.cpm !== null ? fmtMoney(report.cpm, true) : '—'}</div>
-        <div className="ov-st-h">la 1.000 views</div>
+        <div className="ov-st-h">{t("overview.per1000Views")}</div>
         <svg viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true">
           <path d="M0 6 L20 9 L40 12 L60 15 L80 18 L100 19" fill="none" stroke="var(--fg-3)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
         </svg>
@@ -168,12 +173,16 @@ function TopClipsSection({
   error: Error | null;
   onRetry: () => void;
 }) {
+  const [lang] = useLang();
+  const fmtCompact = (n: number) => new Intl.NumberFormat(locale(lang), { notation: 'compact', maximumFractionDigits: 1 }).format(n);
+
+  const t = useT();
   const top = report?.topClippers.slice(0, 4) ?? [];
 
   return (
-    <section aria-label="Top clipuri">
+    <section aria-label={t("overview.topClips")}>
       <h2 className="ov-h2">
-        Top clipuri <Link to={`/bounties/${bountyId}`}>Vezi toate</Link>
+        {t("overview.topClips")} <Link to={`/bounties/${bountyId}`}>{t("overview.seeAll")}</Link>
       </h2>
 
       {loading ? (
@@ -190,11 +199,11 @@ function TopClipsSection({
         <ErrorState message={error.message} onRetry={onRetry} />
       ) : top.length === 0 ? (
         <EmptyState
-          title="Niciun clip aprobat încă"
-          description="Aprobă primele clipuri din bounty pentru a vedea topul creatorilor."
+          title={t("overview.noApprovedClipsYet")}
+          description={t("overview.approveTheFirstBountyClipsTo")}
           action={
             <Link to={`/bounties/${bountyId}`} className="ov-btn ov-btn-p">
-              Deschide bounty-ul
+              {t("overview.openBounty")}
             </Link>
           }
         />
@@ -220,6 +229,10 @@ function TopClipsSection({
 }
 
 function TodaySection({ offset }: { offset: number }) {
+  const [lang] = useLang();
+  const fmtCompact = (n: number) => new Intl.NumberFormat(locale(lang), { notation: 'compact', maximumFractionDigits: 1 }).format(n);
+
+  const t = useT();
   const timeline = useTimeline();
   const toggleTask = useToggleTask();
 
@@ -229,9 +242,9 @@ function TodaySection({ offset }: { offset: number }) {
     .slice(0, 4);
 
   return (
-    <section aria-label="Azi">
+    <section aria-label={t("overview.today")}>
       <h2 className="ov-h2">
-        Azi <Link to="/timeline">Timeline</Link>
+        {t("overview.today")} <Link to="/timeline">{t('nav.timeline')}</Link>
       </h2>
 
       {timeline.isLoading ? (
@@ -243,7 +256,7 @@ function TodaySection({ offset }: { offset: number }) {
       ) : timeline.isError ? (
         <ErrorState message={timeline.error.message} onRetry={() => void timeline.refetch()} />
       ) : tasks.length === 0 ? (
-        <EmptyState title="Nicio sarcină în timeline" description="Adaugă pași de lansare din pagina Timeline." />
+        <EmptyState title={t("overview.noTimelineTasks")} description={t("overview.addReleaseStepsOnTheTimeline")} />
       ) : (
         <div className="ov-list glass">
           {tasks.map((task) => {
@@ -254,7 +267,7 @@ function TodaySection({ offset }: { offset: number }) {
                   type="button"
                   className="ov-ck"
                   aria-pressed={task.done}
-                  aria-label={task.done ? `Debifează ${task.title}` : `Bifează ${task.title}`}
+                  aria-label={task.done ? t("overview.uncheck", { title: task.title }) : t("overview.check", { title: task.title })}
                   disabled={toggleTask.isPending}
                   onClick={() => toggleTask.mutate(task.id)}
                 >
@@ -265,7 +278,7 @@ function TodaySection({ offset }: { offset: number }) {
                   )}
                 </button>
                 <span className={task.done ? 'ov-it-done' : undefined}>{task.title}</span>
-                <span className="ov-it-day">{taskDayLabel(task, offset)}</span>
+                <span className="ov-it-day">{taskDayLabel(task, offset, t)}</span>
               </div>
             );
           })}
@@ -306,6 +319,10 @@ function ActiveCampaignSections({
 }
 
 function ActiveHeroLead({ bounty }: { bounty: Bounty }) {
+  const [lang] = useLang();
+  const fmtCompact = (n: number) => new Intl.NumberFormat(locale(lang), { notation: 'compact', maximumFractionDigits: 1 }).format(n);
+
+  const t = useT();
   const report = useReport(bounty.id);
   const detail = useBounty(bounty.id);
 
@@ -317,25 +334,29 @@ function ActiveHeroLead({ bounty }: { bounty: Bounty }) {
     <p className="ov-lead">
       {viewsTotal !== null ? (
         <>
-          <b>{fmtCompact(viewsTotal)} views</b> aprobate{days > 0 ? ` în ${days} zile` : ''}
+          <b>{fmtCompact(viewsTotal)} {t("overview.views")}</b> {t("overview.approved")}{days > 0 ? t("overview.inDays", { count: days }) : ''}
           {report.data?.lift !== null && report.data?.lift !== undefined ? (
             <>
               {' '}
-              și <b>{fmtPercent(report.data.lift)}</b> streaming.
+              {t("overview.and")} <b>{fmtPercent(report.data.lift)}</b> {t('overview.streaming')}
             </>
           ) : (
             '.'
           )}
         </>
       ) : (
-        <>Campania activă <b>{bounty.title}</b> rulează acum.</>
+        <>{t("overview.activeCampaign", { title: bounty.title })}</>
       )}
-      {pendingCount !== null && pendingCount > 0 ? ` Ai ${pendingCount} clipuri noi de revizuit.` : ''}
+      {pendingCount !== null && pendingCount > 0 ? t("overview.pending", { count: pendingCount }) : ''}
     </p>
   );
 }
 
 export function OverviewPage() {
+  const [lang] = useLang();
+  const fmtCompact = (n: number) => new Intl.NumberFormat(locale(lang), { notation: 'compact', maximumFractionDigits: 1 }).format(n);
+
+  const t = useT();
   const release = useRelease();
   const hooks = useHooks();
   const bounties = useBounties();
@@ -414,7 +435,7 @@ export function OverviewPage() {
   }
 
   if (!release.data) {
-    return <EmptyState title="Nicio lansare" description="Rulează `./dev reset`, apoi `./dev start` pentru a încărca datele." />;
+    return <EmptyState title={t("overview.noRelease")} description={t("overview.runDevResetThenDevStart")} />;
   }
 
   const offset = daysSince(release.data.releaseDate);
@@ -427,30 +448,30 @@ export function OverviewPage() {
         <div className="ov-hero-copy">
           <div className="ov-eyebrow">
             <span className="ov-pulse" />
-            {eyebrowText(offset)}
+            {eyebrowText(offset, t)}
           </div>
           <h1 className="ov-h1">
-            {release.data.title} <span>{active ? 'crește.' : 'e gata.'}</span>
+            {release.data.title} <span>{active ? t("overview.growing") : t("overview.ready")}</span>
           </h1>
           {active ? (
             <ActiveHeroLead bounty={active} />
           ) : (
             <p className="ov-lead">
-              <b>{release.data.title}</b> de {release.data.artist.name} este gata de promovare. Lansează primul bounty pentru a porni campania de clipping.
+              {t("overview.readyLead", { title: release.data.title, artist: release.data.artist.name })}
             </p>
           )}
           <div className="ov-act">
             {active ? (
               <Link to={`/bounties/${active.id}`} className="ov-btn ov-btn-p">
-                Revizuiește clipurile
+                {t("overview.reviewClips")}
               </Link>
             ) : (
               <Link to="/bounties/new" className="ov-btn ov-btn-p">
-                Lansează bounty
+                {t("overview.launchBounty")}
               </Link>
             )}
             <Link to="/hooks" className="ov-btn">
-              Hook Studio
+              {t('shared.hookStudio')}
             </Link>
           </div>
         </div>
@@ -462,7 +483,7 @@ export function OverviewPage() {
               type="button"
               className="ov-play glass"
               onClick={togglePlay}
-              aria-label={playing ? 'Oprește preview hook' : `Redă hook ${fmtTime(chosen.startSec)}`}
+              aria-label={playing ? t("overview.pauseHookPreview") : t("overview.playHook", { time: fmtTime(chosen.startSec) })}
             >
               <div className="ov-play-meta">
                 <b>Hook {fmtTime(chosen.startSec)}</b>
@@ -484,15 +505,15 @@ export function OverviewPage() {
       ) : (
         <div className="mt-10">
           <EmptyState
-            title="Nicio campanie activă"
+            title={t("overview.noActiveCampaign")}
             description={
               chosen
-                ? `Lansează un bounty pe hook-ul de la ${fmtTime(chosen.startSec)} pentru a începe campania de clipping.`
-                : 'Alege un hook în Hook Studio și lansează un bounty pentru a începe.'
+                ? t("overview.startHook", { time: fmtTime(chosen.startSec) })
+                : t("overview.chooseAHookInHookStudio")
             }
             action={
               <Link to="/bounties/new" className="ov-btn ov-btn-p">
-                Lansează bounty
+                {t("overview.launchBounty")}
               </Link>
             }
           />

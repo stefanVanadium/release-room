@@ -1,12 +1,15 @@
 import { BarChart3, BookOpen, CalendarClock, LayoutDashboard, Megaphone, Radar, Settings, Sparkles } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, Outlet } from 'react-router';
+import { useT } from '../lib/i18n';
+import { LanguageSelect } from './LanguageSelect';
 import { useBounties } from '../api';
 import { ASK_COPILOT_EVENT, askCopilot } from './copilot';
 import { ThemeToggle } from './ThemeToggle';
 import { cx } from './cx';
 
 export function CopilotSlot({ children }: { children?: ReactNode }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -44,7 +47,7 @@ export function CopilotSlot({ children }: { children?: ReactNode }) {
             <span className="ml-auto text-xs font-normal text-[var(--fg-3)]">⌘J</span>
           </header>
           <div className="flex flex-1 items-center justify-center px-5 text-center text-xs text-[var(--fg-3)]">
-            Copilotul se conectează în Wave B (#8).
+            {t('copilot.connecting')}
           </div>
         </>
       )}
@@ -53,28 +56,29 @@ export function CopilotSlot({ children }: { children?: ReactNode }) {
 }
 
 export function AppShell({ copilot }: { copilot?: ReactNode }) {
+  const t = useT();
   const { data: bounties } = useBounties();
   const reportTarget = bounties?.find((b) => b.status === 'active') ?? bounties?.[0];
 
   const groups = [
     {
       label: null,
-      items: [{ to: '/', label: 'Overview', icon: LayoutDashboard, end: true }],
+      items: [{ to: '/', label: t('nav.overview'), icon: LayoutDashboard, end: true }],
     },
     {
-      label: 'Lansare',
+      label: t('nav.release'),
       items: [
-        { to: '/hooks', label: 'Hook', icon: Sparkles, end: false },
-        { to: '/bounties', label: 'Bounties', icon: Megaphone, end: true },
-        { to: reportTarget ? `/bounties/${reportTarget.id}/report` : '/bounties', label: 'Raport', icon: BarChart3, end: false },
+        { to: '/hooks', label: t('nav.hooks'), icon: Sparkles, end: false },
+        { to: '/bounties', label: t('nav.bounties'), icon: Megaphone, end: true },
+        { to: reportTarget ? `/bounties/${reportTarget.id}/report` : '/bounties', label: t('nav.report'), icon: BarChart3, end: false },
       ],
     },
     {
-      label: 'Plan',
+      label: t('nav.plan'),
       items: [
-        { to: '/timeline', label: 'Timeline', icon: CalendarClock, end: false },
-        { to: '/radar', label: 'Sound Radar', icon: Radar, end: false },
-        { to: '/how-to', label: 'How it works', icon: BookOpen, end: false },
+        { to: '/timeline', label: t('nav.timeline'), icon: CalendarClock, end: false },
+        { to: '/radar', label: t('nav.radar'), icon: Radar, end: false },
+        { to: '/how-to', label: t('nav.howto'), icon: BookOpen, end: false },
       ],
     },
   ];
@@ -147,7 +151,7 @@ export function AppShell({ copilot }: { copilot?: ReactNode }) {
         <div className="mt-auto flex flex-col gap-1 pt-2">
           <NavLink
             to="/settings"
-            title="Settings"
+            title={t('nav.settings')}
             className={({ isActive }) =>
               cx(
                 'side-link flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[13px] font-medium transition-colors',
@@ -173,10 +177,11 @@ export function AppShell({ copilot }: { copilot?: ReactNode }) {
                     isActive ? 'text-[var(--acc)]' : 'text-[var(--fg-2)]',
                   )}
                 />
-                <span className="side-hide truncate">Settings</span>
+                <span className="side-hide truncate">{t('nav.settings')}</span>
               </>
             )}
           </NavLink>
+          <LanguageSelect />
           <ThemeToggle />
         </div>
       </aside>
@@ -189,7 +194,7 @@ export function AppShell({ copilot }: { copilot?: ReactNode }) {
             className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line-glass)] bg-[var(--glass-2)] px-3 py-1.5 text-xs font-medium text-[var(--fg-2)] transition-colors hover:border-[var(--acc)] hover:text-[var(--fg)]"
           >
             <Sparkles className="h-3.5 w-3.5 text-[var(--acc)]" />
-            <span>Cere copilotului</span>
+            <span>{t('copilot.ask')}</span>
           </button>
         </div>
         <Outlet />

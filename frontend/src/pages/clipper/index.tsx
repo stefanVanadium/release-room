@@ -1,3 +1,4 @@
+import { useT } from '../../lib/i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Play, Square } from 'lucide-react';
 import { useParams } from 'react-router';
@@ -10,37 +11,39 @@ import { EmptyState } from '../../components/EmptyState';
 import { ErrorState } from '../../components/ErrorState';
 import { Skeleton } from '../../components/Skeleton';
 import { cx } from '../../components/cx';
-import { fmtDate, fmtMoney, fmtNumber, fmtRate, fmtTime, fmtWindow } from '../../components/format';
+import { fmtDate, fmtMoney, fmtNumber, fmtRate, fmtWindow } from '../../components/format';
+
 
 const CLIP_HOSTS = ['tiktok.com', 'instagram.com', 'youtube.com', 'youtu.be'];
 
 /** Client-side mirror of the backend rule; the server still validates. */
-function hostError(raw: string): string | null {
-  if (!raw.trim()) return 'Paste the link to your clip.';
+function hostError(raw: string, t: ReturnType<typeof useT>): string | null {
+  if (!raw.trim()) return t('clipper.paste');
   let url: URL;
   try {
     url = new URL(raw.trim());
   } catch {
-    return 'That does not look like a link.';
+    return t('clipper.invalid');
   }
   const host = url.hostname.toLowerCase().replace(/^(www|m|vm)\./, '');
   const ok = CLIP_HOSTS.some((h) => host === h || host.endsWith('.' + h));
-  return ok ? null : 'Only TikTok, Instagram or YouTube links work here.';
+  return ok ? null : t('clipper.host');
 }
 
 const statusTone = { submitted: 'warning', approved: 'success', rejected: 'danger' } as const;
 
 function SubmissionRow({ sub }: { sub: Submission }) {
+  const t = useT();
   return (
     <li className="flex items-center justify-between gap-3 border-b border-[var(--line-glass)] py-3 last:border-0">
       <div className="min-w-0">
         <div className="truncate text-sm text-[var(--fg)]">{sub.url.replace(/^https?:\/\/(www\.)?/, '')}</div>
         <div className="text-xs text-[var(--fg-2)]">
-          {fmtDate(sub.submittedAt)} · {fmtNumber(sub.views)} views
+          {fmtDate(sub.submittedAt)} · {t('clipper.views', { count: fmtNumber(sub.views) })}
         </div>
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1">
-        <Badge tone={statusTone[sub.status]}>{sub.status}</Badge>
+        <Badge tone={statusTone[sub.status]}>{t(`clipper.${sub.status}`)}</Badge>
         <span className="font-mono text-sm tabular-nums text-[var(--fg)]">
           {sub.payout === null ? (
             <span className="text-[var(--fg-2)]">≈ {fmtMoney(sub.estimatedPayout, true)}</span>
@@ -54,6 +57,7 @@ function SubmissionRow({ sub }: { sub: Submission }) {
 }
 
 function HookPlayer({ src, hook }: { src: string; hook: Hook }) {
+  const t = useT();
   const ref = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -75,7 +79,7 @@ function HookPlayer({ src, hook }: { src: string; hook: Hook }) {
   if (failed) {
     return (
       <p className="text-sm text-ink-muted">
-        Use the {fmtWindow(hook.startSec, hook.endSec)} window of the song.
+        {t('clipper.window', { window: fmtWindow(hook.startSec, hook.endSec) })}
       </p>
     );
   }
@@ -85,7 +89,7 @@ function HookPlayer({ src, hook }: { src: string; hook: Hook }) {
       <Button
         variant="secondary"
         className="h-11 w-11 px-0"
-        aria-label={playing ? 'Stop preview' : 'Play preview'}
+        aria-label={playing ? t('clipper.stop') : t('clipper.play')}
         onClick={() => setPlaying((p) => !p)}
       >
         {playing ? <Square className="h-4 w-4" /> : <Play className="h-4 w-4" />}
@@ -108,31 +112,32 @@ function HookPlayer({ src, hook }: { src: string; hook: Hook }) {
 }
 
 function SubmitForm({ token, bounty, exhausted }: { token: string; bounty: Bounty; exhausted: boolean }) {
+  const t = useT();
   const submit = useSubmitClip(token);
   const [platform, setPlatform] = useState(bounty.platforms[0]?.platform ?? 'tiktok');
   const [url, setUrl] = useState('');
   const [touched, setTouched] = useState(false);
-  const error = touched ? hostError(url) : null;
+  const error = touched ? hostError(url, t) : null;
   const rate = bounty.platforms.find((p) => p.platform === platform);
 
   if (exhausted) {
     return (
-      <Card title="Campaign closed">
+      <Card title={t('clipper.closed')}>
         <p className="text-sm text-ink-muted">
-          The budget is used up, so new clips are not accepted. Approved clips are still paid out.
+          {t('clipper.closedDesc')}
         </p>
       </Card>
     );
   }
 
   return (
-    <Card title="Send your clip">
+    <Card title={t('clipper.sendTitle')}>
       <form
         className="space-y-3"
         onSubmit={(e) => {
           e.preventDefault();
           setTouched(true);
-          if (hostError(url) || submit.isPending) return;
+          if (hostError(url, t) || submit.isPending) return;
           submit.mutate(
             { bountyId: bounty.id, url: url.trim() },
             { onSuccess: () => { setUrl(''); setTouched(false); } },
@@ -140,7 +145,7 @@ function SubmitForm({ token, bounty, exhausted }: { token: string; bounty: Bount
         }}
       >
         <label className="block text-sm">
-          <span className="mb-1.5 block text-xs font-medium text-[var(--fg-2)]">Platform</span>
+          <span className="mb-1.5 block text-xs font-medium text-[var(--fg-2)]">{t('clipper.platform')}</span>
           <select
             className="h-11 w-full rounded-xl border border-[var(--line-glass)] bg-[var(--glass-2)] px-3 text-sm text-[var(--fg)] focus:border-[var(--acc)] focus:outline-none"
             value={platform}
@@ -148,14 +153,14 @@ function SubmitForm({ token, bounty, exhausted }: { token: string; bounty: Bount
           >
             {bounty.platforms.map((p) => (
               <option key={p.platform} value={p.platform} className="bg-[var(--bg)] text-[var(--fg)]">
-                {p.platform} — {fmtRate(p.ratePer1k)}/1k views
+                {p.platform} — {t('clipper.rateViews', { rate: fmtRate(p.ratePer1k) })}
               </option>
             ))}
           </select>
         </label>
 
         <label className="block text-sm">
-          <span className="mb-1.5 block text-xs font-medium text-[var(--fg-2)]">Clip link</span>
+          <span className="mb-1.5 block text-xs font-medium text-[var(--fg-2)]">{t('clipper.link')}</span>
           <input
             className={cx(
               'h-11 w-full rounded-xl border bg-[var(--glass-2)] px-3 text-sm text-[var(--fg)] placeholder:text-[var(--fg-3)] focus:border-[var(--acc)] focus:outline-none',
@@ -174,17 +179,17 @@ function SubmitForm({ token, bounty, exhausted }: { token: string; bounty: Bount
         {submit.isError && <p className="text-sm text-rose-400">{submit.error.message}</p>}
         {submit.isSuccess && submit.data && (
           <p className="text-sm text-emerald-400">
-            Sent. Estimated earning: {fmtMoney(submit.data.estimatedPayout, true)} — paid after review.
+            {t('clipper.sent', { amount: fmtMoney(submit.data.estimatedPayout, true) })}
           </p>
         )}
 
         <Button type="submit" className="h-11 w-full" disabled={submit.isPending}>
-          {submit.isPending ? 'Sending…' : 'Send clip'}
+          {submit.isPending ? t('clipper.sending') : t('clipper.send')}
         </Button>
 
         {rate && (
           <p className="text-xs text-ink-muted">
-            Paid from {fmtNumber(rate.minViews)} views, capped at {fmtRate(rate.maxPayout)} per clip.
+            {t('clipper.paidFrom', { views: fmtNumber(rate.minViews), amount: fmtRate(rate.maxPayout) })}
           </p>
         )}
       </form>
@@ -193,6 +198,7 @@ function SubmitForm({ token, bounty, exhausted }: { token: string; bounty: Bount
 }
 
 export function ClipperPage() {
+  const t = useT();
   const { token = '' } = useParams();
   const home = useClipperHome(token);
   const subs = useClipperSubmissions(token);
@@ -222,8 +228,8 @@ export function ClipperPage() {
       <div className="space-y-4">
         {linkIsDead ? (
           <EmptyState
-            title="This link doesn't work"
-            description="It may have expired. Ask the artist team for a new link."
+            title={t('clipper.dead')}
+            description={t('clipper.deadDesc')}
           />
         ) : (
           <ErrorState message={home.error.message} onRetry={() => home.refetch()} />
@@ -242,26 +248,26 @@ export function ClipperPage() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-lg font-semibold">Hey, {home.data?.clipper.handle}</h1>
-        <p className="text-sm text-ink-muted">Pick the sound below, post a clip, send the link.</p>
+        <h1 className="text-lg font-semibold">{t('clipper.hello', { name: home.data?.clipper.handle ?? '' })}</h1>
+        <p className="text-sm text-ink-muted">{t('clipper.instructions')}</p>
       </div>
 
       {mySubs.length > 0 && (
-        <Card title="Your earnings">
+        <Card title={t('clipper.earnings')}>
           <dl className="grid grid-cols-3 gap-3 text-sm">
             <div>
-              <dt className="text-xs uppercase tracking-wide text-ink-muted">Clips</dt>
+              <dt className="text-xs uppercase tracking-wide text-ink-muted">{t('clipper.clips')}</dt>
               <dd className="font-mono text-lg font-semibold tabular-nums">{mySubs.length}</dd>
             </div>
             <div>
-              <dt className="text-xs uppercase tracking-wide text-ink-muted">Views</dt>
+              <dt className="text-xs uppercase tracking-wide text-ink-muted">{t('clipper.viewsLabel')}</dt>
               <dd className="font-mono text-lg font-semibold tabular-nums">{fmtNumber(myViews)}</dd>
             </div>
             <div className="text-right">
-              <dt className="text-xs uppercase tracking-wide text-ink-muted">Paid</dt>
+              <dt className="text-xs uppercase tracking-wide text-ink-muted">{t('clipper.paid')}</dt>
               <dd className="font-mono text-lg font-semibold tabular-nums">{fmtMoney(paid, true)}</dd>
               {pending > 0 && (
-                <dd className="text-xs text-ink-muted">≈ {fmtMoney(pending, true)} waiting</dd>
+                <dd className="text-xs text-ink-muted">{t('clipper.waiting', { amount: fmtMoney(pending, true) })}</dd>
               )}
             </div>
           </dl>
@@ -279,16 +285,16 @@ export function ClipperPage() {
             </ul>
           )}
           <p className="mt-2 text-xs text-ink-muted">
-            {bounty.status === 'active' ? `Ends ${fmtDate(bounty.endsAt)}` : 'Campaign closed'}
+            {bounty.status === 'active' ? t('clipper.ends', { date: fmtDate(bounty.endsAt) }) : t('clipper.closed')}
           </p>
         </Card>
       ) : (
-        <Card title="No active campaign">
-          <p className="text-sm text-ink-muted">There is nothing to clip right now.</p>
+        <Card title={t('clipper.noCampaign')}>
+          <p className="text-sm text-ink-muted">{t('clipper.nothing')}</p>
         </Card>
       )}
 
-      <Card title="The sound">
+      <Card title={t('clipper.sound')}>
         {release.data && hook ? (
           <div className="space-y-3">
             <div className="flex items-center gap-3">
@@ -308,19 +314,19 @@ export function ClipperPage() {
         ) : release.isLoading || hooks.isLoading ? (
           <Skeleton className="h-24" />
         ) : (
-          <p className="text-sm text-ink-muted">The track is not available right now.</p>
+          <p className="text-sm text-ink-muted">{t('clipper.trackUnavailable')}</p>
         )}
       </Card>
 
       {bounty && <SubmitForm token={token} bounty={bounty} exhausted={exhausted} />}
 
-      <Card title={mySubs.length > 0 ? `Your clips · ${mySubs.length}` : 'Your clips'}>
+      <Card title={mySubs.length > 0 ? t('clipper.yourClipsCount', { count: mySubs.length }) : t('clipper.yourClips')}>
         {subs.isLoading ? (
           <Skeleton className="h-20" />
         ) : subs.isError ? (
           <ErrorState message={subs.error.message} onRetry={() => subs.refetch()} />
         ) : mySubs.length === 0 ? (
-          <EmptyState title="Nothing sent yet" description="Your estimated earning appears here after you send a clip." />
+          <EmptyState title={t('clipper.noneSent')} description={t('clipper.noneDesc')} />
         ) : (
           <ul>
             {mySubs.map((sub) => (

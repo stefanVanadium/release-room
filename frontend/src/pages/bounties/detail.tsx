@@ -1,3 +1,4 @@
+import { useT } from '../../lib/i18n';
 import { useMemo, useState } from 'react';
 import { useParams } from 'react-router';
 import { AlertTriangle, ArrowLeft, Check, ExternalLink, RotateCcw, X } from 'lucide-react';
@@ -11,6 +12,7 @@ import { ErrorState } from '../../components/ErrorState';
 import { Kpi } from '../../components/Kpi';
 import { Skeleton } from '../../components/Skeleton';
 import { Table, type Column } from '../../components/Table';
+
 import { fmtCompact, fmtDate, fmtMoney, fmtNumber } from '../../components/format';
 import { PLATFORM_LABEL } from './wizard/fields';
 
@@ -23,6 +25,7 @@ const STATUS_TONE: Record<SubmissionStatus, 'warning' | 'success' | 'danger'> = 
 };
 
 export function BountyDetailPage() {
+  const t = useT();
   const { id = '' } = useParams();
   const bounty = useBounty(id);
   const review = useReviewSubmission();
@@ -51,7 +54,7 @@ export function BountyDetailPage() {
   const columns: Column<SubmissionWithClipper>[] = [
     {
       key: 'clipper',
-      header: 'Clipper',
+      header: t('detail.clipper'),
       render: (s) => (
         <div className="min-w-0">
           <div className="flex items-center gap-1.5 font-medium">
@@ -60,19 +63,19 @@ export function BountyDetailPage() {
               href={s.url}
               target="_blank"
               rel="noreferrer"
-              aria-label={`Open clip by @${s.clipper.handle}`}
-              title="Open clip"
+              aria-label={t('detail.openBy', { name: s.clipper.handle })}
+              title={t('detail.open')}
               className="shrink-0 text-[var(--acc)] hover:opacity-80"
             >
               <ExternalLink className="h-3.5 w-3.5" aria-hidden />
             </a>
           </div>
-          <div className="text-xs text-ink-muted">{fmtCompact(s.clipper.followers)} followers</div>
+          <div className="text-xs text-ink-muted">{t('detail.followers', { count: fmtCompact(s.clipper.followers) })}</div>
         </div>
       ),
     },
-    { key: 'platform', header: 'Platform', render: (s) => <Badge>{PLATFORM_LABEL[s.platform]}</Badge> },
-    { key: 'views', header: 'Views', align: 'right', render: (s) => fmtCompact(s.views) },
+    { key: 'platform', header: t('detail.platform'), render: (s) => <Badge>{PLATFORM_LABEL[s.platform]}</Badge> },
+    { key: 'views', header: t('detail.views'), align: 'right', render: (s) => fmtCompact(s.views) },
     {
       key: 'bot',
       header: 'Bot',
@@ -88,17 +91,17 @@ export function BountyDetailPage() {
     },
     {
       key: 'status',
-      header: 'Status',
-      render: (s) => <Badge tone={STATUS_TONE[s.status]}>{s.status[0].toUpperCase() + s.status.slice(1)}</Badge>,
+      header: t('detail.status'),
+      render: (s) => <Badge tone={STATUS_TONE[s.status]}>{t(`detail.${s.status}`)}</Badge>,
     },
     {
       key: 'payout',
-      header: 'Payout',
+      header: t('detail.payout'),
       align: 'right',
       className: 'whitespace-nowrap',
       render: (s) => {
         // approved below minViews pays 0 — say "not qualified" instead of looking like we paid nothing
-        if (s.payout === 0) return <span title="under the platform min views" className="whitespace-nowrap text-ink-muted">&lt; min</span>;
+        if (s.payout === 0) return <span title={t('detail.underMin')} className="whitespace-nowrap text-ink-muted">{t('detail.belowMinimumShort')}</span>;
         if (s.payout !== null) return fmtMoney(s.payout, true);
         return <span className="whitespace-nowrap text-ink-muted">≈ {fmtMoney(s.estimatedPayout, true)}</span>;
       },
@@ -109,7 +112,7 @@ export function BountyDetailPage() {
       align: 'right',
       className: 'whitespace-nowrap',
       render: (s) => s.status === 'approved' ? (
-        <Check className="ml-auto h-4 w-4 text-emerald-400 [[data-theme='light']_&]:text-emerald-600" aria-label="Approved" />
+        <Check className="ml-auto h-4 w-4 text-emerald-400 [[data-theme='light']_&]:text-emerald-600" aria-label={t('detail.approved')} />
       ) : (
         <div className="flex flex-nowrap justify-end gap-1">
           <Button
@@ -117,9 +120,9 @@ export function BountyDetailPage() {
             className="h-8 px-2"
             disabled={review.isPending}
             onClick={() => setStatus(s, 'approved')}
-            aria-label={`Approve @${s.clipper.handle}`}
+            aria-label={t('detail.approveBy', { name: s.clipper.handle })}
           >
-            <Check className="h-4 w-4" /> Approve
+            <Check className="h-4 w-4" /> {t('detail.approve')}
           </Button>
           {s.status !== 'rejected' && (
             <Button
@@ -127,9 +130,9 @@ export function BountyDetailPage() {
               className="h-8 px-2 text-rose-300 [[data-theme='light']_&]:text-rose-700"
               disabled={review.isPending}
               onClick={() => setStatus(s, 'rejected')}
-              aria-label={`Reject @${s.clipper.handle}`}
+              aria-label={t('detail.rejectBy', { name: s.clipper.handle })}
             >
-              <X className="h-4 w-4" /> Reject
+              <X className="h-4 w-4" /> {t('detail.reject')}
             </Button>
           )}
         </div>
@@ -143,24 +146,24 @@ export function BountyDetailPage() {
   return (
     <div className="min-w-0 space-y-6">
       <ButtonLink to="/bounties" variant="secondary">
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Bounties
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" /> {t('bounties.heading')}
       </ButtonLink>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
-          <div className="text-xs uppercase tracking-wide text-ink-muted">{b.status} · ends {fmtDate(b.endsAt)}</div>
+          <div className="text-xs uppercase tracking-wide text-ink-muted">{t('detail.ends', { status: t(`bounties.${b.status}`), date: fmtDate(b.endsAt) })}</div>
           <h1 className="break-words text-3xl font-semibold tracking-tight sm:text-4xl">{b.title}</h1>
         </div>
         <div className="flex flex-wrap gap-2">
-          <ButtonLink to={`/bounties/${b.id}/report`} variant="secondary">Report</ButtonLink>
+          <ButtonLink to={`/bounties/${b.id}/report`} variant="secondary">{t('detail.report')}</ButtonLink>
         </div>
       </div>
       <p className="max-w-3xl text-sm text-ink-muted">{b.brief}</p>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Kpi label="Budget spent" value={fmtMoney(b.spent, true)} hint={`of ${fmtMoney(b.budget)}`} />
-        <Kpi label="Approved" value={fmtNumber(approved.length)} hint={`${pending} waiting`} />
-        <Kpi label="Views (all clips)" value={fmtCompact(totalViews)} />
-        <Kpi label="Flagged" value={fmtNumber(flagged)} hint={flagged ? 'review before approving' : 'none'} />
+        <Kpi label={t('detail.budgetSpent')} value={fmtMoney(b.spent, true)} hint={t('detail.of', { amount: fmtMoney(b.budget) })} />
+        <Kpi label={t('detail.approved')} value={fmtNumber(approved.length)} hint={t('detail.waiting', { count: fmtNumber(pending) })} />
+        <Kpi label={t('detail.viewsAll')} value={fmtCompact(totalViews)} />
+        <Kpi label={t('detail.flagged')} value={fmtNumber(flagged)} hint={flagged ? t('detail.reviewBefore') : t('detail.none')} />
       </div>
 
       {review.isError && <ErrorState message={review.error.message} onRetry={() => review.reset()} />}
@@ -168,7 +171,7 @@ export function BountyDetailPage() {
       {undo && !review.isPending && (
         <div className="flex items-center justify-between gap-3 surface rounded-xl border border-line px-4 py-3 text-sm">
           <span>
-            @{undo.submission.clipper.handle} set to <b>{undo.submission.status}</b>.
+            {t('detail.changed', { name: undo.submission.clipper.handle, status: t(`detail.${undo.submission.status}`) })}
           </span>
           <Button
             variant="ghost"
@@ -178,31 +181,31 @@ export function BountyDetailPage() {
               setUndo(null);
             }}
           >
-            <RotateCcw className="h-4 w-4" /> Undo
+            <RotateCcw className="h-4 w-4" /> {t('detail.undo')}
           </Button>
         </div>
       )}
 
       <Card
-        title="Clips"
+        title={t('detail.clips')}
         className="min-w-0 [&>header]:flex-wrap [&>header]:py-2"
         actions={
-          <div role="group" aria-label="Filter clips" className="flex flex-wrap gap-1">
+          <div role="group" aria-label={t('detail.filter')} className="flex flex-wrap gap-1">
             {(['all', 'submitted', 'approved', 'rejected', 'flagged'] as Filter[]).map((f) => (
               <button
-                key={f}
+                key={t(`detail.${f}`)}
                 onClick={() => setFilter(f)}
                 aria-pressed={filter === f}
                 className={`h-8 rounded-full px-3 text-xs ${filter === f ? 'bg-brand-soft font-medium text-brand' : 'text-ink-muted hover:bg-[var(--glass-2)]'}`}
               >
-                {f}
+                {t(`detail.${f}`)}
               </button>
             ))}
           </div>
         }
       >
         {filtered.length === 0 ? (
-          <EmptyState title="No clips here" description={rows.length === 0 ? 'Share the clipper link so creators can submit.' : 'Nothing matches this filter.'} />
+          <EmptyState title={t('detail.empty')} description={rows.length === 0 ? t('detail.emptyDesc') : t('detail.noMatch')} />
         ) : (
           <>
             <div className="hidden min-w-0 overflow-x-auto lg:block"><Table columns={columns} rows={filtered} rowKey={(s) => s.id} /></div>
