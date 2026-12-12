@@ -1,5 +1,5 @@
 import { integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
-import type { HookScores, PlatformRate, Sponsor } from '@rr/shared/types';
+import type { BountySound, HookScores, PlatformRate, Sponsor } from '@rr/shared/types';
 
 export const artists = sqliteTable('artists', {
   id: text('id').primaryKey(),
@@ -39,6 +39,7 @@ export const bounties = sqliteTable('bounties', {
   platforms: text('platforms', { mode: 'json' }).$type<PlatformRate[]>().notNull(),
   rules: text('rules', { mode: 'json' }).$type<string[]>().notNull(),
   sponsor: text('sponsor', { mode: 'json' }).$type<Sponsor>(),
+  sounds: text('sounds', { mode: 'json' }).$type<BountySound[]>(),
   budget: real('budget').notNull(),
   spent: real('spent').notNull(),
   startsAt: text('starts_at').notNull(),
@@ -57,6 +58,7 @@ export const submissions = sqliteTable('submissions', {
   id: text('id').primaryKey(),
   bountyId: text('bounty_id').notNull(),
   clipperId: text('clipper_id').notNull(),
+  soundId: text('sound_id'),
   url: text('url').notNull(),
   platform: text('platform', { enum: ['tiktok', 'instagram', 'youtube'] }).notNull(),
   views: integer('views').notNull(),
