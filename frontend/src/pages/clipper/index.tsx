@@ -12,6 +12,8 @@ import { Skeleton } from '../../components/Skeleton';
 import { cx } from '../../components/cx';
 
 const usd = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+/** Round money ($2, $150) or non-round with cents ($1.50): never `$2.00`, never a squeezed `$1.5`. */
+const usd0 = (n: number) => (Number.isInteger(n) ? usd(n).replace(/\.00$/, '') : usd(n));
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const day = (iso: string) =>
   new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
@@ -150,7 +152,7 @@ function SubmitForm({ token, bounty, exhausted }: { token: string; bounty: Bount
           >
             {bounty.platforms.map((p) => (
               <option key={p.platform} value={p.platform}>
-                {p.platform} — {usd(p.ratePer1k)}/1k views
+                {p.platform} — {usd0(p.ratePer1k)}/1k views
               </option>
             ))}
           </select>
@@ -186,7 +188,7 @@ function SubmitForm({ token, bounty, exhausted }: { token: string; bounty: Bount
 
         {rate && (
           <p className="text-xs text-ink-muted">
-            Paid from {rate.minViews.toLocaleString('en-US')} views, capped at {usd(rate.maxPayout)} per clip.
+            Paid from {rate.minViews.toLocaleString('en-US')} views, capped at {usd0(rate.maxPayout)} per clip.
           </p>
         )}
       </form>
@@ -202,7 +204,7 @@ export function ClipperPage() {
   const hooks = useHooks();
 
   const bounty = home.data?.bounties[0];
-  const mySubs = subs.data ?? [];
+  const mySubs = (subs.data ?? []).filter((sub) => !bounty || sub.bountyId === bounty.id);
   const hook = useMemo(
     () => hooks.data?.find((h) => h.id === bounty?.hookId) ?? hooks.data?.find((h) => h.chosen) ?? hooks.data?.[0],
     [hooks.data, bounty?.hookId],
