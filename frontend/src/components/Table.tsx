@@ -14,7 +14,7 @@ export function Table<T>({ columns, rows, rowKey }: { columns: Column<T>[]; rows
     <div className="overflow-x-auto">
       <table className="w-full border-collapse text-sm">
         <thead>
-          <tr className="border-b border-line text-xs uppercase tracking-wide text-ink-muted">
+          <tr className="border-b border-[var(--line-glass)] text-xs text-[var(--fg-3)]">
             {columns.map((c) => (
               <th key={c.key} className={cx('h-control px-3 font-medium', c.align === 'right' ? 'text-right' : 'text-left')}>
                 {c.header}
@@ -24,9 +24,9 @@ export function Table<T>({ columns, rows, rowKey }: { columns: Column<T>[]; rows
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={rowKey(row)} className="h-row border-b border-line last:border-0 hover:bg-canvas/60">
+            <tr key={rowKey(row)} className="h-row border-b border-[var(--line-glass)] last:border-0 transition-colors hover:bg-[var(--glass-2)]">
               {columns.map((c) => (
-                <td key={c.key} className={cx('px-3 tabular-nums', c.align === 'right' && 'text-right', c.className)}>
+                <td key={c.key} className={cx('px-3 tabular-nums text-[var(--fg)]', c.align === 'right' && 'text-right', c.className)}>
                   {c.render(row)}
                 </td>
               ))}

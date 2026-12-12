@@ -1,52 +1,141 @@
 import { BarChart3, BookOpen, CalendarClock, LayoutDashboard, Megaphone, Radar, Sparkles } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import { useBounties } from '../api';
 import { ThemeToggle } from './ThemeToggle';
 import { cx } from './cx';
 
-export function AppShell() {
+export function CopilotSlot({ children }: { children?: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <aside className={cx('cop-slot glass', open && 'open')} aria-label="Copilot">
+      {children ?? (
+        <>
+          <header
+            onClick={() => setOpen((v) => !v)}
+            className="flex cursor-pointer items-center gap-2.5 px-[18px] pb-3 pt-4 text-[13px] font-semibold"
+          >
+            <span
+              className="h-[22px] w-[22px] shrink-0 rounded-full"
+              style={{
+                background: 'radial-gradient(circle at 35% 30%, #fff, var(--acc) 40%, var(--acc-2) 75%)',
+                boxShadow: '0 0 18px -2px var(--acc)',
+              }}
+            />
+            <span>Copilot</span>
+            <span className="ml-auto text-xs font-normal text-[var(--fg-3)]">⌘J</span>
+          </header>
+          <div className="flex flex-1 items-center justify-center px-5 text-center text-xs text-[var(--fg-3)]">
+            Copilotul se conectează în Wave B (#8).
+          </div>
+        </>
+      )}
+    </aside>
+  );
+}
+
+export function AppShell({ copilot }: { copilot?: ReactNode }) {
   const { data: bounties } = useBounties();
   const reportTarget = bounties?.find((b) => b.status === 'active') ?? bounties?.[0];
-  const items = [
-    { to: '/', label: 'Overview', icon: LayoutDashboard, end: true },
-    { to: '/hooks', label: 'Hook Studio', icon: Sparkles },
-    { to: '/bounties', label: 'Bounties', icon: Megaphone, end: true },
-    { to: reportTarget ? `/bounties/${reportTarget.id}/report` : '/bounties', label: 'Report', icon: BarChart3 },
-    { to: '/timeline', label: 'Timeline', icon: CalendarClock },
-    { to: '/radar', label: 'Radar', icon: Radar },
-    { to: '/how-to', label: 'How it works', icon: BookOpen },
+
+  const groups = [
+    {
+      label: null,
+      items: [{ to: '/', label: 'Overview', icon: LayoutDashboard, end: true }],
+    },
+    {
+      label: 'Lansare',
+      items: [
+        { to: '/hooks', label: 'Hook', icon: Sparkles, end: false },
+        { to: '/bounties', label: 'Bounties', icon: Megaphone, end: true },
+        { to: reportTarget ? `/bounties/${reportTarget.id}/report` : '/bounties', label: 'Raport', icon: BarChart3, end: false },
+      ],
+    },
+    {
+      label: 'Plan',
+      items: [
+        { to: '/timeline', label: 'Timeline', icon: CalendarClock, end: false },
+        { to: '/radar', label: 'Sound Radar', icon: Radar, end: false },
+        { to: '/how-to', label: 'How it works', icon: BookOpen, end: false },
+      ],
+    },
   ];
+
   return (
-    <div className="flex min-h-screen">
-      <aside className="glass sticky top-0 flex h-screen w-14 shrink-0 flex-col rounded-none border-y-0 border-l-0 lg:w-56">
-        <div className="flex h-row items-center justify-center gap-2 border-b border-line/60 px-2 font-semibold lg:justify-start lg:px-4">
-          <span className="h-3 w-3 shrink-0 rounded-sm bg-brand" /> <span className="hidden lg:inline">Release Room</span>
+    <div className="app-shell">
+      <aside className="app-side glass">
+        <div className="flex items-center gap-2.5 px-2 pb-4 pt-1.5">
+          <div
+            className="h-[38px] w-[38px] shrink-0 rounded-lg"
+            style={{
+              background: 'radial-gradient(circle at 30% 30%, #f0a8d8, #8b5cf6 55%, #2a1650)',
+              boxShadow: '0 8px 20px -6px rgba(139,92,246,.6)',
+            }}
+          />
+          <div className="side-hide min-w-0">
+            <b className="block truncate text-[13px] font-semibold text-[var(--fg)]">Neon Hearts</b>
+            <span className="block truncate text-xs text-[var(--fg-2)]">Mara Vane</span>
+          </div>
         </div>
-        <nav className="flex flex-col gap-1 p-2">
-          {items.map(({ to, label, icon: Icon, end }) => (
-            <NavLink
-              key={label}
-              to={to}
-              end={end}
-              title={label}
-              className={({ isActive }) =>
-                cx(
-                  'flex h-control items-center justify-center gap-2 rounded px-2 text-sm font-medium transition lg:justify-start lg:px-3',
-                  isActive ? 'bg-brand-soft text-brand' : 'text-ink-muted hover:bg-black/5 hover:text-ink',
-                )
-              }
-            >
-              <Icon className="h-4 w-4 shrink-0" /> <span className="hidden lg:inline">{label}</span>
-            </NavLink>
+
+        <nav className="flex flex-col gap-0.5">
+          {groups.map((group, gi) => (
+            <div key={group.label ?? gi} className="flex flex-col gap-0.5">
+              {group.label && (
+                <div className="side-hide px-2.5 pb-1 pt-3.5 text-[11px] font-semibold text-[var(--fg-3)]">
+                  {group.label}
+                </div>
+              )}
+              {group.items.map(({ to, label, icon: Icon, end }) => (
+                <NavLink
+                  key={label}
+                  to={to}
+                  end={end}
+                  title={label}
+                  className={({ isActive }) =>
+                    cx(
+                      'side-link flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[13px] font-medium transition-colors',
+                      isActive
+                        ? 'text-[var(--fg)]'
+                        : 'text-[var(--fg)]/85 hover:bg-[var(--glass-2)] hover:text-[var(--fg)]',
+                    )
+                  }
+                  style={({ isActive }) =>
+                    isActive
+                      ? {
+                          background: 'color-mix(in srgb, var(--acc) 16%, transparent)',
+                          boxShadow: 'inset 0 0 0 1px color-mix(in srgb, var(--acc) 22%, transparent)',
+                        }
+                      : undefined
+                  }
+                >
+                  {({ isActive }) => (
+                    <>
+                      <Icon
+                        className={cx(
+                          'h-[15px] w-[15px] shrink-0',
+                          isActive ? 'text-[var(--acc)]' : 'text-[var(--fg-2)]',
+                        )}
+                      />
+                      <span className="side-hide truncate">{label}</span>
+                    </>
+                  )}
+                </NavLink>
+              ))}
+            </div>
           ))}
         </nav>
-        <div className="mt-auto p-2">
+
+        <div className="mt-auto pt-2">
           <ThemeToggle />
         </div>
       </aside>
-      <main className="min-w-0 flex-1 p-4 lg:p-6">
+
+      <main className="app-main">
         <Outlet />
       </main>
+
+      <CopilotSlot>{copilot}</CopilotSlot>
     </div>
   );
 }
