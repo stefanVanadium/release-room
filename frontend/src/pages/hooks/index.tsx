@@ -1,7 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Link } from 'react-router';
 import { useChooseHook, useHooks, useRelease } from '../../api';
-import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorState } from '../../components/ErrorState';
@@ -24,20 +22,13 @@ export function HooksPage() {
       <div>
         <h1 className="text-xl font-semibold">Hook Studio</h1>
         <p className="text-sm text-ink-muted">
-          {release.data ? `${release.data.title} — ${release.data.artist.name}` : 'Alege cele 15 secunde din piesă.'}
+          {release.data ? `${release.data.title} — ${release.data.artist.name}` : 'Pick the 15-second window from the track.'}
         </p>
       </div>
 
       {chosen && (
-        <Card
-          title={`Hook ales · ${chosen.label} ${fmtWindow(chosen)}`}
-          actions={
-            <Link to="/bounties/new">
-              <Button>Lansează bounty</Button>
-            </Link>
-          }
-        >
-          <p className="text-sm text-ink-muted">„{chosen.lyricLine}” — scor {chosen.score}/100</p>
+        <Card title={`Chosen hook · ${chosen.label} ${fmtWindow(chosen)}`}>
+          <p className="text-sm text-ink-muted">“{chosen.lyricLine}” — score {chosen.score}/100</p>
         </Card>
       )}
 
@@ -54,7 +45,7 @@ export function HooksPage() {
       ) : hooks.isError ? (
         <ErrorState message={hooks.error.message} onRetry={() => hooks.refetch()} />
       ) : !hooks.data?.length ? (
-        <EmptyState title="Niciun hook găsit" description="Datele lipsesc — rulează `./dev reset`, apoi `./dev start`." />
+        <EmptyState title="No hooks found" description="Data is missing — run `./dev reset`, then `./dev start`." />
       ) : (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {hooks.data.map((hook) => (
@@ -81,11 +72,11 @@ export function HooksPage() {
           <div className="space-y-2">
             <HookPlayer src={release.data.audioUrl} hook={playing} onEnded={stop} />
             <p className="text-xs text-ink-muted">
-              {playing ? `Fereastra ${fmtWindow(playing)} (${playing.label})` : 'Alege un card ca să auzi hook-ul.'}
+              {playing ? `Window ${fmtWindow(playing)} (${playing.label})` : 'Pick a card to preview the hook.'}
             </p>
           </div>
         ) : (
-          <EmptyState title="Audio indisponibil" />
+          <EmptyState title="Audio unavailable" />
         )}
       </Card>
     </div>

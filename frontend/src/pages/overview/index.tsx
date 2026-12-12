@@ -6,8 +6,9 @@ import { EmptyState } from '../../components/EmptyState';
 import { ErrorState } from '../../components/ErrorState';
 import { Kpi } from '../../components/Kpi';
 import { Skeleton } from '../../components/Skeleton';
+import { fmtWindow } from '../hooks/HookCard';
 
-const fmtDate = (iso: string) => new Date(iso).toLocaleDateString('ro-RO', { day: '2-digit', month: 'short', year: 'numeric' });
+const fmtDate = (iso: string) => new Date(iso).toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' });
 
 function daysUntil(iso: string) {
   const ms = new Date(iso).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0);
@@ -35,10 +36,10 @@ export function OverviewPage() {
         <div className="flex items-center justify-between gap-3">
           <div>
             <h1 className="text-xl font-semibold">Release Room</h1>
-            <p className="text-sm text-ink-muted">Lansarea din dashboard.</p>
+            <p className="text-sm text-ink-muted">Release dashboard.</p>
           </div>
           <Link to="/hooks">
-            <Button variant="secondary">Vezi hook-urile</Button>
+            <Button variant="secondary">View hooks</Button>
           </Link>
         </div>
         {error ? (
@@ -58,7 +59,7 @@ export function OverviewPage() {
   }
 
   if (!release.data) {
-    return <EmptyState title="Nicio lansare" description="Seed-ul nu a rulat — rulează `./dev reset`, apoi `./dev start`." />;
+    return <EmptyState title="No release" description="Seed has not run — run `./dev reset`, then `./dev start`." />;
   }
 
   const t = daysUntil(release.data.releaseDate);
@@ -69,10 +70,10 @@ export function OverviewPage() {
       <div className="flex items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold">Release Room</h1>
-          <p className="text-sm text-ink-muted">Lansarea din dashboard.</p>
+          <p className="text-sm text-ink-muted">Release dashboard.</p>
         </div>
         <Link to="/hooks">
-          <Button variant="secondary">Vezi hook-urile</Button>
+          <Button variant="secondary">View hooks</Button>
         </Link>
       </div>
 
@@ -84,35 +85,35 @@ export function OverviewPage() {
             <div className="text-sm text-ink-muted">{release.data.artist.name} · {fmtDate(release.data.releaseDate)}</div>
           </div>
           <div className="ml-auto text-right">
-            <div className="font-mono text-2xl font-semibold tabular-nums">{t === 0 ? 'azi' : t > 0 ? `T-${t}` : `T+${-t}`}</div>
-            <div className="text-xs text-ink-muted">zile până la lansare</div>
+            <div className="font-mono text-2xl font-semibold tabular-nums">{t === 0 ? 'today' : t > 0 ? `T-${t}` : `T+${-t}`}</div>
+            <div className="text-xs text-ink-muted">{t === 0 ? 'release day' : t > 0 ? 'days until release' : 'days since release'}</div>
           </div>
         </div>
       </Card>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Kpi
-          label="Hook ales"
+          label="Chosen hook"
           value={chosen ? `${chosen.score}/100` : '—'}
-          hint={chosen ? `${chosen.label} · ${chosen.startSec}s–${chosen.endSec}s` : 'Alege un hook în Hook Studio'}
+          hint={chosen ? `${chosen.label} · ${fmtWindow(chosen)}` : 'Pick a hook in Hook Studio'}
         />
         <Kpi
-          label="Bounty activ"
+          label="Active bounty"
           value={active ? active.title : '—'}
-          hint={active ? `$${active.spent.toLocaleString('en-US')} din $${active.budget.toLocaleString('en-US')} · ${active.platforms.length} platforme` : 'Nicio campanie activă'}
+          hint={active ? `$${active.spent.toLocaleString('en-US')} of $${active.budget.toLocaleString('en-US')} · ${active.platforms.length} platforms` : 'No active campaign'}
         />
         <Kpi
-          label="Buget consumat"
+          label="Budget spent"
           value={active ? `${spent}%` : '—'}
-          hint={active ? `se încheie ${fmtDate(active.endsAt)}` : undefined}
+          hint={active ? `ends ${fmtDate(active.endsAt)}` : undefined}
         />
         <Kpi
-          label="Raport"
-          value={active ? 'vezi' : '—'}
+          label="Report"
+          value={active ? 'view' : '—'}
           hint={
             active ? (
               <Link to={`/bounties/${active.id}/report`} className="text-brand hover:underline">
-                Lift streaming și top clipperi
+                Streaming lift & top clippers
               </Link>
             ) : undefined
           }
@@ -121,11 +122,11 @@ export function OverviewPage() {
 
       {!active && (
         <EmptyState
-          title="Nicio campanie activă"
-          description="Lansează un bounty pe hook-ul ales ca să începi clipping-ul."
+          title="No active campaign"
+          description="Launch a bounty on the chosen hook to start clipping."
           action={
             <Link to="/bounties/new">
-              <Button>Lansează bounty</Button>
+              <Button>Launch bounty</Button>
             </Link>
           }
         />
