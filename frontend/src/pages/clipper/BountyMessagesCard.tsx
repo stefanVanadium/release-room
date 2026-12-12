@@ -83,7 +83,7 @@ export function BountyMessagesCard({
           placeholder={t('clipper.messagePlaceholder')}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          className="h-11 min-w-0 flex-1 rounded-xl border border-[var(--line-glass)] bg-[var(--glass-2)] px-3 text-sm text-[var(--fg)] placeholder:text-[var(--fg-3)] focus:border-[var(--acc)] focus:outline-none"
+          className="h-11 min-w-0 flex-1 rounded-xl border border-[var(--line-glass)] bg-[var(--glass-2)] px-3 text-sm text-[var(--fg)] placeholder:text-[var(--fg-3)] focus:border-[var(--acc)]"
         />
         <Button
           type="submit"
@@ -92,7 +92,7 @@ export function BountyMessagesCard({
           disabled={!draft.trim()}
           aria-label={t('clipper.messageSend')}
         >
-          <Send className="h-4 w-4" />
+          <Send className="h-4 w-4" aria-hidden="true" />
           <span>{t('clipper.messageSend')}</span>
         </Button>
       </form>

@@ -88,11 +88,11 @@ export function StarterClipsPanel({ hookId, hookLabel }: { hookId: string; hookL
                 Launch Bounty
                 {selectedIds.length > 0 ? ` (${selectedIds.length} selected)` : ''}
               </span>
-              <ArrowUpRight className="h-3.5 w-3.5" />
+              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
             </ButtonLink>
           )}
           <Button type="button" variant="primary" onClick={handleGenerate} disabled={loading}>
-            {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+            {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />}
             <span>{loading ? 'Generating...' : 'Generate starter clips'}</span>
           </Button>
         </div>
@@ -125,7 +125,7 @@ export function StarterClipsPanel({ hookId, hookLabel }: { hookId: string; hookL
                 ) : (
                   <div className="flex aspect-video w-full flex-col items-center justify-center gap-2 rounded-[12px] border border-[var(--line-glass)] bg-[var(--glass-2)] px-3 text-center">
                     <div className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--line-glass)] bg-[var(--glass)] text-[var(--acc)]">
-                      <Film className="h-4 w-4" />
+                      <Film className="h-4 w-4" aria-hidden="true" />
                     </div>
                     <div className="text-xs font-medium text-[var(--fg)]">{clip.style}</div>
                     <div className="font-mono text-[11px] tabular-nums text-[var(--fg-2)]">{clip.durationSec}s</div>

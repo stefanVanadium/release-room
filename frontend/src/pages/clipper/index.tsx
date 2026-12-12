@@ -67,7 +67,7 @@ function SubmissionRow({ sub, index, artistName }: { sub: Submission; index: num
       </div>
       {feedback && (feedback.comment || feedback.reaction) && (
         <div className="mt-2 flex items-start gap-1.5 text-xs text-[var(--fg-2)]">
-          <FeedbackIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--acc)]" />
+          <FeedbackIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--acc)]" aria-hidden="true" />
           <p className="min-w-0 break-words">
             <span className="font-medium text-[var(--fg)]">{feedback.authorName}</span>
             {feedback.comment ? `: ${feedback.comment}` : ''}
@@ -114,7 +114,7 @@ function HookPlayer({ src, hook }: { src: string; hook: Hook }) {
         aria-label={playing ? t('clipper.stop') : t('clipper.play')}
         onClick={() => setPlaying((p) => !p)}
       >
-        {playing ? <Square className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+        {playing ? <Square className="h-4 w-4" aria-hidden="true" /> : <Play className="h-4 w-4" aria-hidden="true" />}
       </Button>
       <div className="text-sm">
         <div className="font-mono font-medium tabular-nums">{fmtWindow(hook.startSec, hook.endSec)}</div>
@@ -169,7 +169,7 @@ function SubmitForm({ token, bounty, exhausted }: { token: string; bounty: Bount
         <label className="block text-sm">
           <span className="mb-1.5 block text-xs font-medium text-[var(--fg-2)]">{t('clipper.platform')}</span>
           <select
-            className="h-11 w-full rounded-xl border border-[var(--line-glass)] bg-[var(--glass-2)] px-3 text-sm text-[var(--fg)] focus:border-[var(--acc)] focus:outline-none"
+            className="h-11 w-full rounded-xl border border-[var(--line-glass)] bg-[var(--glass-2)] px-3 text-sm text-[var(--fg)] focus:border-[var(--acc)]"
             value={platform}
             onChange={(e) => setPlatform(e.target.value as typeof platform)}
           >
@@ -185,7 +185,7 @@ function SubmitForm({ token, bounty, exhausted }: { token: string; bounty: Bount
           <span className="mb-1.5 block text-xs font-medium text-[var(--fg-2)]">{t('clipper.link')}</span>
           <input
             className={cx(
-              'h-11 w-full rounded-xl border bg-[var(--glass-2)] px-3 text-sm text-[var(--fg)] placeholder:text-[var(--fg-3)] focus:border-[var(--acc)] focus:outline-none',
+              'h-11 w-full rounded-xl border bg-[var(--glass-2)] px-3 text-sm text-[var(--fg)] placeholder:text-[var(--fg-3)] focus:border-[var(--acc)]',
               error ? 'border-rose-400' : 'border-[var(--line-glass)]',
             )}
             placeholder="https://tiktok.com/@you/video/..."
@@ -197,10 +197,10 @@ function SubmitForm({ token, bounty, exhausted }: { token: string; bounty: Bount
             onBlur={() => setTouched(true)}
           />
         </label>
-        {error && <p className="text-sm text-rose-400">{error}</p>}
-        {submit.isError && <p className="text-sm text-rose-400">{submit.error.message}</p>}
+        {error && <p className="text-sm text-rose-400 [[data-theme=light]_&]:text-rose-700">{error}</p>}
+        {submit.isError && <p className="text-sm text-rose-400 [[data-theme=light]_&]:text-rose-700">{submit.error.message}</p>}
         {submit.isSuccess && submit.data && (
-          <p className="text-sm text-emerald-400">
+          <p className="text-sm text-emerald-400 [[data-theme=light]_&]:text-emerald-700">
             {t('clipper.sent', { amount: fmtMoney(submit.data.estimatedPayout, true) })}
           </p>
         )}

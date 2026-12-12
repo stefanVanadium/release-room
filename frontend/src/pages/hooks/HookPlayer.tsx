@@ -75,7 +75,7 @@ export function HookPlayer({
           aria-label={isPlaying ? t("hooks.pausePreview") : t("hooks.playPreview")}
           className="w-24 shrink-0"
         >
-          {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+          {isPlaying ? <Pause className="h-4 w-4" aria-hidden="true" /> : <Play className="h-4 w-4" aria-hidden="true" />}
           {isPlaying ? t("hooks.pause") : t("hooks.play")}
         </Button>
 
@@ -93,7 +93,7 @@ export function HookPlayer({
           title="Restart (0:00)"
           className="shrink-0 px-3"
         >
-          <RotateCcw className="h-4 w-4" />
+          <RotateCcw className="h-4 w-4" aria-hidden="true" />
           <span className="font-mono text-xs tabular-nums">0:00</span>
         </Button>
       </div>

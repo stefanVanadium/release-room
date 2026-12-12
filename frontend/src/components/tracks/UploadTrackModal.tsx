@@ -27,6 +27,7 @@ export function UploadTrackModal({ open, onClose, onUploaded }: Props) {
   const t = useT();
   const titleId = useId();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const dropzoneRef = useRef<HTMLDivElement>(null);
 
   const [file, setFile] = useState<File | null>(null);
   const [fileErrorKey, setFileErrorKey] = useState<AudioFileErrorKey | null>(null);
@@ -54,6 +55,7 @@ export function UploadTrackModal({ open, onClose, onUploaded }: Props) {
       setTitle('');
       setArtist('Mara Vane');
       setReleaseDate(todayIso());
+      dropzoneRef.current?.focus();
     }
   }, [open]);
 
@@ -123,7 +125,7 @@ export function UploadTrackModal({ open, onClose, onUploaded }: Props) {
       >
         <div className="flex items-center justify-between gap-3 border-b border-[var(--line-glass)] pb-3">
           <div className="flex items-center gap-2">
-            <Upload className="h-4 w-4 text-[var(--acc)]" />
+            <Upload className="h-4 w-4 text-[var(--acc)]" aria-hidden="true" />
             <h2 id={titleId} className="text-sm font-semibold text-[var(--fg)]">
               {t('tracks.uploadTitle')}
             </h2>
@@ -134,7 +136,7 @@ export function UploadTrackModal({ open, onClose, onUploaded }: Props) {
             aria-label={t('tracks.closeModal')}
             className="rounded-lg p-1 text-[var(--fg-2)] transition-colors hover:bg-[var(--glass-2)] hover:text-[var(--fg)]"
           >
-            <X className="h-4 w-4" />
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
@@ -149,6 +151,7 @@ export function UploadTrackModal({ open, onClose, onUploaded }: Props) {
               aria-label={t('tracks.audioFile')}
             />
             <div
+              ref={dropzoneRef}
               role="button"
               tabIndex={0}
               onClick={() => fileInputRef.current?.click()}
@@ -170,13 +173,13 @@ export function UploadTrackModal({ open, onClose, onUploaded }: Props) {
             >
               {file ? (
                 <>
-                  <FileAudio className="h-6 w-6 text-[var(--acc)]" />
+                  <FileAudio className="h-6 w-6 text-[var(--acc)]" aria-hidden="true" />
                   <div className="max-w-full truncate text-[13px] font-medium text-[var(--fg)]">{file.name}</div>
                   <div className="text-xs text-[var(--fg-2)]">{t('tracks.fileSelected', { size: formatMb(file.size) })}</div>
                 </>
               ) : (
                 <>
-                  <Upload className="h-6 w-6 text-[var(--fg-2)]" />
+                  <Upload className="h-6 w-6 text-[var(--fg-2)]" aria-hidden="true" />
                   <div className="text-[13px] font-medium text-[var(--fg)]">{t('tracks.dropzone')}</div>
                   <div className="text-xs text-[var(--fg-2)]">{t('tracks.maxSize')}</div>
                 </>
@@ -186,9 +189,9 @@ export function UploadTrackModal({ open, onClose, onUploaded }: Props) {
             {fileErrorKey && (
               <div
                 role="alert"
-                className="mt-2 flex items-start gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-400"
+                className="mt-2 flex items-start gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-400 [[data-theme=light]_&]:text-rose-800"
               >
-                <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>{t(fileErrorKey)}</span>
               </div>
             )}
@@ -202,7 +205,7 @@ export function UploadTrackModal({ open, onClose, onUploaded }: Props) {
               value={title}
               onChange={(event) => setTitle(event.target.value)}
               placeholder={t('tracks.titlePlaceholder')}
-              className="h-control rounded-lg border border-[var(--line-glass)] bg-[var(--glass-2)] px-3 text-[13px] text-[var(--fg)] placeholder:text-[var(--fg-3)] focus:border-[var(--acc)] focus:outline-none"
+              className="h-control rounded-lg border border-[var(--line-glass)] bg-[var(--glass-2)] px-3 text-[13px] text-[var(--fg)] placeholder:text-[var(--fg-3)] focus:border-[var(--acc)]"
             />
           </label>
 
@@ -214,7 +217,7 @@ export function UploadTrackModal({ open, onClose, onUploaded }: Props) {
                 value={artist}
                 onChange={(event) => setArtist(event.target.value)}
                 placeholder="Mara Vane"
-                className="h-control rounded-lg border border-[var(--line-glass)] bg-[var(--glass-2)] px-3 text-[13px] text-[var(--fg)] placeholder:text-[var(--fg-3)] focus:border-[var(--acc)] focus:outline-none"
+                className="h-control rounded-lg border border-[var(--line-glass)] bg-[var(--glass-2)] px-3 text-[13px] text-[var(--fg)] placeholder:text-[var(--fg-3)] focus:border-[var(--acc)]"
               />
             </label>
 
@@ -224,7 +227,7 @@ export function UploadTrackModal({ open, onClose, onUploaded }: Props) {
                 type="date"
                 value={releaseDate}
                 onChange={(event) => setReleaseDate(event.target.value)}
-                className="h-control rounded-lg border border-[var(--line-glass)] bg-[var(--glass-2)] px-3 text-[13px] text-[var(--fg)] focus:border-[var(--acc)] focus:outline-none"
+                className="h-control rounded-lg border border-[var(--line-glass)] bg-[var(--glass-2)] px-3 text-[13px] text-[var(--fg)] focus:border-[var(--acc)]"
               />
             </label>
           </div>

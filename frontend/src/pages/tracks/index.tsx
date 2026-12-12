@@ -37,7 +37,7 @@ export function TracksPage() {
         </div>
 
         <Button onClick={() => setModalOpen(true)}>
-          <Upload className="h-4 w-4" />
+          <Upload className="h-4 w-4" aria-hidden="true" />
           <span>{t('tracks.upload')}</span>
         </Button>
       </header>
@@ -68,11 +68,11 @@ export function TracksPage() {
 
                 <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--fg-2)]">
                   <span className="inline-flex items-center gap-1.5">
-                    <Calendar className="h-3.5 w-3.5 text-[var(--fg-3)]" />
+                    <Calendar className="h-3.5 w-3.5 text-[var(--fg-3)]" aria-hidden="true" />
                     {track.releaseDate}
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <Sparkles className="h-3.5 w-3.5 text-[var(--acc)]" />
+                    <Sparkles className="h-3.5 w-3.5 text-[var(--acc)]" aria-hidden="true" />
                     {track.hooksCount === 1
                       ? t('tracks.hooksCountOne', { count: track.hooksCount })
                       : t('tracks.hooksCount', { count: track.hooksCount })}
@@ -81,7 +81,7 @@ export function TracksPage() {
 
                 {track.fileName && (
                   <div className="flex items-center gap-1.5 truncate text-[11px] text-[var(--fg-3)]">
-                    <FileAudio className="h-3.5 w-3.5 shrink-0" />
+                    <FileAudio className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span className="truncate">
                       {track.fileName}
                       {sizeLabel ? ` (${sizeLabel})` : ''}
@@ -98,7 +98,7 @@ export function TracksPage() {
                   >
                     {isActive ? (
                       <>
-                        <Check className="h-3.5 w-3.5 text-[var(--acc)]" />
+                        <Check className="h-3.5 w-3.5 text-[var(--acc)]" aria-hidden="true" />
                         <span>{t('tracks.active')}</span>
                       </>
                     ) : (
