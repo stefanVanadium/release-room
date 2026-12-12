@@ -1,96 +1,337 @@
-import type { Bounty } from '@rr/shared/types';
-import { useBounties, useHooks, useRelease, useReport } from '../../api';
-import { Badge } from '../../components/Badge';
-import { ButtonLink } from '../../components/Button';
-import { Card } from '../../components/Card';
+import { useEffect, useId, useRef, useState } from 'react';
+import { Link } from 'react-router';
+import type { Bounty, Platform, ReleaseTask, ReportResponse } from '@rr/shared/types';
+import { useBounties, useBounty, useHooks, useRelease, useReport, useTimeline, useToggleTask } from '../../api';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorState } from '../../components/ErrorState';
-import { Kpi } from '../../components/Kpi';
 import { Skeleton } from '../../components/Skeleton';
-import { fmtCompact, fmtDate, fmtMoney, fmtOffset, fmtPercent, fmtRate, fmtWindow } from '../../components/format';
+import { fmtCompact, fmtMoney, fmtPercent, fmtTime } from '../../components/format';
+import './overview.css';
+
+const CLIP_GRADIENTS = [
+  'radial-gradient(circle at 70% 20%, #f0a8d8, #7c3aed 55%, #1e1033)',
+  'radial-gradient(circle at 30% 30%, #c9a7ff, #4c1d95 60%, #120a22)',
+  'radial-gradient(circle at 60% 70%, #fbcfe8, #a855f7 50%, #1a0f2e)',
+  'radial-gradient(circle at 40% 20%, #e9d5ff, #6d28d9 55%, #0f0a1c)',
+];
 
 function daysSince(iso: string) {
   const ms = new Date().setHours(0, 0, 0, 0) - new Date(iso).setHours(0, 0, 0, 0);
   return Math.round(ms / 86_400_000);
 }
 
-function ActiveCampaignBlock({ bounty }: { bounty: Bounty }) {
-  const report = useReport(bounty.id);
-  const viewsTotal = report.data ? report.data.views.reduce((sum, p) => sum + p.views, 0) : null;
+function platformLabel(p: Platform) {
+  if (p === 'tiktok') return 'TikTok';
+  if (p === 'instagram') return 'Reels';
+  return 'Shorts';
+}
+
+function buildSparkPath(values: number[]) {
+  if (values.length === 0) return { line: 'M0 22 L100 22', area: 'M0 22 L100 22 L100 26 L0 26Z' };
+  const pts = values.length === 1 ? [values[0], values[0]] : values;
+  const min = Math.min(...pts);
+  const max = Math.max(...pts);
+  const span = max - min || 1;
+  const coords = pts.map((v, i) => {
+    const x = (i / (pts.length - 1)) * 100;
+    const y = 22 - ((v - min) / span) * 19;
+    return `${x.toFixed(1)} ${y.toFixed(1)}`;
+  });
+  const line = `M${coords.join(' L')}`;
+  return { line, area: `${line} L100 26 L0 26Z` };
+}
+
+function eyebrowText(offset: number) {
+  if (offset === 0) return 'Live · ziua lansării';
+  if (offset > 0) return `Live · ziua ${offset} după lansare`;
+  return `În curând · ${Math.abs(offset)} zile până la lansare`;
+}
+
+function taskDayLabel(task: ReleaseTask, offset: number) {
+  if (task.done) return 'Bifat';
+  if (task.offsetDays === offset) return 'Azi';
+  if (task.offsetDays < offset) return 'Restant';
+  if (task.offsetDays > 0) return `Ziua ${task.offsetDays}`;
+  if (task.offsetDays === 0) return 'Lansare';
+  return `Cu ${Math.abs(task.offsetDays)}z înainte`;
+}
+
+function StatsBar({
+  bounty,
+  report,
+  loading,
+  error,
+  onRetry,
+}: {
+  bounty: Bounty;
+  report: ReportResponse | undefined;
+  loading: boolean;
+  error: Error | null;
+  onRetry: () => void;
+}) {
+  const gradId = useId();
+
+  if (loading) {
+    return (
+      <section className="ov-stats glass" aria-label="Statistici campanie">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="ov-st">
+            <Skeleton className="h-3 w-20" />
+            <Skeleton className="mt-2 h-8 w-24" />
+            <Skeleton className="mt-2 h-3 w-28" />
+            <Skeleton className="mt-3 h-6 w-full" />
+          </div>
+        ))}
+      </section>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="mt-8">
+        <ErrorState message={error.message} onRetry={onRetry} />
+      </div>
+    );
+  }
+
+  const viewsTotal = report ? report.views.reduce((sum, p) => sum + p.views, 0) : 0;
   const pct = bounty.budget > 0 ? Math.min(100, Math.round((100 * bounty.spent) / bounty.budget)) : 0;
+  const viewsSpark = buildSparkPath((report?.views ?? []).map((p) => p.views));
+  const streamsSpark = buildSparkPath((report?.streams ?? []).slice(-14).map((p) => p.streams));
+
+  return (
+    <section className="ov-stats glass" aria-label="Statistici campanie">
+      <div className="ov-st">
+        <div className="ov-st-l">Views aprobate</div>
+        <div className="ov-st-v">{fmtCompact(viewsTotal)}</div>
+        <div className="ov-st-h">
+          <span className="ov-up">{report?.topClippers.length ?? 0}</span> clipperi activi
+        </div>
+        <svg viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id={gradId} x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0" stopColor="var(--acc)" stopOpacity=".35" />
+              <stop offset="1" stopColor="var(--acc)" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <path d={viewsSpark.area} fill={`url(#${gradId})`} />
+          <path d={viewsSpark.line} fill="none" stroke="var(--acc)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+        </svg>
+      </div>
+
+      <div className="ov-st">
+        <div className="ov-st-l">Lift streaming</div>
+        <div className="ov-st-v">{report ? fmtPercent(report.lift) : '—'}</div>
+        <div className="ov-st-h">vs. ultimele 28 zile</div>
+        <svg viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true">
+          <path d={streamsSpark.area} fill={`url(#${gradId})`} />
+          <path d={streamsSpark.line} fill="none" stroke="var(--acc)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+        </svg>
+      </div>
+
+      <div className="ov-st">
+        <div className="ov-st-l">Buget plătit</div>
+        <div className="ov-st-v">{fmtMoney(bounty.spent, true)}</div>
+        <div className="ov-st-h">
+          din {fmtMoney(bounty.budget)} · {pct}%
+        </div>
+        <svg viewBox="0 0 100 26" aria-hidden="true">
+          <rect y="14" width="100" height="5" rx="2.5" fill="var(--line-glass)" />
+          <rect y="14" width={pct} height="5" rx="2.5" fill="var(--acc)" />
+        </svg>
+      </div>
+
+      <div className="ov-st">
+        <div className="ov-st-l">CPM efectiv</div>
+        <div className="ov-st-v">{report && report.cpm !== null ? fmtMoney(report.cpm, true) : '—'}</div>
+        <div className="ov-st-h">la 1.000 views</div>
+        <svg viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 6 L20 9 L40 12 L60 15 L80 18 L100 19" fill="none" stroke="var(--fg-3)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+        </svg>
+      </div>
+    </section>
+  );
+}
+
+function TopClipsSection({
+  bountyId,
+  coverUrl,
+  report,
+  loading,
+  error,
+  onRetry,
+}: {
+  bountyId: string;
+  coverUrl: string;
+  report: ReportResponse | undefined;
+  loading: boolean;
+  error: Error | null;
+  onRetry: () => void;
+}) {
+  const top = report?.topClippers.slice(0, 4) ?? [];
+
+  return (
+    <section aria-label="Top clipuri">
+      <h2 className="ov-h2">
+        Top clipuri <Link to={`/bounties/${bountyId}`}>Vezi toate</Link>
+      </h2>
+
+      {loading ? (
+        <div className="ov-clips">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i}>
+              <Skeleton className="aspect-[4/5] w-full rounded-[14px]" />
+              <Skeleton className="mt-2.5 h-4 w-24" />
+              <Skeleton className="mt-1 h-3 w-28" />
+            </div>
+          ))}
+        </div>
+      ) : error ? (
+        <ErrorState message={error.message} onRetry={onRetry} />
+      ) : top.length === 0 ? (
+        <EmptyState
+          title="Niciun clip aprobat încă"
+          description="Aprobă primele clipuri din bounty pentru a vedea topul creatorilor."
+          action={
+            <Link to={`/bounties/${bountyId}`} className="ov-btn ov-btn-p">
+              Deschide bounty-ul
+            </Link>
+          }
+        />
+      ) : (
+        <div className="ov-clips">
+          {top.map((item, idx) => (
+            <Link key={item.clipper.id} to={`/bounties/${bountyId}`} className="ov-clip">
+              <div className="ov-th" style={{ background: CLIP_GRADIENTS[idx % CLIP_GRADIENTS.length] }}>
+                <img src={coverUrl} alt="" className="ov-th-img" loading="lazy" />
+                <span className="ov-th-rk">#{idx + 1}</span>
+                <span className="ov-th-v">{fmtCompact(item.views)}</span>
+              </div>
+              <b>{item.clipper.handle}</b>
+              <span className="ov-clip-meta">
+                {platformLabel(item.clipper.platform)} · {fmtMoney(item.payout, true)}
+              </span>
+            </Link>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function TodaySection({ offset }: { offset: number }) {
+  const timeline = useTimeline();
+  const toggleTask = useToggleTask();
+
+  const tasks = (timeline.data ?? [])
+    .slice()
+    .sort((a, b) => Number(a.done) - Number(b.done) || a.offsetDays - b.offsetDays)
+    .slice(0, 4);
+
+  return (
+    <section aria-label="Azi">
+      <h2 className="ov-h2">
+        Azi <Link to="/timeline">Timeline</Link>
+      </h2>
+
+      {timeline.isLoading ? (
+        <div className="ov-list glass py-3 space-y-3">
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} className="h-6 w-full" />
+          ))}
+        </div>
+      ) : timeline.isError ? (
+        <ErrorState message={timeline.error.message} onRetry={() => void timeline.refetch()} />
+      ) : tasks.length === 0 ? (
+        <EmptyState title="Nicio sarcină în timeline" description="Adaugă pași de lansare din pagina Timeline." />
+      ) : (
+        <div className="ov-list glass">
+          {tasks.map((task) => {
+            const isNow = !task.done && task.offsetDays <= offset;
+            return (
+              <div key={task.id} className={`ov-it${isNow ? ' ov-now' : ''}`}>
+                <button
+                  type="button"
+                  className="ov-ck"
+                  aria-pressed={task.done}
+                  aria-label={task.done ? `Debifează ${task.title}` : `Bifează ${task.title}`}
+                  disabled={toggleTask.isPending}
+                  onClick={() => toggleTask.mutate(task.id)}
+                >
+                  {task.done && (
+                    <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2.2">
+                      <path d="M2 6.5L4.8 9.2L10 3.2" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  )}
+                </button>
+                <span className={task.done ? 'ov-it-done' : undefined}>{task.title}</span>
+                <span className="ov-it-day">{taskDayLabel(task, offset)}</span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function ActiveCampaignSections({
+  bounty,
+  coverUrl,
+}: {
+  bounty: Bounty;
+  coverUrl: string;
+}) {
+  const report = useReport(bounty.id);
 
   return (
     <>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Kpi
-          label="Approved views"
-          value={viewsTotal !== null ? fmtCompact(viewsTotal) : '—'}
-          hint={report.data ? `CPM ${report.data.cpm !== null ? fmtMoney(report.data.cpm, true) : '—'}` : 'Loading report…'}
-        />
-        <Kpi
-          label="Streaming lift"
-          value={report.data ? fmtPercent(report.data.lift) : '—'}
-          hint="daily streams vs 28-day baseline"
-        />
-        <Kpi
-          label="Budget spent"
-          value={fmtMoney(bounty.spent, true)}
-          hint={`of ${fmtMoney(bounty.budget)} · ${pct}% used`}
-        />
-        <Kpi
-          label="Ends"
-          value={fmtDate(bounty.endsAt)}
-          hint={`${bounty.platforms.length} platforms active`}
-        />
-      </div>
-
-      <Card
-        title="Active campaign"
-        actions={
-          <div className="flex items-center gap-2">
-            <ButtonLink to={`/bounties/${bounty.id}/report`} variant="secondary">
-              Campaign report
-            </ButtonLink>
-            <ButtonLink to={`/bounties/${bounty.id}`} variant="primary">
-              Review clips
-            </ButtonLink>
-          </div>
-        }
-      >
-        <div className="grid gap-6 md:grid-cols-2">
-          <div className="space-y-3">
-            <div className="flex items-center gap-2">
-              <span className="text-base font-semibold">{bounty.title}</span>
-              <Badge tone="success">Active</Badge>
-            </div>
-            <p className="text-sm text-ink-muted">{bounty.brief}</p>
-            <div className="flex flex-wrap gap-2">
-              {bounty.platforms.map((p) => (
-                <Badge key={p.platform} tone="neutral">
-                  {p.platform} · {fmtRate(p.ratePer1k)}/1k (cap {fmtMoney(p.maxPayout)})
-                </Badge>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex flex-col justify-between gap-3 rounded border border-line bg-canvas/50 p-4">
-            <div className="flex items-baseline justify-between gap-2">
-              <span className="text-xs font-medium uppercase tracking-wide text-ink-muted">Budget progress</span>
-              <span className="font-mono text-sm font-semibold tabular-nums">
-                {fmtMoney(bounty.spent, true)} / {fmtMoney(bounty.budget)}
-              </span>
-            </div>
-            <div className="h-2 w-full overflow-hidden rounded bg-black/10">
-              <div className="h-full rounded bg-brand transition-all" style={{ width: `${pct}%` }} />
-            </div>
-            <div className="flex items-center justify-between text-xs text-ink-muted">
-              <span>Started {fmtDate(bounty.startsAt)}</span>
-              <span>Ends {fmtDate(bounty.endsAt)}</span>
-            </div>
-          </div>
-        </div>
-      </Card>
+      <StatsBar
+        bounty={bounty}
+        report={report.data}
+        loading={report.isLoading}
+        error={report.error}
+        onRetry={() => void report.refetch()}
+      />
+      <TopClipsSection
+        bountyId={bounty.id}
+        coverUrl={coverUrl}
+        report={report.data}
+        loading={report.isLoading}
+        error={report.error}
+        onRetry={() => void report.refetch()}
+      />
     </>
+  );
+}
+
+function ActiveHeroLead({ bounty }: { bounty: Bounty }) {
+  const report = useReport(bounty.id);
+  const detail = useBounty(bounty.id);
+
+  const viewsTotal = report.data ? report.data.views.reduce((s, p) => s + p.views, 0) : null;
+  const pendingCount = detail.data ? detail.data.submissions.filter((s) => s.status === 'submitted').length : null;
+  const days = report.data?.views.length ?? 0;
+
+  return (
+    <p className="ov-lead">
+      {viewsTotal !== null ? (
+        <>
+          <b>{fmtCompact(viewsTotal)} views</b> aprobate{days > 0 ? ` în ${days} zile` : ''}
+          {report.data?.lift !== null && report.data?.lift !== undefined ? (
+            <>
+              {' '}
+              și <b>{fmtPercent(report.data.lift)}</b> streaming.
+            </>
+          ) : (
+            '.'
+          )}
+        </>
+      ) : (
+        <>Campania activă <b>{bounty.title}</b> rulează acum.</>
+      )}
+      {pendingCount !== null && pendingCount > 0 ? ` Ai ${pendingCount} clipuri noi de revizuit.` : ''}
+    </p>
   );
 }
 
@@ -98,6 +339,43 @@ export function OverviewPage() {
   const release = useRelease();
   const hooks = useHooks();
   const bounties = useBounties();
+
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [playing, setPlaying] = useState(false);
+
+  const chosen = hooks.data?.find((h) => h.chosen) ?? hooks.data?.[0] ?? null;
+  const active = bounties.data?.find((b) => b.status === 'active') ?? null;
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio || !chosen) return;
+    const onTime = () => {
+      if (audio.currentTime >= chosen.endSec) {
+        audio.pause();
+        setPlaying(false);
+      }
+    };
+    const onEnded = () => setPlaying(false);
+    audio.addEventListener('timeupdate', onTime);
+    audio.addEventListener('ended', onEnded);
+    return () => {
+      audio.removeEventListener('timeupdate', onTime);
+      audio.removeEventListener('ended', onEnded);
+    };
+  }, [chosen]);
+
+  const togglePlay = () => {
+    const audio = audioRef.current;
+    if (!audio || !chosen) return;
+    if (playing) {
+      audio.pause();
+      setPlaying(false);
+    } else {
+      audio.currentTime = chosen.startSec;
+      void audio.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
+    }
+  };
+
   const loading = release.isLoading || hooks.isLoading || bounties.isLoading;
   const error = release.error ?? hooks.error ?? bounties.error;
   const retry = () => {
@@ -106,96 +384,122 @@ export function OverviewPage() {
     if (bounties.isError) void bounties.refetch();
   };
 
-  const chosen = hooks.data?.find((h) => h.chosen) ?? null;
-  const active = bounties.data?.find((b) => b.status === 'active') ?? null;
-
-  const header = (
-    <div className="flex items-center justify-between gap-3">
-      <div>
-        <h1 className="text-xl font-semibold">Release Room</h1>
-        <p className="text-sm text-ink-muted">Release overview and active clipping campaign.</p>
-      </div>
-      <ButtonLink to="/hooks" variant="secondary">
-        Hook Studio
-      </ButtonLink>
-    </div>
-  );
-
   if (loading) {
     return (
-      <div className="space-y-4">
-        {header}
-        <Skeleton className="h-28" />
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="space-y-8">
+        <div className="ov-hero">
+          <div className="ov-hero-copy space-y-3">
+            <Skeleton className="h-4 w-44" />
+            <Skeleton className="h-12 w-80" />
+            <Skeleton className="h-5 w-96" />
+            <div className="flex gap-3 pt-2">
+              <Skeleton className="h-10 w-40 rounded-full" />
+              <Skeleton className="h-10 w-36 rounded-full" />
+            </div>
+          </div>
+          <Skeleton className="ov-art" />
+        </div>
+        <Skeleton className="h-32 rounded-[18px]" />
+        <div className="ov-clips">
           {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-24" />
+            <Skeleton key={i} className="aspect-[4/5] rounded-[14px]" />
           ))}
         </div>
-        <Skeleton className="h-44" />
       </div>
     );
   }
 
   if (error) {
-    return (
-      <div className="space-y-4">
-        {header}
-        <ErrorState message={error.message} onRetry={retry} />
-      </div>
-    );
+    return <ErrorState message={error.message} onRetry={retry} />;
   }
 
   if (!release.data) {
-    return <EmptyState title="No release" description="Seed has not run — run `./dev reset`, then `./dev start`." />;
+    return <EmptyState title="Nicio lansare" description="Rulează `./dev reset`, apoi `./dev start` pentru a încărca datele." />;
   }
 
   const offset = daysSince(release.data.releaseDate);
 
   return (
-    <div className="space-y-4">
-      {header}
+    <div>
+      {release.data.audioUrl && <audio ref={audioRef} src={release.data.audioUrl} preload="none" />}
 
-      <section className="glass relative overflow-hidden rounded px-6 py-8 text-ink">
-        <div className="flex flex-wrap items-end gap-5">
-          <img src={release.data.coverUrl} alt={release.data.title} className="h-28 w-28 rounded border border-line object-cover shadow-lg" />
-          <div className="min-w-0 space-y-2">
-            <div className="text-xs font-medium uppercase tracking-wide text-ink-muted">Release</div>
-            <div className="text-3xl font-semibold leading-tight text-ink">{release.data.title}</div>
-            <div className="text-sm text-ink-muted">
-              {release.data.artist.name} · Released {fmtDate(release.data.releaseDate)}
-            </div>
-            {chosen && (
-              <div className="inline-flex items-center gap-2 rounded border border-line bg-surface/60 px-3 py-1 text-xs font-medium text-ink">
-                Hook {chosen.score}/100 · {chosen.label} {fmtWindow(chosen.startSec, chosen.endSec)}
-              </div>
+      <section className="ov-hero">
+        <div className="ov-hero-copy">
+          <div className="ov-eyebrow">
+            <span className="ov-pulse" />
+            {eyebrowText(offset)}
+          </div>
+          <h1 className="ov-h1">
+            {release.data.title} <span>{active ? 'crește.' : 'e gata.'}</span>
+          </h1>
+          {active ? (
+            <ActiveHeroLead bounty={active} />
+          ) : (
+            <p className="ov-lead">
+              <b>{release.data.title}</b> de {release.data.artist.name} este gata de promovare. Lansează primul bounty pentru a porni campania de clipping.
+            </p>
+          )}
+          <div className="ov-act">
+            {active ? (
+              <Link to={`/bounties/${active.id}`} className="ov-btn ov-btn-p">
+                Revizuiește clipurile
+              </Link>
+            ) : (
+              <Link to="/bounties/new" className="ov-btn ov-btn-p">
+                Lansează bounty
+              </Link>
             )}
+            <Link to="/hooks" className="ov-btn">
+              Hook Studio
+            </Link>
           </div>
-          <div className="ml-auto rounded border border-line bg-surface/60 px-4 py-3 text-right text-ink">
-            <div className="font-mono text-3xl font-semibold tabular-nums">{fmtOffset(offset)}</div>
-            <div className="text-xs text-ink-muted">
-              {offset === 0 ? 'release day' : offset > 0 ? 'days since release' : 'days until release'}
-            </div>
-          </div>
+        </div>
+
+        <div className="ov-art">
+          <img src={release.data.coverUrl} alt={release.data.title} className="ov-art-img" />
+          {chosen && (
+            <button
+              type="button"
+              className="ov-play glass"
+              onClick={togglePlay}
+              aria-label={playing ? 'Oprește preview hook' : `Redă hook ${fmtTime(chosen.startSec)}`}
+            >
+              <div className="ov-play-meta">
+                <b>Hook {fmtTime(chosen.startSec)}</b>
+                <span>„{chosen.lyricLine}”</span>
+              </div>
+              <div className="ov-bars" data-paused={!playing}>
+                <i />
+                <i />
+                <i />
+                <i />
+              </div>
+            </button>
+          )}
         </div>
       </section>
 
       {active ? (
-        <ActiveCampaignBlock bounty={active} />
+        <ActiveCampaignSections bounty={active} coverUrl={release.data.coverUrl} />
       ) : (
-        <EmptyState
-          title="No active campaign"
-          description={
-            chosen
-              ? `Launch a bounty on ${chosen.label} (${fmtWindow(chosen.startSec, chosen.endSec)}) to start clipping.`
-              : 'Pick a hook in Hook Studio and launch a bounty to start clipping.'
-          }
-          action={
-            <ButtonLink to="/bounties/new" variant="primary">
-              Launch bounty
-            </ButtonLink>
-          }
-        />
+        <div className="mt-10">
+          <EmptyState
+            title="Nicio campanie activă"
+            description={
+              chosen
+                ? `Lansează un bounty pe hook-ul de la ${fmtTime(chosen.startSec)} pentru a începe campania de clipping.`
+                : 'Alege un hook în Hook Studio și lansează un bounty pentru a începe.'
+            }
+            action={
+              <Link to="/bounties/new" className="ov-btn ov-btn-p">
+                Lansează bounty
+              </Link>
+            }
+          />
+        </div>
       )}
+
+      <TodaySection offset={offset} />
     </div>
   );
 }
