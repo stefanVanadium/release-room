@@ -94,7 +94,7 @@ export function HooksPage() {
         </>
       )}
 
-      <div className="sticky bottom-3 z-20">
+      <div className={selectedHook ? "sticky bottom-20 z-20 sm:bottom-3" : "sm:sticky sm:bottom-3 sm:z-20"}>
         <Card title={t("hooks.previewPlayer")}>
           {release.isLoading ? (
             <Skeleton className="h-10" />
