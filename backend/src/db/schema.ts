@@ -1,0 +1,100 @@
+import { integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import type { HookScores, PlatformRate } from '@rr/shared/types';
+
+export const artists = sqliteTable('artists', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  imageUrl: text('image_url').notNull(),
+});
+
+export const releases = sqliteTable('releases', {
+  id: text('id').primaryKey(),
+  artistId: text('artist_id').notNull(),
+  title: text('title').notNull(),
+  releaseDate: text('release_date').notNull(),
+  coverUrl: text('cover_url').notNull(),
+  audioUrl: text('audio_url').notNull(),
+  lyrics: text('lyrics').notNull(),
+});
+
+export const hooks = sqliteTable('hooks', {
+  id: text('id').primaryKey(),
+  releaseId: text('release_id').notNull(),
+  startSec: integer('start_sec').notNull(),
+  endSec: integer('end_sec').notNull(),
+  label: text('label', { enum: ['drop', 'chorus', 'pre-chorus', 'verse'] }).notNull(),
+  score: integer('score').notNull(),
+  scores: text('scores', { mode: 'json' }).$type<HookScores>().notNull(),
+  lyricLine: text('lyric_line').notNull(),
+  chosen: integer('chosen', { mode: 'boolean' }).notNull(),
+});
+
+export const bounties = sqliteTable('bounties', {
+  id: text('id').primaryKey(),
+  releaseId: text('release_id').notNull(),
+  hookId: text('hook_id').notNull(),
+  title: text('title').notNull(),
+  brief: text('brief').notNull(),
+  status: text('status', { enum: ['draft', 'active', 'ended'] }).notNull(),
+  platforms: text('platforms', { mode: 'json' }).$type<PlatformRate[]>().notNull(),
+  rules: text('rules', { mode: 'json' }).$type<string[]>().notNull(),
+  budget: real('budget').notNull(),
+  spent: real('spent').notNull(),
+  startsAt: text('starts_at').notNull(),
+  endsAt: text('ends_at').notNull(),
+});
+
+export const clippers = sqliteTable('clippers', {
+  id: text('id').primaryKey(),
+  handle: text('handle').notNull(),
+  platform: text('platform', { enum: ['tiktok', 'instagram', 'youtube'] }).notNull(),
+  followers: integer('followers').notNull(),
+  token: text('token').notNull().unique(),
+});
+
+export const submissions = sqliteTable('submissions', {
+  id: text('id').primaryKey(),
+  bountyId: text('bounty_id').notNull(),
+  clipperId: text('clipper_id').notNull(),
+  url: text('url').notNull(),
+  platform: text('platform', { enum: ['tiktok', 'instagram', 'youtube'] }).notNull(),
+  views: integer('views').notNull(),
+  likes: integer('likes').notNull(),
+  botScore: integer('bot_score').notNull(),
+  flagged: integer('flagged', { mode: 'boolean' }).notNull(),
+  status: text('status', { enum: ['submitted', 'approved', 'rejected'] }).notNull(),
+  estimatedPayout: real('estimated_payout').notNull(),
+  payout: real('payout'),
+  submittedAt: text('submitted_at').notNull(),
+});
+
+export const viewPoints = sqliteTable('view_points', {
+  bountyId: text('bounty_id').notNull(),
+  date: text('date').notNull(),
+  views: integer('views').notNull(),
+});
+
+export const streamPoints = sqliteTable('stream_points', {
+  releaseId: text('release_id').notNull(),
+  date: text('date').notNull(),
+  streams: integer('streams').notNull(),
+});
+
+export const releaseTasks = sqliteTable('release_tasks', {
+  id: text('id').primaryKey(),
+  releaseId: text('release_id').notNull(),
+  phase: text('phase').notNull(),
+  title: text('title').notNull(),
+  offsetDays: integer('offset_days').notNull(),
+  required: integer('required', { mode: 'boolean' }).notNull(),
+  done: integer('done', { mode: 'boolean' }).notNull(),
+});
+
+export const soundSnapshots = sqliteTable('sound_snapshots', {
+  id: text('id').primaryKey(),
+  soundName: text('sound_name').notNull(),
+  artist: text('artist').notNull(),
+  uses: integer('uses').notNull(),
+  delta24h: integer('delta_24h').notNull(),
+  date: text('date').notNull(),
+});

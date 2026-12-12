@@ -1,0 +1,32 @@
+import Database from 'better-sqlite3';
+import { drizzle } from 'drizzle-orm/better-sqlite3';
+import { mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import * as schema from './schema';
+
+// DB_PATH=':memory:' is used by tests.
+export const DB_PATH = process.env.DB_PATH ?? fileURLToPath(new URL('../../data/app.db', import.meta.url));
+
+const DDL = `
+CREATE TABLE IF NOT EXISTS artists (id TEXT PRIMARY KEY, name TEXT NOT NULL, image_url TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS releases (id TEXT PRIMARY KEY, artist_id TEXT NOT NULL, title TEXT NOT NULL, release_date TEXT NOT NULL, cover_url TEXT NOT NULL, audio_url TEXT NOT NULL, lyrics TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS hooks (id TEXT PRIMARY KEY, release_id TEXT NOT NULL, start_sec INTEGER NOT NULL, end_sec INTEGER NOT NULL, label TEXT NOT NULL, score INTEGER NOT NULL, scores TEXT NOT NULL, lyric_line TEXT NOT NULL, chosen INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS bounties (id TEXT PRIMARY KEY, release_id TEXT NOT NULL, hook_id TEXT NOT NULL, title TEXT NOT NULL, brief TEXT NOT NULL, status TEXT NOT NULL, platforms TEXT NOT NULL, rules TEXT NOT NULL, budget REAL NOT NULL, spent REAL NOT NULL, starts_at TEXT NOT NULL, ends_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS clippers (id TEXT PRIMARY KEY, handle TEXT NOT NULL, platform TEXT NOT NULL, followers INTEGER NOT NULL, token TEXT NOT NULL UNIQUE);
+CREATE TABLE IF NOT EXISTS submissions (id TEXT PRIMARY KEY, bounty_id TEXT NOT NULL, clipper_id TEXT NOT NULL, url TEXT NOT NULL, platform TEXT NOT NULL, views INTEGER NOT NULL, likes INTEGER NOT NULL, bot_score INTEGER NOT NULL, flagged INTEGER NOT NULL, status TEXT NOT NULL, estimated_payout REAL NOT NULL, payout REAL, submitted_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS view_points (bounty_id TEXT NOT NULL, date TEXT NOT NULL, views INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS stream_points (release_id TEXT NOT NULL, date TEXT NOT NULL, streams INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS release_tasks (id TEXT PRIMARY KEY, release_id TEXT NOT NULL, phase TEXT NOT NULL, title TEXT NOT NULL, offset_days INTEGER NOT NULL, required INTEGER NOT NULL, done INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS sound_snapshots (id TEXT PRIMARY KEY, sound_name TEXT NOT NULL, artist TEXT NOT NULL, uses INTEGER NOT NULL, delta_24h INTEGER NOT NULL, date TEXT NOT NULL);
+`;
+
+export function openDb() {
+  if (DB_PATH !== ':memory:') mkdirSync(dirname(DB_PATH), { recursive: true });
+  const sqlite = new Database(DB_PATH);
+  sqlite.pragma('journal_mode = WAL');
+  sqlite.exec(DDL);
+  return drizzle(sqlite, { schema });
+}
+export type Db = ReturnType<typeof openDb>;
+export { schema };
