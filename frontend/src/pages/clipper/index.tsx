@@ -1,7 +1,7 @@
 import { useT } from '../../lib/i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Heart, MessageSquare, Play, Square } from 'lucide-react';
-import { useParams } from 'react-router';
+import { useParams, useSearchParams } from 'react-router';
 import type { Bounty, Hook, Submission, SubmissionComment } from '@rr/shared/types';
 import { useClipperHome, useClipperSubmissions, useHooks, useRelease, useSubmitClip } from '../../api';
 import { Badge } from '../../components/Badge';
@@ -235,12 +235,14 @@ export function ClipperPage() {
   const t = useT();
   const { token = '' } = useParams();
   const clipInputRef = useRef<HTMLInputElement>(null);
+  const [searchParams] = useSearchParams();
   const home = useClipperHome(token);
   const subs = useClipperSubmissions(token);
   const release = useRelease();
   const hooks = useHooks();
 
-  const bounty = home.data?.bounties[0];
+  const bountyParam = searchParams.get('bounty');
+  const bounty = (bountyParam ? home.data?.bounties.find((b) => b.id === bountyParam) : undefined) ?? home.data?.bounties[0];
   const mySubs = (subs.data ?? []).filter((sub) => !bounty || sub.bountyId === bounty.id);
   const hook = useMemo(
     () => hooks.data?.find((h) => h.id === bounty?.hookId) ?? hooks.data?.find((h) => h.chosen) ?? hooks.data?.[0],
@@ -365,7 +367,7 @@ export function ClipperPage() {
         )}
       </Card>
 
-      {bounty && <SubmitForm token={token} bounty={bounty} exhausted={exhausted} inputRef={clipInputRef} />}
+      {bounty && <SubmitForm key={bounty.id} token={token} bounty={bounty} exhausted={exhausted} inputRef={clipInputRef} />}
 
       <Card title={mySubs.length > 0 ? t('clipper.yourClipsCount', { count: mySubs.length }) : t('clipper.yourClips')}>
         {subs.isLoading ? (
