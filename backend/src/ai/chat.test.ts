@@ -98,6 +98,37 @@ describe('AI chat', () => {
       await app.close();
     }
   });
+  it('returns a read-only brief from live bounty data and instructs the model to verify facts', async () => {
+    vi.stubEnv('ANTHROPIC_API_KEY', 'test-key');
+    vi.stubEnv('DEMO_REPLAY', '0');
+    const app = buildApp();
+    try {
+      const detail = (await app.inject('/api/bounties/bounty-1')).json();
+      stream.mockReturnValueOnce({ on: vi.fn(), finalMessage: async () => ({ stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'draft', name: 'draft_brief', input: { bountyId: detail.id } }] }) })
+        .mockReturnValueOnce({ on: vi.fn(), finalMessage: async () => ({ stop_reason: 'end_turn', content: [] }) });
+      const response = await app.inject({ method: 'POST', url: '/api/ai/chat', payload });
+      expect(response.body).toContain('"name":"draft_brief"');
+      expect(response.body).not.toContain('event: confirm');
+      const request = stream.mock.calls[0][0];
+      expect(request.tools).toContainEqual(expect.objectContaining({ name: 'draft_brief' }));
+      for (const route of ['/', '/hooks', '/bounties', '/bounties/new', '/bounties/:id', '/bounties/:id/report', '/timeline', '/radar', '/how-to', '/settings']) expect(request.system).toContain(route);
+      expect(request.system).toContain('Contextul paginii indică doar locația');
+      expect(request.system).toContain('consultă uneltele pentru cifre și statusuri actuale');
+      expect(request.system).toContain('necunoscute când nu sunt disponibile');
+      const result = JSON.parse(stream.mock.calls[1][0].messages.at(-1).content[0].content);
+      expect(result.bountyId).toBe(detail.id);
+      expect(result.brief).toContain(detail.title);
+      expect(result.brief).toContain(detail.brief);
+      for (const platform of detail.platforms) expect(result.brief).toContain(platform.platform);
+      for (const rule of detail.rules) expect(result.brief).toContain(rule);
+      expect((await app.inject('/api/bounties/bounty-1')).json()).toEqual(detail);
+      const { tools } = await import('./tools');
+      const draft = tools.find((tool) => tool.name === 'draft_brief')!;
+      expect(draft.mutates).toBe(false);
+      expect(draft.input.safeParse({ bountyId: '' }).success).toBe(false);
+    } finally { await app.close(); }
+  });
+
   it('replays the scenario offline with real tools and confirmations', async () => {
     vi.stubEnv('ANTHROPIC_API_KEY', '');
     vi.stubEnv('DEMO_REPLAY', '1');
