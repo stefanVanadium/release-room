@@ -32,18 +32,18 @@ const statusTone = { submitted: 'warning', approved: 'success', rejected: 'dange
 
 function SubmissionRow({ sub }: { sub: Submission }) {
   return (
-    <li className="flex items-center justify-between gap-3 border-b border-line py-2 last:border-0">
+    <li className="flex items-center justify-between gap-3 border-b border-[var(--line-glass)] py-3 last:border-0">
       <div className="min-w-0">
-        <div className="truncate text-sm">{sub.url.replace(/^https?:\/\/(www\.)?/, '')}</div>
-        <div className="text-xs text-ink-muted">
+        <div className="truncate text-sm text-[var(--fg)]">{sub.url.replace(/^https?:\/\/(www\.)?/, '')}</div>
+        <div className="text-xs text-[var(--fg-2)]">
           {fmtDate(sub.submittedAt)} · {fmtNumber(sub.views)} views
         </div>
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1">
         <Badge tone={statusTone[sub.status]}>{sub.status}</Badge>
-        <span className="font-mono text-sm tabular-nums">
+        <span className="font-mono text-sm tabular-nums text-[var(--fg)]">
           {sub.payout === null ? (
-            <span className="text-ink-muted">≈ {fmtMoney(sub.estimatedPayout, true)}</span>
+            <span className="text-[var(--fg-2)]">≈ {fmtMoney(sub.estimatedPayout, true)}</span>
           ) : (
             fmtMoney(sub.payout, true)
           )}
@@ -140,14 +140,14 @@ function SubmitForm({ token, bounty, exhausted }: { token: string; bounty: Bount
         }}
       >
         <label className="block text-sm">
-          <span className="mb-1 block text-xs font-medium uppercase tracking-wide text-ink-muted">Platform</span>
+          <span className="mb-1.5 block text-xs font-medium text-[var(--fg-2)]">Platform</span>
           <select
-            className="h-11 w-full rounded border border-[var(--line-glass)] bg-[var(--glass-2)] px-3 text-sm text-[var(--fg)]"
+            className="h-11 w-full rounded-xl border border-[var(--line-glass)] bg-[var(--glass-2)] px-3 text-sm text-[var(--fg)] focus:border-[var(--acc)] focus:outline-none"
             value={platform}
             onChange={(e) => setPlatform(e.target.value as typeof platform)}
           >
             {bounty.platforms.map((p) => (
-              <option key={p.platform} value={p.platform}>
+              <option key={p.platform} value={p.platform} className="bg-[var(--bg)] text-[var(--fg)]">
                 {p.platform} — {fmtRate(p.ratePer1k)}/1k views
               </option>
             ))}
@@ -155,11 +155,11 @@ function SubmitForm({ token, bounty, exhausted }: { token: string; bounty: Bount
         </label>
 
         <label className="block text-sm">
-          <span className="mb-1 block text-xs font-medium uppercase tracking-wide text-ink-muted">Clip link</span>
+          <span className="mb-1.5 block text-xs font-medium text-[var(--fg-2)]">Clip link</span>
           <input
             className={cx(
-              'h-11 w-full rounded border bg-[var(--glass-2)] px-3 text-sm text-[var(--fg)]',
-              error ? 'border-red-400' : 'border-[var(--line-glass)]',
+              'h-11 w-full rounded-xl border bg-[var(--glass-2)] px-3 text-sm text-[var(--fg)] placeholder:text-[var(--fg-3)] focus:border-[var(--acc)] focus:outline-none',
+              error ? 'border-rose-400' : 'border-[var(--line-glass)]',
             )}
             placeholder="https://tiktok.com/@you/video/..."
             inputMode="url"
@@ -170,10 +170,10 @@ function SubmitForm({ token, bounty, exhausted }: { token: string; bounty: Bount
             onBlur={() => setTouched(true)}
           />
         </label>
-        {error && <p className="text-sm text-red-700">{error}</p>}
-        {submit.isError && <p className="text-sm text-red-700">{submit.error.message}</p>}
+        {error && <p className="text-sm text-rose-400">{error}</p>}
+        {submit.isError && <p className="text-sm text-rose-400">{submit.error.message}</p>}
         {submit.isSuccess && submit.data && (
-          <p className="text-sm text-green-800">
+          <p className="text-sm text-emerald-400">
             Sent. Estimated earning: {fmtMoney(submit.data.estimatedPayout, true)} — paid after review.
           </p>
         )}

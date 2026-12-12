@@ -74,7 +74,7 @@ export function DropPage() {
       </Card>
 
       {poolCount > 0 && (
-        <div className="flex items-center gap-2 rounded border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-900">
+        <div className="glass flex items-center gap-2.5 rounded-[16px] border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-400">
           <PartyPopper className="h-4 w-4 shrink-0" />
           <span>Got it — your clip is in the pool.</span>
         </div>
@@ -107,24 +107,24 @@ export function DropPage() {
                   Change
                 </Button>
               </div>
-              {problem && <p className="text-sm text-red-700">{problem}</p>}
+              {problem && <p className="text-sm text-rose-400">{problem}</p>}
             </div>
           ) : (
             <button
               type="button"
               onClick={() => inputRef.current?.click()}
-              className="flex w-full flex-col items-center gap-2 rounded border border-dashed border-[var(--line-glass)] bg-[var(--glass-2)] px-4 py-8 text-sm text-[var(--fg-2)] transition-colors hover:bg-[var(--row-hover)]"
+              className="flex min-h-[120px] w-full flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-[var(--edge)] bg-[var(--glass-2)] px-4 py-8 text-sm text-[var(--fg-2)] transition-colors hover:bg-[var(--row-hover)] hover:text-[var(--fg)]"
             >
-              <Upload className="h-5 w-5" />
+              <Upload className="h-5 w-5 text-[var(--acc)]" />
               Pick a video or photo from your phone
-              <span className="text-xs">under {MAX_MB} MB</span>
+              <span className="text-xs text-[var(--fg-3)]">under {MAX_MB} MB</span>
             </button>
           )}
-          {touched && !file && <p className="mt-2 text-sm text-red-700">Choose the clip first.</p>}
+          {touched && !file && <p className="mt-2 text-sm text-rose-400">Choose the clip first.</p>}
         </Card>
 
         <Card title="Credit (optional)">
-          <label className="block text-xs font-medium uppercase tracking-wide text-ink-muted" htmlFor="handle">
+          <label className="block text-xs font-medium text-[var(--fg-2)]" htmlFor="handle">
             Your @ or name
           </label>
           <input
@@ -133,25 +133,25 @@ export function DropPage() {
             onChange={(e) => setHandle(e.target.value)}
             autoComplete="off"
             placeholder="@yourname"
-            className="mt-1 h-11 w-full rounded border border-[var(--line-glass)] bg-[var(--glass-2)] px-3 text-sm text-[var(--fg)]"
+            className="mt-1.5 h-11 w-full rounded-xl border border-[var(--line-glass)] bg-[var(--glass-2)] px-3 text-sm text-[var(--fg)] placeholder:text-[var(--fg-3)] focus:border-[var(--acc)] focus:outline-none"
           />
-          <p className="mt-2 text-xs text-ink-muted">So the team can credit you if your clip makes the edit.</p>
+          <p className="mt-2 text-xs text-[var(--fg-2)]">So the team can credit you if your clip makes the edit.</p>
         </Card>
 
         <Card title="Permission">
-          <label className="flex cursor-pointer items-start gap-3 text-sm">
+          <label className="flex min-h-[44px] cursor-pointer items-start gap-3 text-sm text-[var(--fg)]">
             <input
               type="checkbox"
               checked={consent}
               onChange={(e) => setConsent(e.target.checked)}
-              className="mt-0.5 h-5 w-5 shrink-0 rounded border-line accent-brand"
+              className="mt-0.5 h-5 w-5 shrink-0 rounded border-[var(--line-glass)] accent-[var(--acc)]"
             />
             <span>
               I filmed this and I let {SHOW.artist} and the label use it for marketing, on socials and in the
               official edit. Non-exclusive, no payment.
             </span>
           </label>
-          {touched && !consent && <p className="mt-2 text-sm text-red-700">We need your permission to use the clip.</p>}
+          {touched && !consent && <p className="mt-2 text-sm text-rose-400">We need your permission to use the clip.</p>}
         </Card>
 
         <Button type="submit" disabled={touched && !ready} className={cx('h-11 w-full', !ready && 'opacity-90')}>
