@@ -135,12 +135,12 @@ export function CopilotDock() {
         aria-expanded={open}
         aria-controls="copilot-panel"
         onClick={() => open ? hide() : setOpen(true)}
-        className={`fixed bottom-5 right-5 z-40 flex h-[52px] w-[52px] items-center justify-center rounded-full text-white shadow-lg transition-transform hover:scale-105 motion-reduce:transition-none ${loading ? 'motion-safe:animate-pulse' : ''}`}
+        className={`fixed bottom-5 right-5 z-40 flex h-[52px] w-[52px] items-center justify-center rounded-full text-white shadow-lg transition-transform hover:scale-105 motion-reduce:transition-none print:hidden ${loading ? 'motion-safe:animate-pulse' : ''}`}
         style={{ background: 'radial-gradient(circle at 35% 30%, #fff, var(--acc) 40%, var(--acc-2) 75%)', boxShadow: '0 0 24px -2px var(--acc)' }}
       >
         <Sparkles className="h-5 w-5" aria-hidden="true" />
       </button>
-      {open && <div className="fixed inset-0 z-40 bg-black/40 sm:hidden" onClick={hide} aria-hidden="true" />}
+      {open && <div className="fixed inset-0 z-40 bg-black/40 sm:hidden print:hidden" onClick={hide} aria-hidden="true" />}
       <aside
         id="copilot-panel"
         aria-label="Copilot"
