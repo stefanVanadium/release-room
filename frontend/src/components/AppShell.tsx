@@ -1,5 +1,5 @@
-import { BarChart3, BookOpen, CalendarClock, Disc3, LayoutDashboard, Megaphone, Radar, Settings, Sparkles } from 'lucide-react';
-import { Suspense, useEffect, useState, type ReactNode } from 'react';
+import { BarChart3, BookOpen, CalendarClock, Disc3, LayoutDashboard, Megaphone, Menu, Pin, PinOff, Radar, Settings, Sparkles } from 'lucide-react';
+import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import { useT } from '../lib/i18n';
 import { useCurrency } from '../lib/currency';
@@ -58,12 +58,79 @@ export function CopilotSlot({ children }: { children?: ReactNode }) {
   );
 }
 
+const SIDE_PINNED_KEY = 'rr-side-pinned';
+
+function readSidePinned(): boolean {
+  try {
+    return localStorage.getItem(SIDE_PINNED_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
 export function AppShell({ copilot }: { copilot?: ReactNode }) {
   const t = useT();
   useCurrency();
   const { data: release } = useRelease();
   const { data: bounties } = useBounties();
   const reportTarget = bounties?.find((b) => b.status === 'active') ?? bounties?.[0];
+
+  const [pinned, setPinned] = useState<boolean>(readSidePinned);
+  const [hovered, setHovered] = useState(false);
+  const [focusedWithin, setFocusedWithin] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const leaveTimerRef = useRef<number | null>(null);
+
+  const isExpanded = pinned || hovered || focusedWithin || mobileOpen;
+
+  const togglePin = () => {
+    setPinned((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(SIDE_PINNED_KEY, String(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
+
+  const handleMouseEnter = () => {
+    if (leaveTimerRef.current !== null) {
+      window.clearTimeout(leaveTimerRef.current);
+      leaveTimerRef.current = null;
+    }
+    setHovered(true);
+  };
+
+  const handleMouseLeave = () => {
+    if (leaveTimerRef.current !== null) {
+      window.clearTimeout(leaveTimerRef.current);
+    }
+    leaveTimerRef.current = window.setTimeout(() => {
+      setHovered(false);
+      leaveTimerRef.current = null;
+    }, 120);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (leaveTimerRef.current !== null) {
+        window.clearTimeout(leaveTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMobileOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileOpen]);
 
   const groups = [
     {
@@ -90,9 +157,27 @@ export function AppShell({ copilot }: { copilot?: ReactNode }) {
   ];
 
   return (
-    <div className="app-shell">
-      <aside className="app-side glass">
-        <div className="flex items-center gap-2.5 px-2 pb-3 pt-1.5">
+    <div className={cx('app-shell', pinned && 'is-pinned')}>
+      {mobileOpen && (
+        <div
+          aria-hidden="true"
+          onClick={() => setMobileOpen(false)}
+          className="fixed inset-0 z-30 bg-black/50 backdrop-blur-[2px] md:hidden"
+        />
+      )}
+
+      <aside
+        className={cx('app-side glass', isExpanded && 'is-expanded', mobileOpen && 'is-mobile-open')}
+        onMouseEnter={handleMouseEnter}
+        onMouseLeave={handleMouseLeave}
+        onFocus={() => setFocusedWithin(true)}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+            setFocusedWithin(false);
+          }
+        }}
+      >
+        <div className="flex items-center gap-2.5 px-1 pb-4 pt-1.5">
           <div
             className="h-[38px] w-[38px] shrink-0 rounded-lg"
             style={{
@@ -100,10 +185,20 @@ export function AppShell({ copilot }: { copilot?: ReactNode }) {
               boxShadow: '0 8px 20px -6px rgba(139,92,246,.6)',
             }}
           />
-          <div className="side-hide min-w-0">
+          <div className="side-hide min-w-0 flex-1">
             <b className="block truncate text-[13px] font-semibold text-[var(--fg)]">{release?.title ?? 'Neon Hearts'}</b>
             <span className="block truncate text-xs text-[var(--fg-2)]">{release?.artist.name ?? 'Mara Vane'}</span>
           </div>
+          <button
+            type="button"
+            onClick={togglePin}
+            aria-label={pinned ? 'Unpin sidebar' : 'Pin sidebar'}
+            aria-pressed={pinned}
+            title={pinned ? 'Unpin sidebar' : 'Pin sidebar'}
+            className="side-hide hidden h-7 w-7 shrink-0 items-center justify-center rounded-md text-[var(--fg-2)] transition-colors hover:bg-[var(--glass-2)] hover:text-[var(--fg)] md:inline-flex"
+          >
+            {pinned ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
+          </button>
         </div>
 
         <div className="side-hide mb-2 px-1">
@@ -124,9 +219,10 @@ export function AppShell({ copilot }: { copilot?: ReactNode }) {
                   to={to}
                   end={end}
                   title={label}
+                  onClick={() => setMobileOpen(false)}
                   className={({ isActive }) =>
                     cx(
-                      'side-link flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[13px] font-medium transition-colors',
+                      'side-link flex items-center gap-2.5 rounded-lg px-3 py-[7px] text-[13px] font-medium transition-colors',
                       isActive
                         ? 'text-[var(--fg)]'
                         : 'text-[var(--fg)]/85 hover:bg-[var(--glass-2)] hover:text-[var(--fg)]',
@@ -162,9 +258,10 @@ export function AppShell({ copilot }: { copilot?: ReactNode }) {
           <NavLink
             to="/settings"
             title={t('nav.settings')}
+            onClick={() => setMobileOpen(false)}
             className={({ isActive }) =>
               cx(
-                'side-link flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[13px] font-medium transition-colors',
+                'side-link flex items-center gap-2.5 rounded-lg px-3 py-[7px] text-[13px] font-medium transition-colors',
                 isActive
                   ? 'text-[var(--fg)]'
                   : 'text-[var(--fg)]/85 hover:bg-[var(--glass-2)] hover:text-[var(--fg)]',
@@ -196,7 +293,16 @@ export function AppShell({ copilot }: { copilot?: ReactNode }) {
       </aside>
 
       <main className="app-main">
-        <div className="mb-4 flex justify-end">
+        <div className="mb-4 flex items-center justify-between md:justify-end">
+          <button
+            type="button"
+            onClick={() => setMobileOpen((v) => !v)}
+            aria-label="Toggle navigation"
+            aria-expanded={mobileOpen}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--line-glass)] bg-[var(--glass-2)] text-[var(--fg)] transition-colors hover:border-[var(--acc)] md:hidden"
+          >
+            <Menu className="h-5 w-5" />
+          </button>
           <button
             type="button"
             onClick={() => askCopilot()}
