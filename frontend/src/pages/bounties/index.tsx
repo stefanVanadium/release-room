@@ -7,7 +7,8 @@ import { ErrorState } from '../../components/ErrorState';
 import { Skeleton } from '../../components/Skeleton';
 import { Table, type Column } from '../../components/Table';
 import type { Bounty } from '@rr/shared/types';
-import { budgetMoney, shortDate } from './wizard/fields';
+import { fmtDate, fmtMoney } from '../../components/format';
+import { PLATFORM_LABEL } from './wizard/fields';
 
 export { BountyNewPage } from './wizard';
 export { BountyDetailPage } from './detail';
@@ -25,14 +26,14 @@ const columns: Column<Bounty>[] = [
     ),
   },
   { key: 'status', header: 'Status', render: (b) => <Badge tone={STATUS_TONE[b.status]}>{b.status[0].toUpperCase() + b.status.slice(1)}</Badge> },
-  { key: 'platforms', header: 'Platforms', render: (b) => b.platforms.map((p) => p.platform).join(', ') },
+  { key: 'platforms', header: 'Platforms', render: (b) => b.platforms.map((p) => PLATFORM_LABEL[p.platform]).join(', ') },
   {
     key: 'budget',
     header: 'Budget',
     align: 'right',
-    render: (b) => `${budgetMoney(b.spent)} / ${budgetMoney(b.budget)}`,
+    render: (b) => `${fmtMoney(b.spent, true)} / ${fmtMoney(b.budget)}`,
   },
-  { key: 'ends', header: 'Ends', align: 'right', render: (b) => shortDate(b.endsAt) },
+  { key: 'ends', header: 'Ends', align: 'right', render: (b) => fmtDate(b.endsAt) },
 ];
 
 export function BountiesPage() {
@@ -40,8 +41,8 @@ export function BountiesPage() {
   const list = (bounties.data ?? []).slice().sort((a, b) => a.endsAt.localeCompare(b.endsAt));
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
+    <div className="min-w-0 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-semibold">Bounties</h1>
         <Link
           to="/bounties/new"
@@ -50,7 +51,7 @@ export function BountiesPage() {
           New bounty
         </Link>
       </div>
-      <Card>
+      <Card className="min-w-0">
         {bounties.isLoading ? (
           <Skeleton className="h-40" />
         ) : bounties.isError ? (

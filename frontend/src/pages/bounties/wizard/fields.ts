@@ -24,37 +24,6 @@ export const RULE_PRESETS = [
   'Creator must be 18+',
 ];
 
-export function money(n: number | null | undefined): string {
-  if (n === null || n === undefined) return '—';
-  return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
-
-export function number(n: number): string {
-  return n.toLocaleString('en-US');
-}
-
-/** Budgets: whole dollars. Paid money: two decimals. */
-export function budgetMoney(n: number | null | undefined): string {
-  if (n === null || n === undefined) return '—';
-  return '$' + Math.round(n).toLocaleString('en-US');
-}
-
-/** Contract (qa/polish.md): views in KPI/tables stay compact above 100k → "1.9M". */
-export function compact(n: number): string {
-  return new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
-}
-
-/** Contract: short dates as "12 Dec". */
-export function shortDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-}
-
-export function mmss(sec: number): string {
-  const m = Math.floor(sec / 60);
-  const s = Math.round(sec % 60);
-  return `${m}:${s.toString().padStart(2, '0')}`;
-}
-
 export function isoDate(d: Date): string {
   return d.toISOString().slice(0, 10);
 }

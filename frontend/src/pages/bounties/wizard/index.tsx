@@ -9,8 +9,9 @@ import { EmptyState } from '../../../components/EmptyState';
 import { ErrorState } from '../../../components/ErrorState';
 import { Skeleton } from '../../../components/Skeleton';
 import { cx } from '../../../components/cx';
+import { fmtMoney, fmtNumber, fmtWindow } from '../../../components/format';
 import {
-  DEFAULT_RATES, PLATFORM_LABEL, RULE_PRESETS, budgetMoney, minPayout, mmss, money, number, validPlatformRow,
+  DEFAULT_RATES, PLATFORM_LABEL, RULE_PRESETS, minPayout, validPlatformRow,
 } from './fields';
 
 const STEPS = ['Model', 'Details', 'Platforms', 'Rules', 'Budget'] as const;
@@ -42,7 +43,7 @@ export function BountyNewPage() {
   useEffect(() => {
     if (!chosen) return;
     const track = release.data?.title ?? 'Release';
-    const windowStr = `${mmss(chosen.startSec)}–${mmss(chosen.endSec)}`;
+    const windowStr = fmtWindow(chosen.startSec, chosen.endSec);
     setTitle((prev) => (prev ? prev : `${track} — ${chosen.label} ${windowStr}`));
     setBrief((prev) =>
       prev
@@ -63,7 +64,7 @@ export function BountyNewPage() {
         <EmptyState
           title="Choose a hook first"
           description="Every bounty is built around the hook you picked. Pick one in Hook Studio, then come back."
-          action={<Link to="/hooks"><Button>Go to Hook Studio</Button></Link>}
+          action={<Link to="/hooks" className="inline-flex h-control items-center justify-center rounded bg-brand px-4 text-sm font-medium text-white hover:bg-brand-hover">Go to Hook Studio</Link>}
         />
       </div>
     );
@@ -130,6 +131,7 @@ export function BountyNewPage() {
           return (
             <li
               key={label}
+              aria-current={n === step ? 'step' : undefined}
               className={cx(
                 'flex items-center gap-2 rounded border px-3 h-control',
                 n === step ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-white text-ink-muted',
@@ -142,7 +144,7 @@ export function BountyNewPage() {
         })}
       </ol>
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_20rem]">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <Card title={STEPS[step - 1]}>
           {step === 1 && (
             <div className="space-y-4">
@@ -164,7 +166,7 @@ export function BountyNewPage() {
               <div className="text-sm">
                 <div className="text-xs uppercase tracking-wide text-ink-muted">Chosen hook</div>
                 <div className="mt-1">
-                  {chosen.label} · <span className="font-mono">{mmss(chosen.startSec)}–{mmss(chosen.endSec)}</span> ·{' '}
+                  {chosen.label} · <span className="font-mono">{fmtWindow(chosen.startSec, chosen.endSec)}</span> ·{' '}
                   <span className="font-mono font-semibold">{chosen.score}/100</span>
                 </div>
                 <p className="mt-1 italic text-ink-muted">“{chosen.lyricLine}”</p>
@@ -199,36 +201,22 @@ export function BountyNewPage() {
           {step === 3 && (
             <div className="space-y-3">
               <p className="text-sm text-ink-muted">Pick platforms and set the rate per 1,000 views.</p>
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b border-line text-xs uppercase tracking-wide text-ink-muted">
-                      <th className="h-control px-2 text-left">On</th>
-                      <th className="h-control px-2 text-left">Platform</th>
-                      <th className="h-control px-2 text-right">$/1k</th>
-                      <th className="h-control px-2 text-right">Min views</th>
-                      <th className="h-control px-2 text-right">Max payout</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {platforms.map((r) => (
-                      <tr key={r.platform} className="h-row border-b border-line last:border-0">
-                        <td className="px-2">
-                          <input
-                            type="checkbox"
-                            className="h-5 w-5 accent-brand"
-                            checked={!!enabled[r.platform]}
-                            onChange={(e) => setEnabled((en) => ({ ...en, [r.platform]: e.target.checked }))}
-                          />
-                        </td>
-                        <td className="px-2">{PLATFORM_LABEL[r.platform]}</td>
-                        <NumInput value={r.ratePer1k} disabled={!enabled[r.platform]} onChange={(v) => updatePlatform(r.platform, { ratePer1k: v })} />
-                        <NumInput value={r.minViews} disabled={!enabled[r.platform]} onChange={(v) => updatePlatform(r.platform, { minViews: v })} />
-                        <NumInput value={r.maxPayout} disabled={!enabled[r.platform]} onChange={(v) => updatePlatform(r.platform, { maxPayout: v })} />
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {platforms.map((r) => (
+                  <fieldset key={r.platform} className="min-w-0 rounded border border-line p-3">
+                    <legend className="px-1 text-sm font-medium">{PLATFORM_LABEL[r.platform]}</legend>
+                    <label className="flex items-center gap-2 text-sm">
+                      <input type="checkbox" className="h-5 w-5 accent-brand" checked={!!enabled[r.platform]}
+                        onChange={(e) => setEnabled((en) => ({ ...en, [r.platform]: e.target.checked }))} />
+                      Enable {PLATFORM_LABEL[r.platform]}
+                    </label>
+                    <div className="mt-3 grid grid-cols-2 gap-2">
+                      <NumInput label="Rate $/1k" value={r.ratePer1k} disabled={!enabled[r.platform]} onChange={(v) => updatePlatform(r.platform, { ratePer1k: v })} />
+                      <NumInput label="Min views" value={r.minViews} disabled={!enabled[r.platform]} onChange={(v) => updatePlatform(r.platform, { minViews: v })} />
+                      <NumInput label="Max payout" value={r.maxPayout} disabled={!enabled[r.platform]} onChange={(v) => updatePlatform(r.platform, { maxPayout: v })} />
+                    </div>
+                  </fieldset>
+                ))}
               </div>
             </div>
           )}
@@ -241,6 +229,7 @@ export function BountyNewPage() {
                     key={rule}
                     type="button"
                     onClick={() => toggleRule(rule)}
+                    aria-pressed={rules.includes(rule)}
                     className={cx(
                       'rounded-full border px-3 py-1.5 text-sm',
                       rules.includes(rule) ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-white text-ink',
@@ -255,7 +244,7 @@ export function BountyNewPage() {
                   value={customRule}
                   onChange={(e) => setCustomRule(e.target.value)}
                   placeholder="Add your own rule"
-                  className="h-control flex-1 rounded border border-line px-3 text-sm"
+                  className="h-control min-w-0 flex-1 rounded border border-line px-3 text-sm"
                 />
                 <Button
                   variant="secondary"
@@ -274,21 +263,24 @@ export function BountyNewPage() {
 
           {step === 5 && (
             <div className="space-y-4">
-              <Field label="Total budget" hint="Starts now, ends in 14 days">
-                <div className="flex items-center gap-3">
+              <div className="space-y-1">
+                <div className="flex flex-wrap justify-between gap-1 text-sm font-medium">Total budget <span className="text-xs font-normal text-ink-muted">Starts now, ends in 14 days</span></div>
+                <div className="flex flex-wrap items-center gap-3">
                   <input
                     type="range"
+                    aria-label="Total budget slider"
                     min={100}
                     max={5000}
                     step={100}
                     value={budget}
                     onChange={(e) => setBudget(Number(e.target.value))}
-                    className="flex-1 accent-brand"
+                    className="min-w-0 flex-1 accent-brand"
                   />
                   <div className="flex h-control items-center rounded border border-line px-3">
                     <span className="text-ink-muted">$</span>
                     <input
                       type="number"
+                      aria-label="Total budget in dollars"
                       inputMode="decimal"
                       value={budget}
                       min={0}
@@ -297,10 +289,10 @@ export function BountyNewPage() {
                     />
                   </div>
                 </div>
-              </Field>
+              </div>
               {budget < totalMin && (
                 <p className="rounded border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
-                  Cheapest approval across your platforms costs {money(totalMin)} — budget is below that.
+                  Cheapest approval across your platforms costs {fmtMoney(totalMin, true)} — budget is below that.
                 </p>
               )}
               {submitError && <ErrorState message={submitError} onRetry={submit} />}
@@ -335,13 +327,13 @@ export function BountyNewPage() {
             <p className="text-ink-muted">{brief.trim() || 'No brief yet.'}</p>
             <dl className="grid grid-cols-2 gap-2">
               <dt className="text-ink-muted">Budget</dt>
-              <dd className="text-right font-mono">{budgetMoney(budget)}</dd>
+              <dd className="text-right font-mono">{fmtMoney(budget)}</dd>
               <dt className="text-ink-muted">Platforms</dt>
               <dd className="text-right">{activePlatforms.length ? activePlatforms.map((p) => PLATFORM_LABEL[p.platform]).join(', ') : '—'}</dd>
               <dt className="text-ink-muted">≈ clips at min views</dt>
-              <dd className="text-right font-mono">{number(Math.floor(clipCapacity))}</dd>
+              <dd className="text-right font-mono">{fmtNumber(Math.floor(clipCapacity))}</dd>
               <dt className="text-ink-muted">Avg views / clip</dt>
-              <dd className="text-right font-mono">{number(avgViews)}</dd>
+              <dd className="text-right font-mono">{fmtNumber(avgViews)}</dd>
             </dl>
           </div>
         </Card>
@@ -367,6 +359,7 @@ function ModelOption({ active, title, detail, onClick }: { active: boolean; titl
     <button
       type="button"
       onClick={onClick}
+      aria-pressed={active}
       className={cx(
         'rounded border p-4 text-left transition',
         active ? 'border-brand bg-brand-soft' : 'border-line bg-white hover:bg-canvas',
@@ -378,18 +371,13 @@ function ModelOption({ active, title, detail, onClick }: { active: boolean; titl
   );
 }
 
-function NumInput({ value, onChange, disabled }: { value: number; onChange: (v: number) => void; disabled: boolean }) {
+function NumInput({ label, value, onChange, disabled }: { label: string; value: number; onChange: (v: number) => void; disabled: boolean }) {
   return (
-    <td className="px-2">
-      <input
-        type="number"
-        inputMode="decimal"
-        value={value}
-        disabled={disabled}
-        min={0}
+    <label className="min-w-0 space-y-1 text-xs text-ink-muted">
+      <span>{label}</span>
+      <input type="number" inputMode="decimal" value={value} disabled={disabled} min={0}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="h-control w-24 rounded border border-line px-2 text-right font-mono tabular-nums disabled:bg-canvas disabled:text-ink-muted"
-      />
-    </td>
+        className="h-control w-full min-w-0 rounded border border-line px-2 text-right font-mono tabular-nums text-ink disabled:bg-canvas disabled:text-ink-muted" />
+    </label>
   );
 }
