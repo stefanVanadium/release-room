@@ -98,3 +98,16 @@ export const soundSnapshots = sqliteTable('sound_snapshots', {
   delta24h: integer('delta_24h').notNull(),
   date: text('date').notNull(),
 });
+
+export const bountyMessages = sqliteTable('bounty_messages', {
+  id: text('id').primaryKey(), bountyId: text('bounty_id').notNull(),
+  authorRole: text('author_role', { enum: ['artist', 'clipper'] }).notNull(), authorName: text('author_name').notNull(),
+  body: text('body').notNull(), createdAt: text('created_at').notNull(),
+});
+export const submissionComments = sqliteTable('submission_comments', {
+  id: text('id').primaryKey(), submissionId: text('submission_id').notNull(), body: text('body'),
+  reaction: text('reaction', { enum: ['heart'] }), createdAt: text('created_at').notNull(),
+});
+export const clipOfWeek = sqliteTable('clip_of_week', {
+  bountyId: text('bounty_id').primaryKey(), submissionId: text('submission_id').notNull(),
+});

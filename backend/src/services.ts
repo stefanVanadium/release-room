@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { openDb, schema } from './db';
 import { mockStats } from './mock';
 
-const { artists, releases, hooks, bounties, clippers, submissions, viewPoints, streamPoints, releaseTasks, soundSnapshots } = schema;
+const { artists, releases, hooks, bounties, clippers, submissions, viewPoints, streamPoints, releaseTasks, soundSnapshots, bountyMessages, submissionComments, clipOfWeek } = schema;
 
 const platformEnum = z.enum(['tiktok', 'instagram', 'youtube']);
 export const createBountyBody = z.object({
@@ -20,6 +20,9 @@ export const createBountyBody = z.object({
   rules: z.array(z.string()), budget: z.number().positive(), startsAt: z.string().min(1), endsAt: z.string().min(1),
 });
 export const reviewBody = z.object({ status: z.enum(['approved', 'rejected']) });
+export const messageBody = z.object({ body: z.string().trim().min(1).max(2000) });
+export const commentBody = z.object({ body: z.string().trim().min(1).max(2000).optional(), reaction: z.literal('heart').optional() }).refine((value) => value.body !== undefined || value.reaction !== undefined);
+export const pickBody = z.object({ submissionId: z.string().min(1) });
 const submissionBody = z.object({ bountyId: z.string(), url: z.string().url() });
 
 /** tiktok.com / instagram.com / youtube.com|youtu.be -> platform, else null */
@@ -71,12 +74,17 @@ export function createServices(db: ReturnType<typeof openDb>) {
     return bounty;
   }
 
+  function commentsFor(id: string) {
+    return db.select().from(submissionComments).where(eq(submissionComments.submissionId, id)).orderBy(asc(submissionComments.createdAt)).all()
+      .map(({ body, reaction, ...comment }) => ({ ...comment, ...(body !== null ? { body } : {}), ...(reaction !== null ? { reaction } : {}) }));
+  }
+
   function getBountyDetail(id: string): BountyDetailResponse {
     const bounty = getBounty(id);
     const rows = db.select({ s: submissions, c: clippers }).from(submissions)
       .innerJoin(clippers, eq(submissions.clipperId, clippers.id))
       .where(eq(submissions.bountyId, bounty.id)).orderBy(asc(submissions.submittedAt)).all();
-    return { ...bounty, submissions: rows.map((r) => ({ ...r.s, clipper: r.c })) };
+    return { ...bounty, submissions: rows.map((r) => ({ ...r.s, clipper: r.c, comments: commentsFor(r.s.id) })) };
   }
 
   function reviewSubmission(id: string, status: z.infer<typeof reviewBody>['status']) {
@@ -130,7 +138,57 @@ export function createServices(db: ReturnType<typeof openDb>) {
 
   function listClipperSubmissions(token: string) {
     const clipper = getClipper(token);
-    return db.select().from(submissions).where(eq(submissions.clipperId, clipper.id)).orderBy(asc(submissions.submittedAt)).all();
+    return db.select().from(submissions).where(eq(submissions.clipperId, clipper.id)).orderBy(asc(submissions.submittedAt)).all().map((sub) => ({ ...sub, comments: commentsFor(sub.id) }));
+  }
+
+  function portalBounty(token: string, bountyId: string) {
+    const clipper = getClipper(token);
+    const bounty = getBounty(bountyId);
+    if (bounty.status !== 'active') throw new HttpError(400, 'bounty is not active');
+    return { clipper, bounty };
+  }
+
+  function listBountyMessages(bountyId: string, token?: string) {
+    if (token !== undefined) portalBounty(token, bountyId); else getBounty(bountyId);
+    return db.select().from(bountyMessages).where(eq(bountyMessages.bountyId, bountyId)).orderBy(asc(bountyMessages.createdAt), asc(bountyMessages.id)).all();
+  }
+
+  function postBountyMessage(bountyId: string, input: unknown, token?: string) {
+    const { body } = messageBody.parse(input);
+    const portal = token === undefined ? undefined : portalBounty(token, bountyId);
+    const bounty = portal?.bounty ?? getBounty(bountyId);
+    const clipper = portal?.clipper;
+    const release = db.select().from(releases).where(eq(releases.id, bounty.releaseId)).get()!;
+    const artist = db.select().from(artists).where(eq(artists.id, release.artistId)).get()!;
+    const message = { id: randomUUID(), bountyId, authorRole: clipper ? 'clipper' as const : 'artist' as const, authorName: clipper?.handle ?? artist.name, body, createdAt: new Date().toISOString() };
+    db.insert(bountyMessages).values(message).run();
+    return message;
+  }
+
+  function postSubmissionComment(id: string, input: unknown) {
+    const sub = db.select().from(submissions).where(eq(submissions.id, id)).get();
+    if (!sub) throw notFound('submission');
+    const data = commentBody.parse(input);
+    const comment = { id: randomUUID(), submissionId: id, ...data, createdAt: new Date().toISOString() };
+    db.insert(submissionComments).values(comment).run();
+    return comment;
+  }
+
+  function pickClip(bountyId: string, input: unknown) {
+    getBounty(bountyId);
+    const { submissionId } = pickBody.parse(input);
+    const sub = db.select().from(submissions).where(eq(submissions.id, submissionId)).get();
+    if (!sub || sub.bountyId !== bountyId || sub.status !== 'approved') throw new HttpError(400, 'submission must be approved and belong to bounty');
+    db.insert(clipOfWeek).values({ bountyId, submissionId }).onConflictDoUpdate({ target: clipOfWeek.bountyId, set: { submissionId } }).run();
+    return { submissionId };
+  }
+
+  function getCommunity(token: string, bountyId: string) {
+    portalBounty(token, bountyId);
+    const leaderboard = getReport(bountyId).topClippers.map(({ clipper, views, payout }) => ({ handle: clipper.handle, views, payout }));
+    const pick = db.select().from(clipOfWeek).where(eq(clipOfWeek.bountyId, bountyId)).get();
+    const row = pick && db.select({ sub: submissions, clipper: clippers }).from(submissions).innerJoin(clippers, eq(submissions.clipperId, clippers.id)).where(and(eq(submissions.id, pick.submissionId), eq(submissions.bountyId, bountyId), eq(submissions.status, 'approved'))).get();
+    return { leaderboard, clipOfWeek: row ? { id: row.sub.id, url: row.sub.url, handle: row.clipper.handle, views: row.sub.views, platform: row.sub.platform } : null };
   }
 
   function submitClip(token: string, input: unknown) {
@@ -172,6 +230,7 @@ export function createServices(db: ReturnType<typeof openDb>) {
   return {
     getRelease, listHooks, chooseHook, listBounties, createBounty, getBountyDetail, reviewSubmission, getReport,
     getClipperHome, listClipperSubmissions, submitClip, listTimeline, toggleTask, getRadar,
+    listBountyMessages, postBountyMessage, postSubmissionComment, pickClip, getCommunity,
   };
 }
 

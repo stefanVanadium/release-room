@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { createBountyBody, HttpError, type Services } from '../services';
+import { createBountyBody, HttpError, messageBody, type Services } from '../services';
 
 type ToolContext = { services: Services };
 
@@ -68,6 +68,8 @@ export const tools: ToolDef[] = [
         endsAt: new Date(now + 7 * 86400000).toISOString(),
       });
     }),
+  defineTool('post_bounty_message', 'Post an artist message to a bounty community.', bountyId.extend(messageBody.shape), true,
+    ({ bountyId, body }, services) => services.postBountyMessage(bountyId, { body })),
   defineTool('review_submission', 'Approve or reject a submission. Approval records its payout.',
     id.extend({ decision: z.enum(['approve', 'reject']), reason: z.string().optional() }), true,
     ({ id, decision }, services) => services.reviewSubmission(id, decision === 'approve' ? 'approved' : 'rejected')),
