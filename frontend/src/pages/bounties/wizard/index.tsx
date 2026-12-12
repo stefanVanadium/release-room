@@ -12,6 +12,7 @@ import { ErrorState } from '../../../components/ErrorState';
 import { Skeleton } from '../../../components/Skeleton';
 import { cx } from '../../../components/cx';
 import { fmtMoney, fmtNumber, fmtWindow } from '../../../components/format';
+import { MOCK_BOUNTY_SOUNDS, resolveBountySounds, type BountySound } from '../sounds';
 import { SponsorBadge, sponsorSplit, type BountySponsor } from '../sponsor';
 import {
   DEFAULT_RATES, PLATFORM_LABEL, RULE_PRESETS, minPayout, validPlatformRow,
@@ -52,6 +53,7 @@ export function BountyNewPage() {
   const [model, setModel] = useState<Model>('cpm');
   const [title, setTitle] = useState(() => (selectedCity ? `${selectedCity} City Bounty` : ''));
   const [brief, setBrief] = useState('');
+  const [selectedSoundIds, setSelectedSoundIds] = useState<string[]>(() => MOCK_BOUNTY_SOUNDS.map((s) => s.id));
   const [rateInputs, setRateInputs] = useState<Partial<Record<PlatformRate['platform'], Partial<RateFields>>>>({});
   const [enabled, setEnabled] = useState<Record<string, boolean>>({ tiktok: true, instagram: false, youtube: false });
   const [rules, setRules] = useState<string[]>([]);
@@ -97,6 +99,8 @@ export function BountyNewPage() {
   const briefSuggestion = t('wizard.briefSuggestion', { label: chosen.label, window: windowStr, lyric: chosen.lyricLine }).slice(0, 400);
   const effectiveTitle = title.trim() || titleSuggestion;
   const effectiveBrief = brief.trim() || briefSuggestion;
+  const soundPresets = resolveBountySounds(undefined, release.data?.audioUrl);
+  const selectedSounds = soundPresets.filter((s) => selectedSoundIds.includes(s.id));
   const budget = budgetInput ?? DEFAULT_BUDGET;
   const clipperCount = clipperCountInput ?? DEFAULT_CLIPPER_COUNT;
   const activePlatforms = DEFAULT_RATES.filter((r) => enabled[r.platform]).map((r) => ({
@@ -133,6 +137,7 @@ export function BountyNewPage() {
   const stepError = ((): string | null => {
     if (step === 2 && (effectiveTitle.length < 3 || effectiveTitle.length > 80)) return t('wizard.titleError');
     if (step === 2 && (effectiveBrief.length < 10 || effectiveBrief.length > 400)) return t('wizard.briefError');
+    if (step === 2 && (selectedSounds.length < 2 || selectedSounds.length > 3)) return 'Select 2–3 sounds.';
     if (step === 3 && activePlatforms.length === 0) return t('wizard.platformError');
     if (step === 3 && !activePlatforms.every(validPlatformRow)) return t('wizard.rateError');
     if (step === 4 && rules.length > 6) return t('wizard.rulesError');
@@ -177,9 +182,10 @@ export function BountyNewPage() {
       budget,
       startsAt: new Date(startDate).toISOString(),
       endsAt: new Date(new Date(endDate).getTime() + DAY - 1).toISOString(),
+      sounds: selectedSounds,
       ...(sponsor ? { sponsor } : {}),
     };
-    create.mutate(body as CreateBountyBody, {
+    create.mutate(body as CreateBountyBody & { sounds: BountySound[] }, {
       onSuccess: (b) => navigate(`/bounties/${b.id}`),
       onError: (e) => setSubmitError(e.message),
     });
@@ -269,6 +275,42 @@ export function BountyNewPage() {
                   className="w-full rounded-lg border border-line bg-[var(--glass-2)] p-3 text-sm"
                 />
               </Field>
+              <div className="space-y-2 rounded-xl border border-line bg-[var(--glass-2)] p-3">
+                <div className="flex items-center justify-between gap-2 text-sm font-medium">
+                  <span>Sounds (2–3)</span>
+                  <span className="text-xs font-normal text-ink-muted tabular-nums">{selectedSounds.length}/3 selected</span>
+                </div>
+                <div className="space-y-1.5">
+                  {soundPresets.map((sound) => {
+                    const checked = selectedSoundIds.includes(sound.id);
+                    return (
+                      <label
+                        key={sound.id}
+                        className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-line bg-[var(--glass)] px-3 py-2 text-sm"
+                      >
+                        <span className="flex min-w-0 items-center gap-2.5">
+                          <input
+                            type="checkbox"
+                            className="h-4 w-4 shrink-0 accent-brand"
+                            checked={checked}
+                            onChange={() =>
+                              setSelectedSoundIds((ids) =>
+                                ids.includes(sound.id)
+                                  ? ids.filter((id) => id !== sound.id)
+                                  : ids.length < 3
+                                    ? [...ids, sound.id]
+                                    : ids,
+                              )
+                            }
+                          />
+                          <span className="truncate font-medium">{sound.title}</span>
+                        </span>
+                        <span className="shrink-0 text-xs text-ink-muted">{sound.artist}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
           )}
 
@@ -509,6 +551,8 @@ export function BountyNewPage() {
               )}
               <dt className="text-ink-muted">{t('wizard.platforms')}</dt>
               <dd className="text-right">{activePlatforms.length ? activePlatforms.map((p) => PLATFORM_LABEL[p.platform]).join(', ') : '—'}</dd>
+              <dt className="text-ink-muted">Sounds</dt>
+              <dd className="text-right font-mono tabular-nums">{selectedSounds.length}</dd>
               <dt className="text-ink-muted">{t('wizard.clipsMin')}</dt>
               <dd className="text-right font-mono">{fmtNumber(Math.floor(clipCapacity))}</dd>
               <dt className="text-ink-muted">{t('wizard.avgViews')}</dt>

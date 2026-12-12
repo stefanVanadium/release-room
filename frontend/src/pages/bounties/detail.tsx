@@ -1,9 +1,9 @@
 import { useT } from '../../lib/i18n';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router';
-import { AlertTriangle, ArrowLeft, Check, ExternalLink, RotateCcw, X } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Check, ExternalLink, Pause, Play, RotateCcw, X } from 'lucide-react';
 import type { BountyDetailResponse, SubmissionStatus, SubmissionWithClipper } from '@rr/shared/types';
-import { useBounty, useReviewSubmission } from '../../api';
+import { useBounty, useRelease, useReviewSubmission } from '../../api';
 import { Badge } from '../../components/Badge';
 import { Button, ButtonLink } from '../../components/Button';
 import { Card } from '../../components/Card';
@@ -14,10 +14,13 @@ import { Skeleton } from '../../components/Skeleton';
 import { Table, type Column } from '../../components/Table';
 
 import { fmtCompact, fmtDate, fmtMoney, fmtNumber } from '../../components/format';
+import { resolveBountySounds, resolveBySound, type BountySound, type BountyWithSounds, type SoundStat } from './sounds';
 import { SponsorBadge, sponsorSplit, type BountySponsor } from './sponsor';
 import { PLATFORM_LABEL } from './wizard/fields';
 
-type BountyDetailWithSponsor = BountyDetailResponse & { sponsor?: BountySponsor };
+type BountyDetailExtended = BountyDetailResponse & Pick<BountyWithSounds, 'sounds' | 'stats'> & {
+  sponsor?: BountySponsor;
+};
 
 type Filter = 'all' | SubmissionStatus | 'flagged';
 
@@ -31,6 +34,7 @@ export function BountyDetailPage() {
   const t = useT();
   const { id = '' } = useParams();
   const bounty = useBounty(id);
+  const release = useRelease();
   const review = useReviewSubmission();
   const [filter, setFilter] = useState<Filter>('all');
   const [undo, setUndo] = useState<{ submission: SubmissionWithClipper; previous: SubmissionStatus } | null>(null);
@@ -42,8 +46,10 @@ export function BountyDetailPage() {
 
   if (bounty.isLoading) return <div className="space-y-4"><Skeleton className="h-24" /><Skeleton className="h-64" /></div>;
   if (bounty.isError) return <ErrorState message={bounty.error.message} onRetry={() => bounty.refetch()} />;
-  const b = bounty.data! as BountyDetailWithSponsor;
+  const b = bounty.data! as BountyDetailExtended;
   const split = b.sponsor ? sponsorSplit(b.budget, b.sponsor) : null;
+  const sounds = resolveBountySounds(b, release.data?.audioUrl);
+  const bySound = resolveBySound(sounds, b.stats?.bySound);
 
   const approved = rows.filter((s) => s.status === 'approved');
   const totalViews = rows.reduce((n, s) => n + s.views, 0);
@@ -232,6 +238,8 @@ export function BountyDetailPage() {
         </div>
       )}
 
+      <BountySoundsCard sounds={sounds} bySound={bySound} />
+
       {review.isError && <ErrorState message={review.error.message} onRetry={() => review.reset()} />}
 
       {undo && !review.isPending && (
@@ -297,5 +305,88 @@ export function BountyDetailPage() {
         )}
       </Card>
     </div>
+  );
+}
+
+function BountySoundsCard({
+  sounds,
+  bySound,
+}: {
+  sounds: BountySound[];
+  bySound: Record<string, SoundStat>;
+}) {
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const lastSoundIdRef = useRef<string | null>(null);
+  const [playingId, setPlayingId] = useState<string | null>(null);
+  const [activeSrc, setActiveSrc] = useState<string | undefined>(sounds[0]?.previewUrl);
+
+  useEffect(() => () => audioRef.current?.pause(), []);
+
+  const togglePlay = (sound: BountySound) => {
+    const el = audioRef.current;
+    if (!el) return;
+    if (playingId === sound.id) {
+      el.pause();
+      setPlayingId(null);
+      return;
+    }
+    if (activeSrc !== sound.previewUrl) {
+      setActiveSrc(sound.previewUrl);
+      el.src = sound.previewUrl;
+    }
+    if (lastSoundIdRef.current !== sound.id) {
+      el.currentTime = 0;
+      lastSoundIdRef.current = sound.id;
+    }
+    setPlayingId(sound.id);
+    el.play().catch(() => setPlayingId(null));
+  };
+
+  return (
+    <Card
+      title="Bounty Sounds"
+      actions={<span className="text-xs text-ink-muted tabular-nums">{sounds.length} sounds</span>}
+    >
+      <audio ref={audioRef} src={activeSrc} preload="none" onEnded={() => setPlayingId(null)} />
+      <div className="space-y-2">
+        {sounds.map((sound) => {
+          const stat = bySound[sound.id] ?? { clips: 0, views: 0 };
+          const isPlaying = playingId === sound.id;
+          return (
+            <div
+              key={sound.id}
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-[var(--glass-2)] px-3 py-2.5 text-sm"
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="h-8 w-8 shrink-0 rounded-full px-0"
+                  onClick={() => togglePlay(sound)}
+                  aria-label={isPlaying ? `Pause ${sound.title}` : `Play ${sound.title}`}
+                  aria-pressed={isPlaying}
+                >
+                  {isPlaying ? <Pause className="h-3.5 w-3.5" aria-hidden /> : <Play className="h-3.5 w-3.5" aria-hidden />}
+                </Button>
+                <div className="min-w-0">
+                  <div className="truncate font-medium text-[var(--fg)]">{sound.title}</div>
+                  <div className="truncate text-xs text-ink-muted">{sound.artist}</div>
+                </div>
+              </div>
+              <div className="flex shrink-0 items-center gap-4 text-xs tabular-nums">
+                <span>
+                  <strong className="font-semibold text-[var(--fg)]">{fmtNumber(stat.clips)}</strong>{' '}
+                  <span className="text-ink-muted">clips</span>
+                </span>
+                <span>
+                  <strong className="font-semibold text-[var(--fg)]">{fmtCompact(stat.views)}</strong>{' '}
+                  <span className="text-ink-muted">views</span>
+                </span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </Card>
   );
 }
