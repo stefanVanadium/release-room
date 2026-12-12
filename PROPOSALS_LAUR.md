@@ -18,6 +18,9 @@
 - Lipsește din interfață selecția perioadei campaniei (`startsAt` / `endsAt` sunt hardcodate în `frontend/src/pages/bounties/wizard/index.tsx`, L101–112, la `now` și `now + 14 zile`).
 - **Propunere:** adăugare câmpuri de dată (start / end) în wizard.
 
-## 5. Pagina Report (`/bounties/:id/report`) — animația de hover pe KPI cards
-- Pe casetele KPI (*Views*, *Effective CPM*, etc.), animația actuală de hover nu e ok.
-- **Propunere:** scoaterea animației actuale de hover și înlocuirea ei cu o tranziție foarte subtilă și smooth care doar închide ușor la culoare fundalul la hover.
+## 5. Animația de hover pe casetele cu date (toate paginile)
+- Animația actuală de „ridicare” (`hover:-translate-y-0.5`) de pe casetele cu date nu e ok; apare în 3 locuri în aplicație:
+  - `frontend/src/components/Kpi.tsx` (L5) — toate casetele KPI (Overview, Bounties detail, Report: *Views*, *Effective CPM*, etc.)
+  - `frontend/src/pages/hooks/HookCard.tsx` (L23) — cardurile de hook din Hook Studio
+  - `frontend/src/pages/radar/index.tsx` (L52) — cardurile de sunete din Sound Radar
+- **Propunere:** scoaterea `hover:-translate-y-0.5` din toate aceste 3 locuri și înlocuirea cu o tranziție foarte subtilă și smooth care doar închide ușor la culoare fundalul la hover (uniform pe toate paginile).
