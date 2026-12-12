@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import type { PlatformRate } from '@rr/shared/types';
@@ -39,6 +39,18 @@ export function BountyNewPage() {
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const chosen = hooks.data?.find((h) => h.chosen);
+
+  useEffect(() => {
+    if (!chosen) return;
+    const track = release.data?.title ?? 'Release';
+    const windowStr = `${mmss(chosen.startSec)}–${mmss(chosen.endSec)}`;
+    setTitle((prev) => (prev ? prev : `${track} — ${chosen.label} ${windowStr}`));
+    setBrief((prev) =>
+      prev
+        ? prev
+        : `Use the official sound (${chosen.label}, ${windowStr}) around "${chosen.lyricLine}". Original vertical clip, official audio required.`,
+    );
+  }, [chosen, release.data?.title]);
 
   const go = (next: number) => setParams({ step: String(next) });
 
