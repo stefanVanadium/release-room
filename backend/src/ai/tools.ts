@@ -69,6 +69,13 @@ export const tools: ToolDef[] = [
     (_, services) => services.listTimeline()),
   defineTool('toggle_task', 'Toggle completion of a release timeline task.', id, true,
     ({ id }, services) => services.toggleTask(id)),
+  defineTool('navigate', 'Navigate to an internal app route.', z.object({ route: z.string().regex(/^(?:\/|\/(?:hooks|timeline|radar|how-to|settings|bounties(?:\/new|\/[A-Za-z0-9_-]+(?:\/report)?)?))$/) }), false,
+    ({ route }) => ({ route })),
+  defineTool('analyze_clips', 'Analyze the clips for a bounty.', bountyId, false,
+    ({ bountyId }, services) => {
+      const { submissions } = services.getBountyDetail(bountyId);
+      return submissions.map(({ id, platform, views, status }) => ({ id, platform, views, status }));
+    }),
   defineTool('get_radar', 'Get Sound Radar snapshots.', empty, false,
     (_, services) => services.getRadar()),
 ];

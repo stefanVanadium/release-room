@@ -1,0 +1,10 @@
+{
+  "source": "Steps 1–2 adapted from a DeepSeek SSE run; steps 3–5 are scripted fixtures.",
+  "today": "Am verificat release-ul și timeline-ul. Prioritatea zilei: moderare clips.",
+  "hooks": "Am comparat scorurile hook-urilor. Îl recomand pe cel cu cel mai mare scor pentru TikTok.",
+  "choose": "Aleg hook-ul recomandat, după confirmarea ta.",
+  "bounty": "Pregătesc bounty-ul de 500 € pentru TikTok și Reels.",
+  "review": "Am găsit clipurile trimise cu peste 10.000 de vizualizări. Confirmă fiecare plată.",
+  "report": "Am verificat raportul și performanța clipurilor.",
+  "unknown": "Replay-ul demonstrativ acceptă doar scenariul de lansare, hook, bounty, review și raport."
+}

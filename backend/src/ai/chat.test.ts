@@ -91,4 +91,62 @@ describe('AI chat', () => {
       await app.close();
     }
   });
+  it('replays the scenario offline with real tools and confirmations', async () => {
+    vi.stubEnv('ANTHROPIC_API_KEY', '');
+    vi.stubEnv('DEMO_REPLAY', '1');
+    const app = buildApp();
+    try {
+      let conversationId: string | null = null;
+      const send = async (message: string, route = '/') => {
+        const res = await app.inject({ method: 'POST', url: '/api/ai/chat', payload: { conversationId, message, context: { route } } });
+        expect(res.statusCode).toBe(200);
+        conversationId = JSON.parse(res.body.split('\n')[1].slice(6)).conversationId;
+        return res.body;
+      };
+      const confirm = async (body: string, approve = true) => {
+        const data = JSON.parse(body.match(/event: confirm\ndata: (.+)/)![1]);
+        const res = await app.inject({ method: 'POST', url: '/api/ai/confirm', payload: { conversationId, callId: data.callId, approve } });
+        return res.body;
+      };
+      expect(await send('Ce am de făcut azi pentru lansare?')).toContain('"name":"list_timeline"');
+      expect(await send('Care hook e cel mai bun pentru TikTok?')).toContain('"name":"list_hooks"');
+      const choose = await send('Alege-l');
+      expect(choose).toContain('event: confirm');
+      expect(await confirm(choose)).toContain('"name":"choose_hook"');
+      const bounty = await send('Lansează un bounty de 500 € pe TikTok și Reels');
+      expect(bounty).toContain('event: confirm');
+      const created = await confirm(bounty);
+      expect(created).toContain('"name":"create_bounty"');
+      expect(created).toContain('event: navigate');
+      expect(await send('Nu aprobă clipurile peste 10k views', '/bounties/bounty-1')).not.toContain('event: confirm');
+      expect(await send('Lansează un bounty de 900 € pe TikTok și Reels')).not.toContain('event: confirm');
+      let review = await send('Aprobă clipurile peste 10k views', '/bounties/bounty-1');
+      expect(review).toContain('event: confirm');
+      while (review.includes('event: confirm')) review = await confirm(review);
+      expect(review).toContain('event: done');
+      const report = await send('Cum merge campania?');
+      expect(report).toContain('"name":"get_report"');
+      expect(report).toContain('"name":"analyze_clips"');
+      expect(stream).not.toHaveBeenCalled();
+    } finally { await app.close(); }
+  });
+
+  it('rejects external navigation and emits valid navigation for provider calls', async () => {
+    const { tools } = await import('./tools');
+    const navigate = tools.find((tool) => tool.name === 'navigate')!;
+    for (const route of ['//evil.test', '/bounties/../settings', 'https://evil.test', '/missing']) {
+      expect(navigate.input.safeParse({ route }).success).toBe(false);
+    }
+    expect(navigate.input.safeParse({ route: '/bounties/bounty-1/report' }).success).toBe(true);
+    vi.stubEnv('ANTHROPIC_API_KEY', 'test-key');
+    vi.stubEnv('DEMO_REPLAY', '0');
+    stream.mockReturnValueOnce({ on: vi.fn(), finalMessage: async () => ({ stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'nav', name: 'navigate', input: { route: '/hooks' } }] }) })
+      .mockReturnValueOnce({ on: vi.fn(), finalMessage: async () => ({ stop_reason: 'end_turn', content: [] }) });
+    const app = buildApp();
+    try {
+      const res = await app.inject({ method: 'POST', url: '/api/ai/chat', payload });
+      expect(res.body).toContain('event: navigate\ndata: {"route":"/hooks"}');
+    } finally { await app.close(); }
+  });
+
 });

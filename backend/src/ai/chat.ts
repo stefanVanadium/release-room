@@ -5,6 +5,7 @@ import { PassThrough } from 'node:stream';
 import { z } from 'zod';
 import type { Services } from '../services';
 import { tools } from './tools';
+import replay from './replay.json';
 
 const chatBody = z.object({
   conversationId: z.string().min(1).nullable(),
@@ -26,6 +27,8 @@ type Conversation = {
   messages: Message[];
   busy: boolean;
   turn?: { calls: Call[]; results: Result[]; awaiting?: Call };
+  recommendedHookId?: string;
+  replayNavigate?: boolean;
 };
 
 function streamReply(reply: FastifyReply, run: (emit: Emit, signal: AbortSignal) => Promise<void>) {
@@ -63,6 +66,7 @@ export function registerAiRoutes(api: FastifyInstance, services: Services) {
     try {
       const result = await tool.run(call.input, { services });
       emit('tool', { callId: call.id, name: call.name, input: call.input, status: 'done' });
+      if (call.name === 'navigate') emit('navigate', result as { route: string });
       return toolResult(call, JSON.stringify(result));
     } catch (error) {
       return toolResult(call, error instanceof Error ? error.message : 'Unealta a eșuat.', true);
@@ -134,6 +138,96 @@ export function registerAiRoutes(api: FastifyInstance, services: Services) {
     emit('error', { code: 'AI_TOOL_LIMIT', message: 'Copilotul a atins limita de apeluri de unelte.' });
   }
 
+  function prepareReplay(conversation: Conversation, message: string, context: { route: string; objectId?: string }, emit: Emit) {
+    const text = message.trim().toLocaleLowerCase('ro').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const call = (name: string, input: object): Call => ({ type: 'tool_use', id: `t_${randomUUID()}`, name, input });
+    let calls: Call[] = [];
+    let response: string = replay.unknown;
+    const releaseId = services.getRelease().id;
+    const hooks = services.listHooks().filter((hook) => hook.releaseId === releaseId);
+    if (/^alege(?:-l| hook-ul recomandat)[.!?]?$/.test(text)) {
+      response = replay.choose;
+      const selected = conversation.recommendedHookId ?? hooks.find((hook) => hook.chosen)?.id;
+      if (selected) calls = [call('choose_hook', { hookId: selected })];
+    } else if (/hook/.test(text)) {
+      response = replay.hooks;
+      const best = [...hooks].sort((a, b) => b.score - a.score)[0];
+      conversation.recommendedHookId = best?.id;
+      calls = [call('list_hooks', {})];
+      if (best) response += ` Hook recomandat: ${best.id} (scor ${best.score}).`;
+    } else if (/^lanseaza un bounty de 500\s*€ pe tiktok si reels[.!?]?$/.test(text)) {
+      response = replay.bounty;
+      const selected = hooks.find((hook) => hook.chosen)?.id ?? conversation.recommendedHookId;
+      if (selected) calls = [call('create_bounty', { hookId: selected, budget: 500, platforms: [
+        { platform: 'tiktok', ratePer1k: 1, minViews: 0, maxPayout: 100 },
+        { platform: 'instagram', ratePer1k: 1, minViews: 0, maxPayout: 100 },
+      ] })];
+      conversation.replayNavigate = calls.length > 0;
+    } else if (/^aproba clipurile peste 10k views[.!?]?$/.test(text)) {
+      response = replay.review;
+      const bountyId = context.objectId ?? context.route.match(/^\/bounties\/([^/]+)/)?.[1];
+      const available = services.listBounties().filter((b) => b.releaseId === releaseId);
+      const target = bountyId ? available.find((b) => b.id === bountyId) : available.find((b) => b.status === 'active');
+      const bounties = target ? [target] : [];
+      const submissions = bounties.flatMap((b) => services.getBountyDetail(b.id).submissions)
+        .filter((sub) => sub.status === 'submitted' && sub.views > 10000);
+      calls = submissions.map((sub) => call('review_submission', { id: sub.id, decision: 'approve' }));
+      response = submissions.length ? response + ` ${submissions.length} clipuri, total ${submissions.reduce((sum, sub) => sum + sub.estimatedPayout, 0).toFixed(2)} €.` : 'Nu există clipuri trimise cu peste 10.000 de views în acest bounty.';
+    } else if (/campani|raport|report/.test(text)) {
+      response = replay.report;
+      const bounties = services.listBounties();
+      const requestedId = context.objectId ?? context.route.match(/^\/bounties\/([^/]+)/)?.[1];
+      const id = (requestedId ? bounties.find((bounty) => bounty.id === requestedId)
+        : bounties.find((bounty) => bounty.releaseId === releaseId && bounty.status === 'active'))?.id;
+      if (id) {
+        calls = [call('get_report', { bountyId: id }), call('analyze_clips', { bountyId: id })];
+        const detail = services.getBountyDetail(id);
+        const approved = detail.submissions.filter((sub) => sub.status === 'approved');
+        response += ` ${approved.length} clipuri aprobate, ${approved.reduce((sum, sub) => sum + sub.views, 0)} views, ${detail.spent.toFixed(2)} € cheltuiți.`;
+      } else response = 'Alege un bounty pentru a vedea raportul.';
+    } else if (/azi|lansare|today/.test(text)) {
+      response = replay.today;
+      calls = [call('get_release', {}), call('list_timeline', {})];
+      const tasks = services.listTimeline().filter((task) => task.releaseId === releaseId && !task.done)
+        .sort((a, b) => b.offsetDays - a.offsetDays).slice(0, 3);
+      if (tasks.length) response += ` ${tasks.map((task) => task.title).join('; ')}.`;
+    }
+    emit('text', { delta: response });
+    conversation.turn = { calls, results: [] };
+  }
+
+  async function advanceReplay(conversation: Conversation, emit: Emit, signal: AbortSignal) {
+    const turn = conversation.turn;
+    if (!turn) return;
+    for (const call of turn.calls.slice(turn.results.length)) {
+      if (signal.aborted) return;
+      const tool = byName.get(call.name);
+      if (tool?.mutates) {
+        turn.awaiting = call;
+        let summary = `${tool.description} ${JSON.stringify(call.input)}`;
+        if (call.name === 'review_submission') {
+          const { id } = call.input as { id: string };
+          const submission = services.listBounties().flatMap((b) => services.getBountyDetail(b.id).submissions).find((sub) => sub.id === id);
+          if (submission) summary = `Aprobă ${id}: ${submission.views} views, payout ${submission.estimatedPayout.toFixed(2)} €`;
+        }
+        emit('confirm', { callId: call.id, name: call.name, input: call.input, summary });
+        return;
+      }
+      turn.results.push(await execute(call, emit));
+    }
+    if (conversation.replayNavigate) {
+      const index = turn.calls.findIndex((call) => call.name === 'create_bounty');
+      const result = turn.results[index];
+      if (result && !result.is_error && typeof result.content === 'string') {
+        const created = JSON.parse(result.content) as { id: string };
+        await execute({ type: 'tool_use', id: `t_${randomUUID()}`, name: 'navigate', input: { route: `/bounties/${created.id}` } }, emit);
+      }
+      conversation.replayNavigate = false;
+    }
+    conversation.turn = undefined;
+    emit('done', {});
+  }
+
   function runTurn(
     reply: FastifyReply,
     id: string,
@@ -141,7 +235,8 @@ export function registerAiRoutes(api: FastifyInstance, services: Services) {
     resume: (emit: Emit) => Promise<void>,
   ) {
     const apiKey = process.env.ANTHROPIC_API_KEY?.trim();
-    if (!apiKey) {
+    const useReplay = process.env.DEMO_REPLAY === '1';
+    if (!apiKey && !useReplay) {
       return streamReply(reply, async (emit) => {
         emit('error', { code: 'AI_UNAVAILABLE', message: 'Configurează ANTHROPIC_API_KEY.' });
       });
@@ -151,7 +246,8 @@ export function registerAiRoutes(api: FastifyInstance, services: Services) {
       try {
         emit('meta', { conversationId: id });
         await resume(emit);
-        await advance(conversation, new Anthropic({ apiKey, maxRetries: 0 }), emit, signal);
+        if (useReplay) await advanceReplay(conversation, emit, signal);
+        else await advance(conversation, new Anthropic({ apiKey: apiKey!, maxRetries: 0 }), emit, signal);
       } finally {
         conversation.busy = false;
       }
@@ -165,8 +261,9 @@ export function registerAiRoutes(api: FastifyInstance, services: Services) {
     if (input.conversationId && !existing) return reply.code(404).send({ error: 'conversation not found' });
     if (existing?.busy || existing?.turn) return reply.code(409).send({ error: 'conversation has an unfinished turn' });
     const conversation = existing ?? { messages: [], busy: false };
-    return runTurn(reply, id, conversation, async () => {
+    return runTurn(reply, id, conversation, async (emit) => {
       conversations.set(id, conversation);
+      if (process.env.DEMO_REPLAY === '1') prepareReplay(conversation, input.message, input.context, emit);
       conversation.messages.push({
         role: 'user',
         content: `Context ecran: ${JSON.stringify(input.context)}\n\n${input.message}`,
