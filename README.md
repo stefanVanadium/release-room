@@ -8,7 +8,7 @@
 
 Hackstage 2026 · Tools for Artists & Talents · Vanadium Systems
 
-[Slides](docs/slides.md) · [Quick start](#quick-start) · [Real vs. mock](#what-is-real-vs-mock)
+[Slides](docs/slides.md) · [Architecture](docs/architecture.md) · [Quick start](#quick-start) · [Real vs. mock](#what-is-real-vs-mock)
 
 <img src="docs/screenshots/overview.png" alt="Release Room overview: release stats, active bounty and timeline" width="900">
 
