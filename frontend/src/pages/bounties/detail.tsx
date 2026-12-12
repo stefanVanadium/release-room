@@ -109,7 +109,7 @@ export function BountyDetailPage() {
       align: 'right',
       className: 'whitespace-nowrap',
       render: (s) => s.status === 'approved' ? (
-        <Badge tone="success">Aprobat · {fmtMoney(s.payout ?? 0, true)}</Badge>
+        <Check className="ml-auto h-4 w-4 text-emerald-400 [[data-theme='light']_&]:text-emerald-600" aria-label="Approved" />
       ) : (
         <div className="flex flex-nowrap justify-end gap-1">
           <Button
