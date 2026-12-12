@@ -1,0 +1,473 @@
+/* Scoped styles for Overview page matching overview-f.html */
+.ov-hero,
+.ov-stats,
+.ov-clips {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: var(--g);
+}
+
+.ov-hero {
+  align-items: center;
+  padding: 8px 0 0;
+}
+
+.ov-hero-copy {
+  grid-column: 1 / 4;
+  align-self: center;
+  min-width: 0;
+}
+
+.ov-eyebrow {
+  color: var(--acc);
+  font-size: 13px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ov-pulse {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--acc);
+  box-shadow: 0 0 0 0 var(--acc);
+  animation: ov-pulse 2.4s infinite;
+  flex: none;
+}
+
+@keyframes ov-pulse {
+  70% {
+    box-shadow: 0 0 0 8px transparent;
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+.ov-h1 {
+  font-weight: 700;
+  font-size: clamp(30px, 3.2vw, 46px);
+  line-height: 1.05;
+  letter-spacing: -0.028em;
+  margin: 10px 0 12px;
+  color: var(--fg);
+}
+
+.ov-h1 span {
+  background: linear-gradient(100deg, var(--fg) 30%, var(--acc) 70%, #f0a8d8);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.ov-lead {
+  color: var(--fg-2);
+  font-size: 15px;
+  max-width: 520px;
+  line-height: 1.55;
+}
+
+.ov-lead b {
+  color: var(--fg);
+  font-weight: 500;
+}
+
+.ov-act {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.ov-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--glass-2);
+  color: var(--fg);
+  cursor: pointer;
+  text-decoration: none;
+  box-shadow: inset 0 0 0 1px var(--line-glass);
+  transition: transform 0.15s, opacity 0.15s;
+}
+
+.ov-btn:active {
+  transform: scale(0.97);
+}
+
+.ov-btn-p {
+  background: var(--acc);
+  color: var(--onacc);
+  box-shadow:
+    0 10px 30px -8px color-mix(in srgb, var(--acc) 70%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+.ov-art {
+  grid-column: 4 / 5;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 20px;
+  position: relative;
+  overflow: hidden;
+  background: conic-gradient(from 210deg at 60% 40%, #2a1650, #8b5cf6, #f0a8d8, #c9a7ff, #2a1650);
+  box-shadow:
+    0 40px 80px -30px rgba(139, 92, 246, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.ov-art-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ov-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.25), transparent 35%);
+  pointer-events: none;
+}
+
+.ov-play {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 14px;
+  z-index: 2;
+  border-radius: 14px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--fg);
+  border: 0;
+  cursor: pointer;
+  text-align: left;
+  width: calc(100% - 28px);
+}
+
+.ov-play-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.ov-play b {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ov-play span {
+  display: block;
+  color: var(--fg-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ov-bars {
+  display: flex;
+  gap: 2px;
+  align-items: flex-end;
+  height: 18px;
+  margin-left: auto;
+  flex: none;
+}
+
+.ov-bars i {
+  width: 3px;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--acc);
+  animation: ov-bar 1.1s ease-in-out infinite alternate;
+}
+
+.ov-bars[data-paused='true'] i {
+  animation: none;
+  height: 6px;
+}
+
+.ov-bars[data-paused='true'] i:nth-child(2) {
+  height: 12px;
+}
+
+.ov-bars[data-paused='true'] i:nth-child(3) {
+  height: 16px;
+}
+
+.ov-bars[data-paused='true'] i:nth-child(4) {
+  height: 9px;
+}
+
+.ov-bars i:nth-child(2) {
+  animation-delay: -0.3s;
+}
+.ov-bars i:nth-child(3) {
+  animation-delay: -0.6s;
+}
+.ov-bars i:nth-child(4) {
+  animation-delay: -0.9s;
+}
+
+@keyframes ov-bar {
+  from {
+    height: 4px;
+  }
+  to {
+    height: 18px;
+  }
+}
+
+.ov-stats {
+  margin-top: clamp(28px, 3.5vw, 44px);
+  border-radius: 18px;
+  padding: 0;
+}
+
+.ov-st {
+  padding: 20px 20px 18px;
+  position: relative;
+  min-width: 0;
+}
+
+.ov-st + .ov-st::before {
+  content: '';
+  position: absolute;
+  left: calc(var(--g) / -2);
+  top: 18px;
+  bottom: 18px;
+  width: 1px;
+  background: var(--line-glass);
+}
+
+.ov-st-l {
+  color: var(--fg-2);
+  font-size: 12px;
+}
+
+.ov-st-v {
+  font-weight: 600;
+  font-size: clamp(22px, 2.2vw, 30px);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  margin-top: 6px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--fg);
+}
+
+.ov-st-h {
+  color: var(--fg-3);
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+.ov-up {
+  color: var(--acc);
+}
+
+.ov-st svg {
+  display: block;
+  width: 100%;
+  height: 26px;
+  margin-top: 10px;
+}
+
+.ov-h2 {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: clamp(28px, 3.5vw, 44px) 0 14px;
+  color: var(--fg);
+}
+
+.ov-h2 a {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--acc);
+  text-decoration: none;
+}
+
+.ov-h2 a:hover {
+  text-decoration: underline;
+}
+
+.ov-clips {
+  row-gap: var(--g);
+}
+
+.ov-clip {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  min-width: 0;
+}
+
+.ov-th {
+  aspect-ratio: 4 / 5;
+  border-radius: 14px;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.35s;
+}
+
+.ov-clip:hover .ov-th {
+  transform: translateY(-4px) scale(1.015);
+  box-shadow: 0 30px 50px -25px rgba(139, 92, 246, 0.6);
+}
+
+.ov-th-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.42;
+  mix-blend-mode: luminosity;
+}
+
+.ov-th::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.18), transparent 30%, transparent 60%, rgba(0, 0, 0, 0.5));
+  pointer-events: none;
+}
+
+.ov-th-v {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  z-index: 1;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
+  background: rgba(20, 12, 35, 0.35);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+  font-variant-numeric: tabular-nums;
+}
+
+.ov-th-rk {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  z-index: 1;
+  font-size: 11px;
+  font-weight: 600;
+  color: #fff;
+  opacity: 0.85;
+}
+
+.ov-clip b {
+  display: block;
+  margin-top: 10px;
+  font-weight: 500;
+  color: var(--fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ov-clip .ov-clip-meta {
+  display: block;
+  color: var(--fg-2);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ov-list {
+  border-radius: 16px;
+  padding: 0 16px;
+}
+
+.ov-it {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 0;
+  border-top: 1px solid var(--line-glass);
+  color: var(--fg);
+  font-size: 13px;
+}
+
+.ov-it:first-child {
+  border-top: 0;
+}
+
+.ov-ck {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid var(--fg-3);
+  background: transparent;
+  cursor: pointer;
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.ov-ck:hover {
+  border-color: var(--acc);
+}
+
+.ov-ck[aria-pressed='true'] {
+  border-color: var(--acc);
+  background: var(--acc);
+  color: var(--onacc);
+}
+
+.ov-it-done {
+  text-decoration: line-through;
+  color: var(--fg-3);
+}
+
+.ov-it-day {
+  margin-left: auto;
+  color: var(--fg-3);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.ov-it.ov-now .ov-it-day {
+  color: var(--acc);
+}
+
+@media (max-width: 860px) {
+  .ov-hero-copy {
+    grid-column: 1 / -1;
+  }
+  .ov-art {
+    display: none;
+  }
+  .ov-stats,
+  .ov-clips {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ov-st:nth-child(3)::before {
+    display: none;
+  }
+}
