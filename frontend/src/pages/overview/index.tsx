@@ -212,7 +212,7 @@ function TopClipsSection({
           {top.map((item, idx) => (
             <Link key={item.clipper.id} to={`/bounties/${bountyId}`} className="ov-clip">
               <div className="ov-th" style={{ background: CLIP_GRADIENTS[idx % CLIP_GRADIENTS.length] }}>
-                <img src={coverUrl} alt="" className="ov-th-img" loading={idx < 2 ? "eager" : "lazy"} fetchPriority={idx === 0 ? "high" : undefined} />
+                <img src={coverUrl} alt="" className="ov-th-img" loading={idx < 2 ? "eager" : "lazy"} />
                 <span className="ov-th-rk">#{idx + 1}</span>
                 <span className="ov-th-v">{fmtCompact(item.views)}</span>
               </div>
@@ -477,7 +477,7 @@ export function OverviewPage() {
         </div>
 
         <div className="ov-art">
-          <img src={release.data.coverUrl} alt={release.data.title} className="ov-art-img" fetchPriority="high" />
+          <img src={release.data.coverUrl} alt={release.data.title} className="ov-art-img" />
           {chosen && (
             <button
               type="button"
