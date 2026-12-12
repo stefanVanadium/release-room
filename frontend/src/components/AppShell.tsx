@@ -16,9 +16,9 @@ export function AppShell() {
   ];
   return (
     <div className="flex min-h-screen">
-      <aside className="sticky top-0 flex h-screen w-56 shrink-0 flex-col border-r border-line bg-white">
-        <div className="flex h-row items-center gap-2 border-b border-line px-4 font-semibold">
-          <span className="h-3 w-3 rounded-sm bg-brand" /> Release Room
+      <aside className="sticky top-0 flex h-screen w-14 shrink-0 flex-col border-r border-line bg-white lg:w-56">
+        <div className="flex h-row items-center justify-center gap-2 border-b border-line px-2 font-semibold lg:justify-start lg:px-4">
+          <span className="h-3 w-3 shrink-0 rounded-sm bg-brand" /> <span className="hidden lg:inline">Release Room</span>
         </div>
         <nav className="flex flex-col gap-1 p-2">
           {items.map(({ to, label, icon: Icon, end }) => (
@@ -26,19 +26,20 @@ export function AppShell() {
               key={label}
               to={to}
               end={end}
+              title={label}
               className={({ isActive }) =>
                 cx(
-                  'flex h-control items-center gap-2 rounded px-3 text-sm font-medium transition',
+                  'flex h-control items-center justify-center gap-2 rounded px-2 text-sm font-medium transition lg:justify-start lg:px-3',
                   isActive ? 'bg-brand-soft text-brand' : 'text-ink-muted hover:bg-black/5 hover:text-ink',
                 )
               }
             >
-              <Icon className="h-4 w-4" /> {label}
+              <Icon className="h-4 w-4 shrink-0" /> <span className="hidden lg:inline">{label}</span>
             </NavLink>
           ))}
         </nav>
       </aside>
-      <main className="min-w-0 flex-1 p-6">
+      <main className="min-w-0 flex-1 p-4 lg:p-6">
         <Outlet />
       </main>
     </div>
