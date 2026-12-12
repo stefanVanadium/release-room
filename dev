@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
-# Release Room dev helper: ./dev setup | start | reset
+# Release Room dev helper: ./dev setup | start | reset | hooks <mp3> [--release-id ID]
 set -euo pipefail
+case "${1:-}" in
+  hooks)
+    shift
+    exec python3 "$(dirname "$0")/worker/hooks.py" "$@"
+    ;;
+esac
 cd "$(dirname "$0")"
 
 need_pnpm() {
@@ -27,7 +33,7 @@ case "${1:-}" in
     echo "DB deleted; it is re-seeded on the next ./dev start"
     ;;
   *)
-    echo "usage: ./dev setup | start | reset" >&2
+    echo "usage: ./dev setup | start | reset | hooks <mp3> [--release-id ID]" >&2
     exit 1
     ;;
 esac
