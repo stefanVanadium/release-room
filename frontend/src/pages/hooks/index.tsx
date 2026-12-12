@@ -33,28 +33,6 @@ export function HooksPage() {
         </p>
       </div>
 
-      {chosen && (
-        <>
-          <Card
-            title={t("hooks.chosenTitle", { label: chosen.label, window: fmtWindow(chosen.startSec, chosen.endSec) })}
-            actions={
-              <Link
-                to="/bounties/new"
-                className="my-1 inline-flex min-h-[40px] items-center rounded-full bg-[var(--acc)] px-4 py-2 text-[13px] font-medium text-[var(--onacc)] shadow-[0_10px_30px_-8px_color-mix(in_srgb,var(--acc)_70%,transparent),inset_0_1px_0_rgba(255,255,255,.4)] transition hover:brightness-105"
-              >
-                {t("hooks.launchBounty")}
-              </Link>
-            }
-          >
-            <p className="text-sm text-ink-muted">
-              “{chosen.lyricLine}” — {t("hooks.score")} <span className="font-mono tabular-nums text-ink">{chosen.score}/100</span>
-            </p>
-          </Card>
-
-          <StarterClipsPanel hookId={chosen.id} hookLabel={chosen.label} />
-        </>
-      )}
-
       {hooks.isLoading ? (
         <div className="grid gap-4 md:grid-cols-2">
           {[0, 1, 2].map((i) => (
@@ -93,6 +71,28 @@ export function HooksPage() {
       )}
 
       {choose.isError && <ErrorState message={choose.error.message} onRetry={() => choose.reset()} />}
+
+      {chosen && (
+        <>
+          <Card
+            title={t("hooks.chosenTitle", { label: chosen.label, window: fmtWindow(chosen.startSec, chosen.endSec) })}
+            actions={
+              <Link
+                to="/bounties/new"
+                className="my-1 inline-flex min-h-[40px] items-center rounded-full bg-[var(--acc)] px-4 py-2 text-[13px] font-medium text-[var(--onacc)] shadow-[0_10px_30px_-8px_color-mix(in_srgb,var(--acc)_70%,transparent),inset_0_1px_0_rgba(255,255,255,.4)] transition hover:brightness-105"
+              >
+                {t("hooks.launchBounty")}
+              </Link>
+            }
+          >
+            <p className="text-sm text-ink-muted">
+              “{chosen.lyricLine}” — {t("hooks.score")} <span className="font-mono tabular-nums text-ink">{chosen.score}/100</span>
+            </p>
+          </Card>
+
+          <StarterClipsPanel hookId={chosen.id} hookLabel={chosen.label} />
+        </>
+      )}
 
       <div className="sticky bottom-3 z-20">
         <Card title={t("hooks.previewPlayer")}>

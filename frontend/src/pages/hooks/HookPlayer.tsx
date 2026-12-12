@@ -89,11 +89,11 @@ export function HookPlayer({
             setCurrent(hook.startSec);
           }}
           disabled={!hook}
-          aria-label="Restart (0:00)"
           title="Restart (0:00)"
           className="shrink-0 px-3"
         >
           <RotateCcw className="h-4 w-4" aria-hidden="true" />
+          <span className="sr-only">Restart </span>
           <span className="font-mono text-xs tabular-nums">0:00</span>
         </Button>
       </div>
