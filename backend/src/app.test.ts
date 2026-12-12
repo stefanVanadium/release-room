@@ -16,6 +16,23 @@ describe('api', () => {
     expect(report.streams).toHaveLength(64);
   });
 
+  it('validates and reports sponsor data without changing legacy responses', async () => {
+    const detail = (await app.inject('/api/bounties/bounty-1')).json();
+    const approved = detail.submissions.filter((s: { status: string }) => s.status === 'approved');
+    const report = (await app.inject('/api/bounties/bounty-1/report')).json();
+    expect(report.sponsor).toEqual({ clipCount: approved.length, views: approved.reduce((sum: number, s: { views: number }) => sum + s.views, 0) });
+    expect((await app.inject('/api/bounties/bounty-2')).json()).not.toHaveProperty('sponsor');
+    expect((await app.inject('/api/bounties/bounty-2/report')).json()).not.toHaveProperty('sponsor');
+    const { id, spent, submissions, ...body } = detail;
+    const post = (sponsor: unknown) => app.inject({ method: 'POST', url: '/api/bounties', payload: { ...body, sponsor } });
+    expect((await post({ ...body.sponsor, budgetUsd: body.budget + 1 })).statusCode).toBe(400);
+    expect((await post({ ...body.sponsor, requiredMention: '' })).statusCode).toBe(400);
+    expect((await post({ ...body.sponsor, logoUrl: 'invalid' })).statusCode).toBe(400);
+    const created = await post(body.sponsor);
+    expect(created.statusCode).toBe(201);
+    expect((await app.inject(`/api/bounties/${created.json().id}`)).json().sponsor).toEqual(body.sponsor);
+  });
+
   it('submission is deterministic, deduped and review writes payout', async () => {
     const home = (await app.inject('/api/bounties/bounty-1')).json();
     const token = home.submissions[0].clipper.token as string;
