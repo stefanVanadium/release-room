@@ -52,6 +52,8 @@ export const clippers = sqliteTable('clippers', {
   platform: text('platform', { enum: ['tiktok', 'instagram', 'youtube'] }).notNull(),
   followers: integer('followers').notNull(),
   token: text('token').notNull().unique(),
+  tokenExpiresAt: text('token_expires_at'),
+  tokenRevokedAt: text('token_revoked_at'),
 });
 
 export const submissions = sqliteTable('submissions', {

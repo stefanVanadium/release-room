@@ -32,7 +32,7 @@ export interface Bounty {
   sponsor?: Sponsor; sounds?: BountySound[]; clipExamples?: string[];
 }
 
-export interface Clipper { id: string; handle: string; platform: Platform; followers: number; token: string }
+export interface Clipper { id: string; handle: string; platform: Platform; followers: number; token?: string }
 
 export interface Submission {
   id: string; bountyId: string; clipperId: string; url: string; platform: Platform;
