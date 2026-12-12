@@ -1,5 +1,4 @@
-import { LanguageSelect } from '../../components/LanguageSelect';
-import { useT } from '../../lib/i18n';
+import { useLang, useT, type Lang } from '../../lib/i18n';
 import { Check } from 'lucide-react';
 import { Card } from '../../components/Card';
 import { cx } from '../../components/cx';
@@ -7,7 +6,12 @@ import { CURRENCIES, formatMoney, useCurrency } from '../../lib/currency';
 
 export function SettingsPage() {
   const t = useT();
+  const [lang, setLang] = useLang();
   const [currency, setCurrency] = useCurrency();
+  const langs: { code: Lang; label: string }[] = [
+    { code: 'ro', label: 'RO' },
+    { code: 'en', label: 'EN' },
+  ];
 
   return (
     <div className="space-y-6">
@@ -17,10 +21,35 @@ export function SettingsPage() {
       </header>
 
       <Card className="p-6">
-        <label className="mb-5 flex max-w-xs items-center justify-between gap-4 text-sm font-semibold">
-          {t('shell.language')}
-          <span className="w-24"><LanguageSelect /></span>
-        </label>
+        <div className="mb-5 flex max-w-xs items-center justify-between gap-4 text-sm font-semibold">
+          <span className="text-[var(--fg)]">{t('shell.language')}</span>
+          <div
+            role="radiogroup"
+            aria-label={t('shell.language')}
+            className="inline-flex h-9 items-center rounded-lg border border-[var(--line-glass)] bg-[var(--glass-2)] p-0.5"
+          >
+            {langs.map(({ code, label }) => {
+              const active = lang === code;
+              return (
+                <button
+                  key={code}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => setLang(code)}
+                  className={cx(
+                    'h-full rounded-md px-3 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)]',
+                    active
+                      ? 'bg-[var(--acc)] font-semibold text-[var(--onacc)]'
+                      : 'font-medium text-[var(--fg-2)] hover:text-[var(--fg)]',
+                  )}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
         <div className="space-y-4">
           <div>
             <h2 className="text-sm font-semibold text-[var(--fg)]">{t('settings.currency')}</h2>

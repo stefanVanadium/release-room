@@ -337,7 +337,7 @@ export const en: typeof ro = {
   "settings.currency.EUR": "Euro",
   "settings.currency.RON": "Romanian leu",
   "settings.currency.USD": "US dollar",
-  "settings.currencyHelp": "Choose the currency shown in budgets, payouts and reports. There is no exchange-rate conversion.",
+  "settings.currencyHelp": "Display currency with fixed rates from USD (1 USD = 0.92 EUR = 4.58 RON).",
   "settings.intro": "Display preferences for your workspace.",
   "settings.payout": "Payout {amount}",
   "settings.preview": "Preview",
