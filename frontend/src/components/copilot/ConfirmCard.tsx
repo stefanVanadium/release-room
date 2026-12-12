@@ -1,7 +1,9 @@
 import { CheckCircle2, ShieldAlert, XCircle } from 'lucide-react';
+import { useT, type Translate } from '../../lib/i18n';
+import { formatMoney } from '../../lib/currency';
 import type { CopilotPendingConfirm } from '../../api';
 
-function formatConfirm(confirm: CopilotPendingConfirm): {
+function formatConfirm(confirm: CopilotPendingConfirm, t: Translate): {
   title: string;
   detail: string;
   approveLabel: string;
@@ -12,10 +14,10 @@ function formatConfirm(confirm: CopilotPendingConfirm): {
   if (confirm.name === 'choose_hook') {
     const hookId = String(input.hookId ?? '');
     return {
-      title: 'Alege hook-ul oficial',
-      detail: hookId ? `Hook selectat: ${hookId}` : confirm.summary,
-      approveLabel: 'Alege hook-ul',
-      rejectLabel: 'Nu acum',
+      title: t('confirm.hookTitle'),
+      detail: hookId ? t('confirm.hookId', { id: hookId }) : confirm.summary,
+      approveLabel: t('confirm.hookAction'),
+      rejectLabel: t('confirm.decline'),
     };
   }
 
@@ -36,17 +38,17 @@ function formatPlatform(entry: unknown): string {
 }
 
   if (confirm.name === 'create_bounty') {
-    const budget = input.budget != null ? `${input.budget} €` : '';
+    const budget = typeof input.budget === 'number' ? formatMoney(input.budget) : '';
     const platforms = Array.isArray(input.platforms)
       ? input.platforms.map(formatPlatform).filter(Boolean).join(', ')
       : '';
-    const hookId = input.hookId ? `hook ${String(input.hookId)}` : '';
+    const hookId = input.hookId ? t('confirm.hookId', { id: String(input.hookId) }) : '';
     const parts = [budget, platforms, hookId].filter(Boolean);
     return {
-      title: 'Lansează bounty nou',
+      title: t('confirm.bountyTitle'),
       detail: parts.length ? parts.join(' · ') : confirm.summary,
-      approveLabel: budget ? `Lansează (${budget})` : 'Lansează bounty',
-      rejectLabel: 'Nu acum',
+      approveLabel: budget ? t('confirm.bountyWithBudget', { budget }) : t('confirm.bountyAction'),
+      rejectLabel: t('confirm.decline'),
     };
   }
 
@@ -55,28 +57,28 @@ function formatPlatform(entry: unknown): string {
     const id = String(input.id ?? '');
     const isApprove = decision === 'approve';
     return {
-      title: isApprove ? 'Aprobă submisia' : 'Respinge submisia',
-      detail: [confirm.summary || `Clip ${id}`, input.reason].filter(Boolean).join(' — '),
-      approveLabel: isApprove ? 'Aprobă clipul' : 'Respinge clipul',
-      rejectLabel: 'Nu acum',
+      title: isApprove ? t('confirm.approveTitle') : t('confirm.rejectTitle'),
+      detail: [confirm.summary || t('confirm.clipId', { id }), input.reason].filter(Boolean).join(' — '),
+      approveLabel: isApprove ? t('confirm.approveAction') : t('confirm.rejectAction'),
+      rejectLabel: t('confirm.decline'),
     };
   }
 
   if (confirm.name === 'toggle_task') {
     const id = String(input.id ?? '');
     return {
-      title: 'Actualizează task-ul',
-      detail: id ? `Task: ${id}` : confirm.summary,
-      approveLabel: 'Actualizează',
-      rejectLabel: 'Nu acum',
+      title: t('confirm.taskTitle'),
+      detail: id ? t('confirm.taskId', { id }) : confirm.summary,
+      approveLabel: t('confirm.taskAction'),
+      rejectLabel: t('confirm.decline'),
     };
   }
 
   return {
-    title: 'Confirmă acțiunea',
+    title: t('confirm.title'),
     detail: confirm.summary || confirm.name,
-    approveLabel: 'Confirmă',
-    rejectLabel: 'Nu acum',
+    approveLabel: t('confirm.action'),
+    rejectLabel: t('confirm.decline'),
   };
 }
 
@@ -89,7 +91,8 @@ export function ConfirmCard({
   disabled?: boolean;
   onRespond: (callId: string, approve: boolean) => void;
 }) {
-  const { title, detail, approveLabel, rejectLabel } = formatConfirm(confirm);
+  const t = useT();
+  const { title, detail, approveLabel, rejectLabel } = formatConfirm(confirm, t);
 
   return (
     <div
@@ -112,12 +115,12 @@ export function ConfirmCard({
           {confirm.decision === 'approved' ? (
             <>
               <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
-              <span>Aprobat</span>
+              <span>{t('confirm.approved')}</span>
             </>
           ) : (
             <>
               <XCircle className="h-3.5 w-3.5 text-[var(--fg-3)]" />
-              <span>Refuzat</span>
+              <span>{t('confirm.declined')}</span>
             </>
           )}
         </div>

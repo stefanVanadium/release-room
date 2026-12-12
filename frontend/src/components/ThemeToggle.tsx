@@ -1,9 +1,11 @@
 import { Moon, Sun } from 'lucide-react';
 import { useState } from 'react';
+import { useT } from '../lib/i18n';
 
 type Theme = 'dark' | 'light';
 
 export function ThemeToggle() {
+  const t = useT();
   const [theme, setTheme] = useState<Theme>(() =>
     document.documentElement.dataset.theme === 'light' ? 'light' : 'dark',
   );
@@ -18,12 +20,12 @@ export function ThemeToggle() {
     <button
       type="button"
       onClick={toggle}
-      title={`Switch to ${next}`}
-      aria-label={`Switch to ${next} theme`}
+      title={t(next === 'light' ? 'theme.switchLight' : 'theme.switchDark')}
+      aria-label={t(next === 'light' ? 'theme.switchLight' : 'theme.switchDark')}
       className="side-link flex w-full items-center gap-2.5 rounded-lg bg-[var(--glass-2)] px-2.5 py-2 text-xs font-medium text-[var(--fg-2)] transition-colors hover:text-[var(--fg)]"
     >
       <Icon className="h-4 w-4 shrink-0" />
-      <span className="side-hide capitalize">{next} mode</span>
+      <span className="side-hide capitalize">{t(next === 'light' ? 'theme.light' : 'theme.dark')}</span>
     </button>
   );
 }

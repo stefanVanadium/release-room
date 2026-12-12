@@ -1,7 +1,8 @@
+import { useT, useLang, locale } from '../../lib/i18n';
 import { useState } from 'react';
 import type { SoundSnapshot } from '@rr/shared/types';
 import { Card } from '../../components/Card';
-import { fmtCompact, fmtNumber } from '../../components/format';
+import { fmtCompact } from '../../components/format';
 
 interface Props {
   sounds: SoundSnapshot[];
@@ -19,6 +20,11 @@ function pct24h(s: SoundSnapshot): number {
 }
 
 export function SoundMap({ sounds, currentArtist }: Props) {
+  const [lang] = useLang();
+  const fmtNumber = (n: number) => new Intl.NumberFormat(locale(lang)).format(Math.round(n));
+  const fmtCompact = (n: number) => new Intl.NumberFormat(locale(lang), { notation: 'compact', maximumFractionDigits: 1 }).format(n);
+
+  const t = useT();
   const [activeId, setActiveId] = useState<string | null>(null);
 
   if (sounds.length === 0) return null;
@@ -83,7 +89,7 @@ export function SoundMap({ sounds, currentArtist }: Props) {
 
   return (
     <Card
-      title="Sound map"
+      title={t("radar.soundMap")}
       actions={
         <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--fg-2)]">
           {currentArtist && (
@@ -94,9 +100,9 @@ export function SoundMap({ sounds, currentArtist }: Props) {
           )}
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full bg-[var(--fg-2)] opacity-60" />
-            Other sounds
+            {t("radar.otherSounds")}
           </span>
-          <span className="text-[var(--fg-3)]">Size = |24h delta|</span>
+          <span className="text-[var(--fg-3)]">{t("radar.size24hDelta")}</span>
         </div>
       }
     >
@@ -105,7 +111,7 @@ export function SoundMap({ sounds, currentArtist }: Props) {
           viewBox={`0 0 ${W} ${H}`}
           className="h-auto w-full select-none overflow-visible"
           role="img"
-          aria-label="Bubble chart of sounds by total uses (log scale) and 24h percentage growth"
+          aria-label={t("radar.bubbleChartOfSoundsByTotal")}
         >
           {/* Horizontal grid + Y ticks */}
           {yTicks.map((t, i) => (
@@ -177,7 +183,7 @@ export function SoundMap({ sounds, currentArtist }: Props) {
             fontSize="11"
             fill="var(--fg-2)"
           >
-            Total uses (log)
+            {t("radar.totalUsesLog")}
           </text>
           <text
             x={14}
@@ -187,7 +193,7 @@ export function SoundMap({ sounds, currentArtist }: Props) {
             fill="var(--fg-2)"
             transform={`rotate(-90 14 ${PAD.top + INNER_H / 2})`}
           >
-            24h growth %
+            {t("radar.24hGrowth")}
           </text>
 
           {/* Bubbles */}
@@ -199,7 +205,7 @@ export function SoundMap({ sounds, currentArtist }: Props) {
                 key={p.sound.id}
                 tabIndex={0}
                 role="button"
-                aria-label={`${p.sound.soundName} by ${p.sound.artist}: ${fmtNumber(p.sound.uses)} uses, ${p.pct >= 0 ? '+' : ''}${Math.round(p.pct)}% in 24h`}
+                aria-label={t("radar.point", { name: p.sound.soundName, artist: p.sound.artist, uses: fmtNumber(p.sound.uses), percent: `${p.pct >= 0 ? '+' : ''}${Math.round(p.pct)}` })}
                 className="cursor-pointer outline-none"
                 onMouseEnter={() => setActiveId(p.sound.id)}
                 onMouseLeave={() => setActiveId((id) => (id === p.sound.id ? null : id))}
@@ -234,7 +240,7 @@ export function SoundMap({ sounds, currentArtist }: Props) {
             <div className="truncate font-semibold">{active.sound.soundName}</div>
             <div className="truncate text-[var(--fg-2)]">{active.sound.artist}</div>
             <div className="mt-1.5 flex items-center justify-between gap-2 font-mono tabular-nums">
-              <span>{fmtNumber(active.sound.uses)} uses</span>
+              <span>{fmtNumber(active.sound.uses)} {t("radar.uses")}</span>
               <span className={active.sound.delta24h >= 0 ? 'text-emerald-500' : 'text-rose-500'}>
                 {active.sound.delta24h >= 0 ? '+' : '−'}
                 {fmtNumber(Math.abs(active.sound.delta24h))} ({active.pct >= 0 ? '+' : ''}

@@ -1,45 +1,46 @@
+import { useT, type Translate } from '../../lib/i18n';
 import { Sparkles } from 'lucide-react';
 
-function getSuggestionsForRoute(route: string): string[] {
+function getSuggestionsForRoute(route: string, t: Translate): string[] {
   if (route.startsWith('/hooks')) {
     return [
-      'Care hook e cel mai bun pentru TikTok?',
-      'Alege hook-ul recomandat',
-      'Lansează un bounty de 500 € pe TikTok și Reels',
+      t('prompt.hook'),
+      t('prompt.choose'),
+      t('prompt.create'),
     ];
   }
   if (route.includes('/report')) {
     return [
-      'Cum merge campania?',
-      'Ce clipuri au adus cele mai multe views?',
-      'Ce ar trebui să schimbăm pentru următorul bounty?',
+      t('prompt.report'),
+      t('prompt.clips'),
+      t('prompt.next'),
     ];
   }
   if (route.startsWith('/bounties')) {
     return [
-      'Aprobă clipurile peste 10k views',
-      'Lansează un bounty de 500 € pe TikTok și Reels',
-      'Arată-mi raportul campaniei',
+      t('prompt.approve'),
+      t('prompt.create'),
+      t('prompt.showReport'),
     ];
   }
   if (route.startsWith('/timeline')) {
     return [
-      'Ce am de făcut azi pentru lansare?',
-      'Care sunt task-urile restante?',
-      'Cum stăm față de data lansării?',
+      t('prompt.today'),
+      t('prompt.tasks'),
+      t('prompt.date'),
     ];
   }
   if (route.startsWith('/radar')) {
     return [
-      'Ce trenduri merg pe Sound Radar?',
-      'Ce hook se potrivește cu trendul actual?',
-      'Ce am de făcut azi pentru lansare?',
+      t('prompt.radar'),
+      t('prompt.trendHook'),
+      t('prompt.today'),
     ];
   }
   return [
-    'Ce am de făcut azi pentru lansare?',
-    'Care hook e cel mai bun pentru TikTok?',
-    'Cum merge campania?',
+    t('prompt.today'),
+    t('prompt.hook'),
+    t('prompt.report'),
   ];
 }
 
@@ -52,13 +53,14 @@ export function Suggestions({
   disabled?: boolean;
   onPick: (prompt: string) => void;
 }) {
-  const items = getSuggestionsForRoute(route);
+  const t = useT();
+  const items = getSuggestionsForRoute(route, t);
 
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center gap-1.5 px-1 text-[11px] font-medium text-[var(--fg-3)]">
         <Sparkles className="h-3 w-3 text-[var(--acc)]" />
-        <span>Sugestii pentru ecranul curent</span>
+        <span>{t('copilot.suggestions')}</span>
       </div>
       {items.map((prompt) => (
         <button

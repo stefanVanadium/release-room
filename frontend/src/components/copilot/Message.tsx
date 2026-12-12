@@ -1,3 +1,4 @@
+import { useT } from '../../lib/i18n';
 import type { CopilotMessage } from '../../api';
 import { cx } from '../cx';
 import { ConfirmCard } from './ConfirmCard';
@@ -12,6 +13,7 @@ export function Message({
   loading?: boolean;
   onRespondConfirm: (callId: string, approve: boolean) => void;
 }) {
+  const t = useT();
   const isUser = message.role === 'user';
 
   return (
@@ -46,7 +48,7 @@ export function Message({
         ) : message.streaming ? (
           <div className="flex items-center gap-1.5 py-0.5 text-xs text-[var(--fg-3)]">
             <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--acc)]" />
-            <span>Gândesc…</span>
+            <span>{t('copilot.thinking')}</span>
           </div>
         ) : null}
 

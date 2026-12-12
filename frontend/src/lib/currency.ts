@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { getLang, locale } from './i18n';
 
 export type Currency = 'USD' | 'EUR' | 'RON';
 
@@ -57,7 +58,7 @@ export function formatMoney(amount: number, opts?: FormatMoneyOptions): string {
   const currency = opts?.currency ?? getCurrency();
   const maxFrac = opts?.maximumFractionDigits ?? (Number.isInteger(amount) ? 0 : 2);
   const minFrac = opts?.minimumFractionDigits ?? (Number.isInteger(amount) ? 0 : Math.min(2, maxFrac));
-  return new Intl.NumberFormat('en-US', {
+  return new Intl.NumberFormat(locale(getLang()), {
     style: 'currency',
     currency,
     minimumFractionDigits: minFrac,

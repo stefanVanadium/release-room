@@ -1,37 +1,37 @@
+import { LanguageSelect } from '../../components/LanguageSelect';
+import { useT } from '../../lib/i18n';
 import { Check } from 'lucide-react';
 import { Card } from '../../components/Card';
 import { cx } from '../../components/cx';
-import { CURRENCIES, formatMoney, useCurrency, type Currency } from '../../lib/currency';
-
-const CURRENCY_META: Record<Currency, { name: string; sample: number }> = {
-  USD: { name: 'US Dollar', sample: 1250 },
-  EUR: { name: 'Euro', sample: 1250 },
-  RON: { name: 'Romanian Leu', sample: 1250 },
-};
+import { CURRENCIES, formatMoney, useCurrency } from '../../lib/currency';
 
 export function SettingsPage() {
+  const t = useT();
   const [currency, setCurrency] = useCurrency();
 
   return (
     <div className="space-y-6">
       <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight text-[var(--fg)]">Settings</h1>
-        <p className="text-sm text-[var(--fg-2)]">Display preferences for your workspace.</p>
+        <h1 className="text-2xl font-semibold tracking-tight text-[var(--fg)]">{t('nav.settings')}</h1>
+        <p className="text-sm text-[var(--fg-2)]">{t('settings.intro')}</p>
       </header>
 
       <Card className="p-6">
+        <label className="mb-5 flex max-w-xs items-center justify-between gap-4 text-sm font-semibold">
+          {t('shell.language')}
+          <span className="w-24"><LanguageSelect /></span>
+        </label>
         <div className="space-y-4">
           <div>
-            <h2 className="text-sm font-semibold text-[var(--fg)]">Display currency</h2>
+            <h2 className="text-sm font-semibold text-[var(--fg)]">{t('settings.currency')}</h2>
             <p className="mt-1 text-xs text-[var(--fg-2)]">
-              Choose the currency shown across budgets, payouts, and reports. Amounts are displayed as-is without exchange-rate conversion.
+              {t('settings.currencyHelp')}
             </p>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Display currency">
+          <div className="grid gap-3 sm:grid-cols-3" role="radiogroup" aria-label={t('settings.currency')}>
             {CURRENCIES.map((code) => {
               const active = currency === code;
-              const meta = CURRENCY_META[code];
               return (
                 <button
                   key={code}
@@ -56,9 +56,9 @@ export function SettingsPage() {
                 >
                   <div>
                     <div className="text-sm font-semibold text-[var(--fg)]">{code}</div>
-                    <div className="text-xs text-[var(--fg-2)]">{meta.name}</div>
+                    <div className="text-xs text-[var(--fg-2)]">{t(`settings.currency.${code}`)}</div>
                     <div className="mt-2 text-xs font-medium tabular-nums text-[var(--fg-3)]">
-                      {formatMoney(meta.sample, { currency: code })}
+                      {formatMoney(1250, { currency: code })}
                     </div>
                   </div>
                   {active && (
@@ -72,9 +72,9 @@ export function SettingsPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-4 border-t border-[var(--line-glass)] pt-4 text-xs text-[var(--fg-2)]">
-            <span className="text-[var(--fg-3)]">Preview:</span>
-            <span className="font-medium tabular-nums text-[var(--fg)]">Budget {formatMoney(2500, { currency })}</span>
-            <span className="font-medium tabular-nums text-[var(--fg)]">Payout {formatMoney(42.5, { currency })}</span>
+            <span className="text-[var(--fg-3)]">{t('settings.preview')}</span>
+            <span className="font-medium tabular-nums text-[var(--fg)]">{t('settings.budget', { amount: formatMoney(2500, { currency }) })}</span>
+            <span className="font-medium tabular-nums text-[var(--fg)]">{t('settings.payout', { amount: formatMoney(42.5, { currency }) })}</span>
           </div>
         </div>
       </Card>

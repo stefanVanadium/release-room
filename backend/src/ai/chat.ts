@@ -10,7 +10,7 @@ import replay from './replay.json';
 const chatBody = z.object({
   conversationId: z.string().min(1).nullable(),
   message: z.string().trim().min(1),
-  context: z.object({ route: z.string().min(1), objectId: z.string().optional(), currency: z.enum(['USD', 'EUR', 'RON']).optional() }),
+  context: z.object({ route: z.string().min(1), objectId: z.string().optional(), currency: z.enum(['USD', 'EUR', 'RON']).optional(), lang: z.enum(['en', 'ro']).optional() }),
 });
 const confirmBody = z.object({
   conversationId: z.string().min(1),
@@ -30,6 +30,7 @@ type Conversation = {
   recommendedHookId?: string;
   contextBountyId?: string;
   currency?: 'USD' | 'EUR' | 'RON';
+  lang?: 'en' | 'ro';
   summaryCache?: Map<string, { handle: string; views: number; payout: number }>;
   summaryLoaded?: Set<string>;
 };
@@ -84,6 +85,8 @@ export function registerAiRoutes(api: FastifyInstance, services: Services) {
     const tool = byName.get(call.name)!;
     if (call.name !== 'review_submission') return `${tool.description} ${JSON.stringify(call.input)}`;
     const { id, decision } = call.input as { id: string; decision: 'approve' | 'reject' };
+    const approve = decision === 'approve';
+    const action = conversation.lang === 'en' ? (approve ? 'Approve' : 'Reject') : (approve ? 'Aprobă' : 'Respinge');
     const bounties = services.listBounties();
     const preferred = conversation.contextBountyId;
     const ordered = [...bounties].sort((a, b) => Number(b.id === preferred) - Number(a.id === preferred));
@@ -96,12 +99,11 @@ export function registerAiRoutes(api: FastifyInstance, services: Services) {
       }
       const submission = cache.get(id);
       if (submission) {
-        const action = decision === 'approve' ? 'Aprobă' : 'Respinge';
         const payout = decision === 'approve' ? `, ${submission.payout.toFixed(2)}${conversation.currency ? ` ${conversation.currency}` : ''}` : '';
         return `${action} ${submission.handle}: ${submission.views} views${payout}`;
       }
     }
-    return `${decision === 'approve' ? 'Aprobă' : 'Respinge'} clipul ${id}`;
+    return conversation.lang === 'en' ? `${action} clip ${id}` : `${action} clipul ${id}`;
   }
 
   async function advance(conversation: Conversation, client: Anthropic, emit: Emit, signal: AbortSignal) {
@@ -169,32 +171,35 @@ export function registerAiRoutes(api: FastifyInstance, services: Services) {
     emit('error', { code: 'AI_TOOL_LIMIT', message: 'Copilotul a atins limita de apeluri de unelte.' });
   }
 
-  function prepareReplay(conversation: Conversation, message: string, context: { route: string; objectId?: string; currency?: 'USD' | 'EUR' | 'RON' }, emit: Emit) {
+  function prepareReplay(conversation: Conversation, message: string, context: z.infer<typeof chatBody>['context'], emit: Emit) {
     const text = message.trim().toLocaleLowerCase('ro').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     const call = (name: string, input: object): Call => ({ type: 'tool_use', id: `t_${randomUUID()}`, name, input });
     let calls: Call[] = [];
-    let response: string = replay.unknown;
+    const english = conversation.lang === 'en';
+    const script = english ? replay.en : replay;
+    let response = script.unknown;
     const releaseId = services.getRelease().id;
     const hooks = services.listHooks().filter((hook) => hook.releaseId === releaseId);
-    if (/^alege(?:-l| hook-ul recomandat)[.!?]?$/.test(text)) {
-      response = replay.choose;
+    if (/^(?:alege(?:-l| hook-ul recomandat)|choose (?:it|the recommended hook))[.!?]?$/.test(text)) {
+      response = script.choose;
       const selected = conversation.recommendedHookId ?? hooks.find((hook) => hook.chosen)?.id;
       if (selected) calls = [call('choose_hook', { hookId: selected })];
     } else if (/hook/.test(text)) {
-      response = replay.hooks;
+      response = script.hooks;
       const best = [...hooks].sort((a, b) => b.score - a.score)[0];
       conversation.recommendedHookId = best?.id;
       calls = [call('list_hooks', {})];
-      if (best) response += ` Hook recomandat: ${best.id} (scor ${best.score}).`;
-    } else if (/^lanseaza un bounty de 500\s*€ pe tiktok si reels[.!?]?$/.test(text)) {
-      response = replay.bounty;
+      if (best) response += english ? ` Recommended hook: ${best.id} (score ${best.score}).`
+        : ` Hook recomandat: ${best.id} (scor ${best.score}).`;
+    } else if (/^(?:lanseaza un bounty de 500\s*€ pe tiktok si reels|launch a €500 bounty on tiktok and reels)[.!?]?$/.test(text)) {
+      response = script.bounty;
       const selected = hooks.find((hook) => hook.chosen)?.id ?? conversation.recommendedHookId;
       if (selected) calls = [call('create_bounty', { hookId: selected, budget: 500, platforms: [
         { platform: 'tiktok', ratePer1k: 1, minViews: 0, maxPayout: 100 },
         { platform: 'instagram', ratePer1k: 1, minViews: 0, maxPayout: 100 },
       ] })];
-    } else if (/^aproba clipurile peste 10k views[.!?]?$/.test(text)) {
-      response = replay.review;
+    } else if (/^(?:aproba clipurile peste 10k views|approve clips over 10k views)[.!?]?$/.test(text)) {
+      response = script.review;
       const bountyId = context.objectId ?? context.route.match(/^\/bounties\/([^/]+)/)?.[1];
       const available = services.listBounties().filter((b) => b.releaseId === releaseId);
       const target = bountyId ? available.find((b) => b.id === bountyId) : available.find((b) => b.status === 'active');
@@ -202,9 +207,15 @@ export function registerAiRoutes(api: FastifyInstance, services: Services) {
       const submissions = bounties.flatMap((b) => services.getBountyDetail(b.id).submissions)
         .filter((sub) => sub.status === 'submitted' && sub.views > 10000);
       calls = submissions.map((sub) => call('review_submission', { id: sub.id, decision: 'approve' }));
-      response = submissions.length ? response + ` ${submissions.length} clipuri, total ${submissions.reduce((sum, sub) => sum + sub.estimatedPayout, 0).toFixed(2)}${conversation.currency ? ` ${conversation.currency}` : ''}.` : 'Nu există clipuri trimise cu peste 10.000 de views în acest bounty.';
-    } else if (/campani|raport|report/.test(text)) {
-      response = replay.report;
+      if (submissions.length) {
+        const total = submissions.reduce((sum, sub) => sum + sub.estimatedPayout, 0).toFixed(2);
+        response += ` ${submissions.length} ${english ? 'clips' : 'clipuri'}, total ${total}${conversation.currency ? ` ${conversation.currency}` : ''}.`;
+      } else {
+        response = english ? 'This bounty has no submissions with over 10,000 views.'
+          : 'Nu există clipuri trimise cu peste 10.000 de vizualizări în acest bounty.';
+      }
+    } else if (/campani|campaign|raport|report/.test(text)) {
+      response = script.report;
       const bounties = services.listBounties();
       const requestedId = context.objectId ?? context.route.match(/^\/bounties\/([^/]+)/)?.[1];
       const id = (requestedId ? bounties.find((bounty) => bounty.id === requestedId)
@@ -213,10 +224,13 @@ export function registerAiRoutes(api: FastifyInstance, services: Services) {
         calls = [call('get_report', { bountyId: id }), call('analyze_clips', { bountyId: id })];
         const detail = services.getBountyDetail(id);
         const approved = detail.submissions.filter((sub) => sub.status === 'approved');
-        response += ` ${approved.length} clipuri aprobate, ${approved.reduce((sum, sub) => sum + sub.views, 0)} views, ${detail.spent.toFixed(2)}${conversation.currency ? ` ${conversation.currency}` : ''} cheltuiți.`;
-      } else response = 'Alege un bounty pentru a vedea raportul.';
+        const views = approved.reduce((sum, sub) => sum + sub.views, 0);
+        const spent = `${detail.spent.toFixed(2)}${conversation.currency ? ` ${conversation.currency}` : ''}`;
+        response += english ? ` ${approved.length} approved clips, ${views} views, ${spent} spent.`
+          : ` ${approved.length} clipuri aprobate, ${views} vizualizări, ${spent} cheltuiți.`;
+      } else response = english ? 'Choose a bounty to view its report.' : 'Alege un bounty pentru a vedea raportul.';
     } else if (/azi|lansare|today/.test(text)) {
-      response = replay.today;
+      response = script.today;
       calls = [call('get_release', {}), call('list_timeline', {})];
       const tasks = services.listTimeline().filter((task) => task.releaseId === releaseId && !task.done)
         .sort((a, b) => b.offsetDays - a.offsetDays).slice(0, 3);
@@ -288,6 +302,7 @@ export function registerAiRoutes(api: FastifyInstance, services: Services) {
     return runTurn(reply, id, conversation, async (emit) => {
       conversations.set(id, conversation);
       conversation.currency = input.context.currency;
+      conversation.lang = input.context.lang;
       conversation.summaryCache = undefined;
       conversation.summaryLoaded = undefined;
       conversation.contextBountyId = input.context.objectId ?? input.context.route.match(/^\/bounties\/([^/]+)/)?.[1];

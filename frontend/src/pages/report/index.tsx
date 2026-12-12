@@ -1,3 +1,4 @@
+import { useT, useLang, locale } from '../../lib/i18n';
 import { ArrowLeft } from 'lucide-react';
 import { useParams } from 'react-router';
 import {
@@ -13,7 +14,7 @@ import { ErrorState } from '../../components/ErrorState';
 import { Kpi } from '../../components/Kpi';
 import { Skeleton } from '../../components/Skeleton';
 import { Table } from '../../components/Table';
-import { chart, fmtCompact, fmtDate, fmtMoney, fmtNumber, fmtPercent } from '../../components/format';
+import { chart, fmtMoney, fmtPercent } from '../../components/format';
 
 const axis = { fontSize: 11, fill: chart.muted } as const;
 
@@ -43,6 +44,12 @@ function baselineAvg(streams: StreamPoint[], startsAt: string): number | null {
 }
 
 export function ReportPage() {
+  const [lang] = useLang();
+  const fmtNumber = (n: number) => new Intl.NumberFormat(locale(lang)).format(Math.round(n));
+  const fmtCompact = (n: number) => new Intl.NumberFormat(locale(lang), { notation: 'compact', maximumFractionDigits: 1 }).format(n);
+  const fmtDate = (iso: string) => new Date(iso).toLocaleDateString(locale(lang), { day: 'numeric', month: 'short' });
+
+  const t = useT();
   const { id = '' } = useParams();
   const report = useReport(id);
   const bounty = useBounty(id);
@@ -62,22 +69,22 @@ export function ReportPage() {
     <div className="space-y-4">
       <header className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[var(--fg)]">{bounty.data?.title ?? 'Campaign report'}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-[var(--fg)]">{bounty.data?.title ?? t("report.campaignReport")}</h1>
           <p className="flex items-center gap-2 text-sm text-ink-muted">
             {bounty.data ? (
               <>
                 <span>
                   {fmtDate(bounty.data.startsAt)} → {fmtDate(bounty.data.endsAt)}
                 </span>
-                <Badge tone={STATUS_TONE[bounty.data.status]}>{bounty.data.status}</Badge>
+                <Badge tone={STATUS_TONE[bounty.data.status]}>{t(`report.status.${bounty.data.status}`)}</Badge>
               </>
             ) : (
-              'Views, cost and streaming lift for this bounty.'
+              t("report.viewsCostAndStreamingLiftFor")
             )}
           </p>
         </div>
         <ButtonLink to={`/bounties/${id}`} variant="secondary">
-          <ArrowLeft className="h-4 w-4" /> All clips
+          <ArrowLeft className="h-4 w-4" /> {t("report.allClips")}
         </ButtonLink>
       </header>
 
@@ -90,23 +97,23 @@ export function ReportPage() {
           </div>
         ) : (
           <>
-            <Kpi label="Views" value={fmtCompact(totalViews)} hint={`${views.length} days of clipper views`} />
+            <Kpi label={t("report.views")} value={fmtCompact(totalViews)} hint={t("report.viewDays", { count: views.length })} />
             <Kpi
-              label="Effective CPM"
+              label={t("report.effectiveCPM")}
               value={cpm === null ? '—' : fmtMoney(cpm, true)}
-              hint="spent per 1,000 approved views"
+              hint={t("report.spentPer1000ApprovedViews")}
             />
             <Kpi
-              label="Streaming lift"
+              label={t("report.streamingLift")}
               value={fmtPercent(lift)}
-              hint="daily streams vs 28-day baseline"
+              hint={t("report.dailyStreamsVs28DayBaseline")}
             />
             <Kpi
-              label="Budget used"
+              label={t("report.budgetUsed")}
               value={budgetPct === null ? '—' : `${budgetPct}%`}
               hint={
                 bounty.data
-                  ? `${fmtMoney(bounty.data.spent)} of ${fmtMoney(bounty.data.budget)} paid to clippers`
+                  ? t("report.paidOf", { spent: fmtMoney(bounty.data.spent), budget: fmtMoney(bounty.data.budget) })
                   : undefined
               }
             />
@@ -116,16 +123,16 @@ export function ReportPage() {
 
       {report.data && views.length === 0 && streams.length === 0 ? (
         <EmptyState
-          title="No data yet"
-          description="The report fills in once clips are approved and the campaign starts collecting views."
+          title={t("report.noDataYet")}
+          description={t("report.theReportFillsInOnceClips")}
         />
       ) : (
         <div className="grid gap-4 xl:grid-cols-2">
-          <Card title="Clip views per day">
+          <Card title={t("report.clipViewsPerDay")}>
             {report.isLoading ? (
               <Skeleton className="h-64" />
             ) : views.length === 0 ? (
-              <EmptyState title="No views yet" description="Approved clips appear here day by day." />
+              <EmptyState title={t("report.noViewsYet")} description={t("report.approvedClipsAppearHereDayBy")} />
             ) : (
               <ResponsiveContainer width="100%" height={260}>
                 <AreaChart data={views} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
@@ -142,20 +149,20 @@ export function ReportPage() {
                     contentStyle={tooltipContentStyle}
                     labelStyle={tooltipLabelStyle}
                     itemStyle={tooltipItemStyle}
-                    formatter={(value: number) => [fmtNumber(value), 'views']}
+                    formatter={(value: number) => [fmtNumber(value), t("report.views2")]}
                     labelFormatter={(value: string) => fmtDate(value)}
                   />
-                  <Area type="monotone" dataKey="views" stroke={chart.primary} strokeWidth={2} fill="url(#viewsFill)" />
+                  <Area type="monotone" dataKey={t("report.views2")} stroke={chart.primary} strokeWidth={2} fill="url(#viewsFill)" />
                 </AreaChart>
               </ResponsiveContainer>
             )}
           </Card>
 
-          <Card title="Streaming vs baseline">
+          <Card title={t("report.streamingVsBaseline")}>
             {report.isLoading ? (
               <Skeleton className="h-64" />
             ) : streams.length === 0 ? (
-              <EmptyState title="No streaming data" description="Run the seed to get 28 days of baseline plus the days after launch." />
+              <EmptyState title={t("report.noStreamingData")} description={t("report.runTheSeedToGet28")} />
             ) : (
               <ResponsiveContainer width="100%" height={260}>
                 <AreaChart data={streams} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
@@ -172,7 +179,7 @@ export function ReportPage() {
                     contentStyle={tooltipContentStyle}
                     labelStyle={tooltipLabelStyle}
                     itemStyle={tooltipItemStyle}
-                    formatter={(value: number) => [fmtNumber(value), 'streams']}
+                    formatter={(value: number) => [fmtNumber(value), t("report.streams")]}
                     labelFormatter={(value: string) => fmtDate(value)}
                   />
                   {base !== null && (
@@ -180,7 +187,7 @@ export function ReportPage() {
                       y={Math.round(base)}
                       stroke={chart.muted}
                       strokeDasharray="4 4"
-                      label={{ value: 'baseline', position: 'insideTopLeft', fill: chart.muted, fontSize: 11 }}
+                      label={{ value: t("report.baseline"), position: 'insideTopLeft', fill: chart.muted, fontSize: 11 }}
                     />
                   )}
                   {startLabel && startLabel >= (streams[0]?.date ?? '') && (
@@ -189,10 +196,10 @@ export function ReportPage() {
                       stroke={chart.primary}
                       strokeDasharray="3 3"
                       strokeOpacity={0.7}
-                      label={{ value: 'bounty start', position: 'insideTopRight', fill: chart.primary, fontSize: 11 }}
+                      label={{ value: t("report.bountyStart"), position: 'insideTopRight', fill: chart.primary, fontSize: 11 }}
                     />
                   )}
-                  <Area type="monotone" dataKey="streams" stroke={chart.primary} strokeWidth={2} fill="url(#streamsFill)" />
+                  <Area type="monotone" dataKey={t("report.streams")} stroke={chart.primary} strokeWidth={2} fill="url(#streamsFill)" />
                 </AreaChart>
               </ResponsiveContainer>
             )}
@@ -200,26 +207,26 @@ export function ReportPage() {
         </div>
       )}
 
-      <Card title="Top clippers">
+      <Card title={t("report.topClippers")}>
         {report.isLoading ? (
           <Skeleton className="h-32" />
         ) : report.isError ? (
           <ErrorState message={report.error.message} onRetry={() => report.refetch()} />
         ) : topClippers.length === 0 ? (
-          <EmptyState title="No approved clips" description="Approve clips on the bounty page and the ranking fills in." />
+          <EmptyState title={t("report.noApprovedClips")} description={t("report.approveClipsOnTheBountyPage")} />
         ) : (
           <Table
             rows={topClippers}
             rowKey={(row) => row.clipper.id}
             columns={[
-              { key: 'handle', header: 'Clipper', render: (row) => <span className="font-medium">@{row.clipper.handle}</span> },
+              { key: 'handle', header: t("report.clipper"), render: (row) => <span className="font-medium">@{row.clipper.handle}</span> },
               {
                 key: 'platform',
-                header: 'Platform',
+                header: t("report.platform"),
                 render: (row) => <Badge tone="brand">{row.clipper.platform}</Badge>,
               },
-              { key: 'views', header: 'Views', align: 'right', render: (row) => fmtNumber(row.views) },
-              { key: 'payout', header: 'Paid', align: 'right', render: (row) => fmtMoney(row.payout, true) },
+              { key: t("report.views2"), header: t("report.views"), align: 'right', render: (row) => fmtNumber(row.views) },
+              { key: 'payout', header: t("report.paid"), align: 'right', render: (row) => fmtMoney(row.payout, true) },
             ]}
           />
         )}

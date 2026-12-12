@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from 'react';
+import { useT, useLang, locale } from '../../lib/i18n';
+import { useRef, useState } from 'react';
 import { Check, Film, ImageIcon, PartyPopper, Upload } from 'lucide-react';
 import { Badge } from '../../components/Badge';
 import { Button } from '../../components/Button';
@@ -6,18 +7,20 @@ import { Card } from '../../components/Card';
 import { cx } from '../../components/cx';
 
 /** Live show the QR at the venue points to. Release/show data is demo copy (PLAN §1 P2). */
-const SHOW = { title: 'Neon Hearts — Live in Bucharest', artist: 'Mara Vane', date: '21 Dec', venue: 'Arenele Romane' };
+const SHOW = { title: 'Neon Hearts — Live in Bucharest', artist: 'Mara Vane', date: '2026-12-21T12:00:00', venue: 'Arenele Romane' };
 const MAX_MB = 200;
 
-const fmtSize = (bytes: number) => (bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
+const fmtSize = (bytes: number, lang: ReturnType<typeof useLang>[0]) => bytes >= 1024 * 1024 ? `${new Intl.NumberFormat(locale(lang), { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(bytes / (1024 * 1024))} MB` : `${new Intl.NumberFormat(locale(lang)).format(Math.max(1, Math.round(bytes / 1024)))} KB`;
 
-function fileProblem(file: File): string | null {
-  if (!file.type.startsWith('video/') && !file.type.startsWith('image/')) return 'Only video or photo clips work here.';
-  if (file.size > MAX_MB * 1024 * 1024) return `That file is ${fmtSize(file.size)} — keep it under ${MAX_MB} MB.`;
+function fileProblem(file: File, t: ReturnType<typeof useT>, lang: ReturnType<typeof useLang>[0]): string | null {
+  if (!file.type.startsWith('video/') && !file.type.startsWith('image/')) return t('drop.typeError');
+  if (file.size > MAX_MB * 1024 * 1024) return t('drop.sizeError', { size: fmtSize(file.size, lang), max: MAX_MB });
   return null;
 }
 
 export function DropPage() {
+  const t = useT();
+  const [lang] = useLang();
   const inputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
@@ -26,14 +29,11 @@ export function DropPage() {
   const [touched, setTouched] = useState(false);
   const [poolCount, setPoolCount] = useState(0);
 
-  const problem = file ? fileProblem(file) : null;
+  const problem = file ? fileProblem(file, t, lang) : null;
   const ready = Boolean(file) && !problem && consent;
   const isVideo = file?.type.startsWith('video/') ?? false;
 
-  const poolLine = useMemo(
-    () => (poolCount === 0 ? 'No clips from this show yet — be the first.' : `${poolCount} ${poolCount === 1 ? 'clip' : 'clips'} from tonight's show already in the pool.`),
-    [poolCount],
-  );
+  const poolLine = poolCount === 0 ? t('drop.poolEmpty') : t(poolCount === 1 ? 'drop.poolOne' : 'drop.poolMany', { count: poolCount });
 
   const pick = (picked: File | null) => {
     setTouched(true);
@@ -58,17 +58,16 @@ export function DropPage() {
   return (
     <div className="space-y-4">
       <div>
-        <Badge tone="brand">Live drop</Badge>
+        <Badge tone="brand">{t('drop.live')}</Badge>
         <h1 className="mt-2 text-2xl font-semibold leading-tight">{SHOW.title}</h1>
         <p className="text-sm text-ink-muted">
-          {SHOW.venue} · {SHOW.date}
+          {SHOW.venue} · {new Date(SHOW.date).toLocaleDateString(locale(lang), { day: 'numeric', month: 'short' })}
         </p>
       </div>
 
       <Card>
         <p className="text-sm">
-          You were in the room. Drop the clip you filmed and it goes straight into tonight's pool for the
-          official edit — no app, no account.
+          {t('drop.intro')}
         </p>
         <p className="mt-3 text-xs text-ink-muted">{poolLine}</p>
       </Card>
@@ -76,12 +75,12 @@ export function DropPage() {
       {poolCount > 0 && (
         <div className="glass flex items-center gap-2.5 rounded-[16px] border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-400">
           <PartyPopper className="h-4 w-4 shrink-0" />
-          <span>Got it — your clip is in the pool.</span>
+          <span>{t('drop.received')}</span>
         </div>
       )}
 
       <form onSubmit={submit} className="space-y-3">
-        <Card title="Your clip">
+        <Card title={t('drop.clip')}>
           <input
             ref={inputRef}
             type="file"
@@ -101,10 +100,10 @@ export function DropPage() {
                 )}
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-medium">{file.name}</div>
-                  <div className="text-xs text-ink-muted">{fmtSize(file.size)}</div>
+                  <div className="text-xs text-ink-muted">{fmtSize(file.size, lang)}</div>
                 </div>
                 <Button type="button" variant="ghost" onClick={() => pick(null)} className="h-11 px-3 text-sm">
-                  Change
+                  {t('drop.change')}
                 </Button>
               </div>
               {problem && <p className="text-sm text-rose-400">{problem}</p>}
@@ -116,29 +115,29 @@ export function DropPage() {
               className="flex min-h-[120px] w-full flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-[var(--edge)] bg-[var(--glass-2)] px-4 py-8 text-sm text-[var(--fg-2)] transition-colors hover:bg-[var(--row-hover)] hover:text-[var(--fg)]"
             >
               <Upload className="h-5 w-5 text-[var(--acc)]" />
-              Pick a video or photo from your phone
-              <span className="text-xs text-[var(--fg-3)]">under {MAX_MB} MB</span>
+              {t('drop.pick')}
+              <span className="text-xs text-[var(--fg-3)]">{t('drop.under', { max: MAX_MB })}</span>
             </button>
           )}
-          {touched && !file && <p className="mt-2 text-sm text-rose-400">Choose the clip first.</p>}
+          {touched && !file && <p className="mt-2 text-sm text-rose-400">{t('drop.choose')}</p>}
         </Card>
 
-        <Card title="Credit (optional)">
+        <Card title={t('drop.credit')}>
           <label className="block text-xs font-medium text-[var(--fg-2)]" htmlFor="handle">
-            Your @ or name
+            {t('drop.name')}
           </label>
           <input
             id="handle"
             value={handle}
             onChange={(e) => setHandle(e.target.value)}
             autoComplete="off"
-            placeholder="@yourname"
+            placeholder={t('drop.handlePlaceholder')}
             className="mt-1.5 h-11 w-full rounded-xl border border-[var(--line-glass)] bg-[var(--glass-2)] px-3 text-sm text-[var(--fg)] placeholder:text-[var(--fg-3)] focus:border-[var(--acc)] focus:outline-none"
           />
-          <p className="mt-2 text-xs text-[var(--fg-2)]">So the team can credit you if your clip makes the edit.</p>
+          <p className="mt-2 text-xs text-[var(--fg-2)]">{t('drop.creditDesc')}</p>
         </Card>
 
-        <Card title="Permission">
+        <Card title={t('drop.permission')}>
           <label className="flex min-h-[44px] cursor-pointer items-start gap-3 text-sm text-[var(--fg)]">
             <input
               type="checkbox"
@@ -147,18 +146,17 @@ export function DropPage() {
               className="mt-0.5 h-5 w-5 shrink-0 rounded border-[var(--line-glass)] accent-[var(--acc)]"
             />
             <span>
-              I filmed this and I let {SHOW.artist} and the label use it for marketing, on socials and in the
-              official edit. Non-exclusive, no payment.
+              {t('drop.permissionText', { artist: SHOW.artist })}
             </span>
           </label>
-          {touched && !consent && <p className="mt-2 text-sm text-rose-400">We need your permission to use the clip.</p>}
+          {touched && !consent && <p className="mt-2 text-sm text-rose-400">{t('drop.permissionError')}</p>}
         </Card>
 
         <Button type="submit" disabled={touched && !ready} className={cx('h-11 w-full', !ready && 'opacity-90')}>
-          <Check className="h-4 w-4" /> Drop my clip
+          <Check className="h-4 w-4" /> {t('drop.submit')}
         </Button>
         <p className="pb-4 text-center text-xs text-ink-muted">
-          Demo: the file stays on this device — the show pool is simulated.
+          {t('drop.demo')}
         </p>
       </form>
     </div>

@@ -2,6 +2,7 @@ import { ArrowUp, RotateCcw, Square } from 'lucide-react';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useLocation, useMatch, useNavigate } from 'react-router';
 import { useCopilot, type CopilotContext } from '../../api';
+import { useLang, useT, type Translate } from '../../lib/i18n';
 import { useCurrency } from '../../lib/currency';
 import { Message } from './Message';
 import { Suggestions } from './Suggestions';
@@ -12,17 +13,17 @@ export function askCopilot(prompt?: string) {
   window.dispatchEvent(new CustomEvent(ASK_COPILOT_EVENT, { detail: { prompt } }));
 }
 
-function getPageLabel(route: string, objectId?: string): string {
-  if (route === '/') return 'Overview';
-  if (route.startsWith('/hooks')) return 'Hook-uri';
-  if (route.includes('/report')) return objectId ? `Raport · ${objectId}` : 'Raport';
-  if (route.startsWith('/bounties/new')) return 'Bounty nou';
-  if (route.startsWith('/bounties/')) return objectId ? `Bounty · ${objectId}` : 'Bounty';
-  if (route.startsWith('/bounties')) return 'Bounties';
-  if (route.startsWith('/timeline')) return 'Timeline';
-  if (route.startsWith('/radar')) return 'Sound Radar';
-  if (route.startsWith('/how-to')) return 'How it works';
-  if (route.startsWith('/settings')) return 'Setări';
+function getPageLabel(t: Translate, route: string, objectId?: string): string {
+  if (route === '/') return t('nav.overview');
+  if (route.startsWith('/hooks')) return t('nav.hooks');
+  if (route.includes('/report')) return t('nav.report') + (objectId ? ` · ${objectId}` : '');
+  if (route.startsWith('/bounties/new')) return t('copilot.newBounty');
+  if (route.startsWith('/bounties/')) return t('copilot.bounty') + (objectId ? ` · ${objectId}` : '');
+  if (route.startsWith('/bounties')) return t('nav.bounties');
+  if (route.startsWith('/timeline')) return t('nav.timeline');
+  if (route.startsWith('/radar')) return t('nav.radar');
+  if (route.startsWith('/how-to')) return t('nav.howto');
+  if (route.startsWith('/settings')) return t('nav.settings');
   return route;
 }
 
@@ -33,15 +34,18 @@ export function CopilotDock({
   open?: boolean;
   onToggleOpen?: (next?: boolean) => void;
 }) {
+  const t = useT();
   const location = useLocation();
   const bounty = useMatch('/bounties/:id/*');
   const objectId = location.pathname === '/bounties/new' ? undefined : bounty?.params.id;
   const navigate = useNavigate();
   const [currency] = useCurrency();
+  const [lang] = useLang();
 
   const context: CopilotContext = {
     route: location.pathname,
     currency,
+    lang,
     ...(objectId ? { objectId } : {}),
   };
 
@@ -106,14 +110,14 @@ export function CopilotDock({
         />
         <span>Copilot</span>
         <span className="truncate rounded-md bg-[var(--glass-2)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--fg-3)]">
-          {getPageLabel(context.route, context.objectId)}
+          {getPageLabel(t, context.route, context.objectId)}
         </span>
         <div className="ml-auto flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
           {messages.length > 0 && (
             <button
               type="button"
               onClick={reset}
-              title="Conversație nouă"
+              title={t('copilot.newChat')}
               className="rounded-md p-1 text-[var(--fg-3)] transition-colors hover:bg-[var(--glass-2)] hover:text-[var(--fg)]"
             >
               <RotateCcw className="h-3.5 w-3.5" />
@@ -127,7 +131,7 @@ export function CopilotDock({
         {messages.length === 0 ? (
           <div className="flex h-full flex-col justify-between gap-4">
             <div className="pt-2 text-xs leading-relaxed text-[var(--fg-2)]">
-              Întreabă-mă orice despre lansare sau cere-mi să aleg un hook, să lansez un bounty ori să aprob clipuri.
+              {t('copilot.intro')}
             </div>
             <Suggestions
               route={context.route}
@@ -161,15 +165,15 @@ export function CopilotDock({
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Scrie copilotului…"
-            aria-label="Mesaj pentru copilot"
+            placeholder={t('copilot.placeholder')}
+            aria-label={t('copilot.message')}
             className="max-h-28 flex-1 resize-none bg-transparent text-[13px] text-[var(--fg)] placeholder:text-[var(--fg-3)] focus:outline-none"
           />
           {loading ? (
             <button
               type="button"
               onClick={stop}
-              title="Oprește"
+              title={t('copilot.stop')}
               className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--glass-2)] text-[var(--fg)] transition-opacity hover:opacity-80"
             >
               <Square className="h-3 w-3 fill-current" />
@@ -179,7 +183,7 @@ export function CopilotDock({
               type="button"
               disabled={!draft.trim()}
               onClick={handleSend}
-              title="Trimite"
+              title={t('copilot.send')}
               className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-opacity hover:opacity-90 disabled:opacity-40"
               style={{ background: 'var(--acc)', color: 'var(--onacc)' }}
             >

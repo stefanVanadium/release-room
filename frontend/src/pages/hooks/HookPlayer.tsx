@@ -1,3 +1,4 @@
+import { useT } from '../../lib/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
 import type { Hook } from '@rr/shared/types';
@@ -16,6 +17,7 @@ export function HookPlayer({
   onToggle: () => void;
   onEnded: () => void;
 }) {
+  const t = useT();
   const ref = useRef<HTMLAudioElement>(null);
   const [current, setCurrent] = useState(0);
 
@@ -61,17 +63,17 @@ export function HookPlayer({
         variant={hook ? 'primary' : 'secondary'}
         onClick={onToggle}
         disabled={!hook}
-        aria-label={hook ? 'Pause preview' : 'Play preview'}
+        aria-label={hook ? t("hooks.pausePreview") : t("hooks.playPreview")}
         className="w-24 shrink-0"
       >
         {hook ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-        {hook ? 'Pause' : 'Play'}
+        {hook ? t("hooks.pause") : t("hooks.play")}
       </Button>
 
       <div className="min-w-0 flex-1 space-y-1.5">
         <div className="flex items-baseline justify-between gap-2 text-xs">
           <span className="truncate font-medium text-ink">
-            {hook ? `${hook.label} · “${hook.lyricLine}”` : 'Pick a hook card above to preview its 15-second window.'}
+            {hook ? `${hook.label} · “${hook.lyricLine}”` : t("hooks.pickAHookCardAboveTo")}
           </span>
           <span className="shrink-0 font-mono tabular-nums text-ink-muted">
             {hook ? `${fmtTime(hook.startSec + elapsed)} / ${fmtTime(hook.endSec)}` : '0:00 / 0:00'}
@@ -83,7 +85,7 @@ export function HookPlayer({
           aria-valuenow={pct}
           aria-valuemin={0}
           aria-valuemax={100}
-          aria-label={hook ? `Hook window ${fmtWindow(hook.startSec, hook.endSec)}` : 'No hook selected'}
+          aria-label={hook ? t("hooks.window", { window: fmtWindow(hook.startSec, hook.endSec) }) : t("hooks.noHookSelected")}
           onClick={(e) => {
             const audio = ref.current;
             if (!audio || !hook) return;

@@ -1,3 +1,4 @@
+import { useT } from '../../lib/i18n';
 import { useCallback, useState } from 'react';
 import { Link } from 'react-router';
 import { useChooseHook, useHooks, useRelease } from '../../api';
@@ -10,6 +11,7 @@ import { HookCard } from './HookCard';
 import { HookPlayer } from './HookPlayer';
 
 export function HooksPage() {
+  const t = useT();
   const hooks = useHooks();
   const release = useRelease();
   const choose = useChooseHook();
@@ -22,26 +24,26 @@ export function HooksPage() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-[var(--fg)]">Hook Studio</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-[var(--fg)]">{t('shared.hookStudio')}</h1>
         <p className="text-sm text-ink-muted">
-          {release.data ? `${release.data.title} — ${release.data.artist.name}` : 'Pick the 15-second window from the track.'}
+          {release.data ? `${release.data.title} — ${release.data.artist.name}` : t("hooks.pickThe15SecondWindowFrom")}
         </p>
       </div>
 
       {chosen && (
         <Card
-          title={`Chosen hook · ${chosen.label} ${fmtWindow(chosen.startSec, chosen.endSec)}`}
+          title={t("hooks.chosenTitle", { label: chosen.label, window: fmtWindow(chosen.startSec, chosen.endSec) })}
           actions={
             <Link
               to="/bounties/new"
               className="inline-flex h-control items-center rounded-full bg-[var(--acc)] px-4 text-[13px] font-medium text-[var(--onacc)] shadow-[0_10px_30px_-8px_color-mix(in_srgb,var(--acc)_70%,transparent),inset_0_1px_0_rgba(255,255,255,.4)] transition hover:brightness-105"
             >
-              Launch bounty
+              {t("hooks.launchBounty")}
             </Link>
           }
         >
           <p className="text-sm text-ink-muted">
-            “{chosen.lyricLine}” — score <span className="font-mono tabular-nums text-ink">{chosen.score}/100</span>
+            “{chosen.lyricLine}” — {t("hooks.score")} <span className="font-mono tabular-nums text-ink">{chosen.score}/100</span>
           </p>
         </Card>
       )}
@@ -59,7 +61,7 @@ export function HooksPage() {
       ) : hooks.isError ? (
         <ErrorState message={hooks.error.message} onRetry={() => hooks.refetch()} />
       ) : !hooks.data?.length ? (
-        <EmptyState title="No hooks found" description="Data is missing — run `./dev reset`, then `./dev start`." />
+        <EmptyState title={t("hooks.noHooksFound")} description={t("hooks.dataIsMissingRunDevReset")} />
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {hooks.data.map((hook, index) => (
@@ -78,7 +80,7 @@ export function HooksPage() {
 
       {choose.isError && <ErrorState message={choose.error.message} onRetry={() => choose.reset()} />}
 
-      <Card title="Preview player">
+      <Card title={t("hooks.previewPlayer")}>
         {release.isLoading ? (
           <Skeleton className="h-10" />
         ) : release.isError ? (
@@ -86,7 +88,7 @@ export function HooksPage() {
         ) : release.data ? (
           <HookPlayer src={release.data.audioUrl} hook={playing} onToggle={stop} onEnded={stop} />
         ) : (
-          <EmptyState title="Audio unavailable" />
+          <EmptyState title={t("hooks.audioUnavailable")} />
         )}
       </Card>
     </div>

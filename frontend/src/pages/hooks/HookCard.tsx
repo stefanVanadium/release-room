@@ -1,3 +1,4 @@
+import { useT } from '../../lib/i18n';
 import { Pause, Play } from 'lucide-react';
 import type { Hook } from '@rr/shared/types';
 import { Badge } from '../../components/Badge';
@@ -5,12 +6,7 @@ import { Button } from '../../components/Button';
 import { cx } from '../../components/cx';
 import { fmtWindow } from '../../components/format';
 
-const scoreLabels: { key: keyof Hook['scores']; label: string }[] = [
-  { key: 'hook', label: 'Hook' },
-  { key: 'energy', label: 'Energy' },
-  { key: 'lyric', label: 'Lyric' },
-  { key: 'trend', label: 'Trend' },
-];
+
 
 const hookTones = [
   {
@@ -35,6 +31,13 @@ export function HookCard({
 }: {
   hook: Hook; index: number; active: boolean; onPlay: () => void; onChoose: () => void; choosing: boolean;
 }) {
+  const t = useT();
+  const scoreLabels: { key: keyof Hook['scores']; label: string }[] = [
+    { key: 'hook', label: 'Hook' },
+    { key: 'energy', label: t("hooks.energy") },
+    { key: 'lyric', label: t("hooks.lyric") },
+    { key: 'trend', label: t("hooks.trend") },
+  ];
   const tone = hookTones[index % hookTones.length];
   return (
     <article
@@ -52,7 +55,7 @@ export function HookCard({
             </span>
             <span className="text-sm font-semibold capitalize">{hook.label}</span>
             <span className="font-mono text-xs tabular-nums text-ink-muted">{fmtWindow(hook.startSec, hook.endSec)}</span>
-            {hook.chosen && <Badge tone="brand">Chosen</Badge>}
+            {hook.chosen && <Badge tone="brand">{t("hooks.chosen")}</Badge>}
           </div>
           <p className="mt-1 text-sm text-ink-muted">“{hook.lyricLine}”</p>
         </div>
@@ -79,10 +82,10 @@ export function HookCard({
       <footer className="mt-auto flex items-center justify-end gap-2 pt-1">
         <Button type="button" variant="secondary" onClick={onPlay} className="px-3">
           {active ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-          {active ? 'Pause' : 'Play'}
+          {active ? t("hooks.pause") : t("hooks.play")}
         </Button>
         <Button type="button" variant="primary" onClick={onChoose} disabled={choosing || hook.chosen} className="px-3">
-          {hook.chosen ? 'Chosen' : 'Choose'}
+          {hook.chosen ? t("hooks.chosen") : t("hooks.choose")}
         </Button>
       </footer>
     </article>

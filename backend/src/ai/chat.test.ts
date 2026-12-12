@@ -138,6 +138,22 @@ describe('AI chat', () => {
     } finally { await app.close(); }
   });
 
+  it('accepts English demo suggestions and keeps mutations behind confirmation', async () => {
+    vi.stubEnv('DEMO_REPLAY', '1');
+    const app = buildApp();
+    try {
+      const send = async (message: string) => (await app.inject({
+        method: 'POST',
+        url: '/api/ai/chat',
+        payload: { ...payload, message, context: { route: '/bounties/bounty-1', lang: 'en', currency: 'USD' } },
+      })).body;
+      expect(await send('What should I do for the release today?')).toContain('I checked the release and timeline');
+      expect(await send('Launch a €500 bounty on TikTok and Reels')).toContain('event: confirm');
+      expect(await send('Approve clips over 10k views')).toMatch(/Approve .* views, .* USD/);
+      expect(await send('Do not approve clips over 10k views')).not.toContain('event: confirm');
+    } finally { await app.close(); }
+  });
+
   it('rejects external navigation and emits valid navigation for provider calls', async () => {
     const { tools } = await import('./tools');
     const navigate = tools.find((tool) => tool.name === 'navigate')!;

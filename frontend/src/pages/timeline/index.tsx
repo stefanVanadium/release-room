@@ -1,3 +1,4 @@
+import { useT, useLang, locale } from '../../lib/i18n';
 import { Check, TriangleAlert } from 'lucide-react';
 import { useRelease, useTimeline, useToggleTask } from '../../api';
 import type { ReleaseTask } from '@rr/shared/types';
@@ -6,10 +7,14 @@ import { Card } from '../../components/Card';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorState } from '../../components/ErrorState';
 import { Skeleton } from '../../components/Skeleton';
-import { fmtDate, fmtOffset } from '../../components/format';
+import { fmtOffset } from '../../components/format';
 import { cx } from '../../components/cx';
 
 function TaskRow({ task, onToggle, pending }: { task: ReleaseTask; onToggle: () => void; pending: boolean }) {
+  const [lang] = useLang();
+  const fmtDate = (iso: string) => new Date(iso).toLocaleDateString(locale(lang), { day: 'numeric', month: 'short' });
+
+  const t = useT();
   return (
     <li className="flex min-h-row items-center gap-3 border-b border-[var(--line-glass)] last:border-0">
       <button
@@ -31,7 +36,7 @@ function TaskRow({ task, onToggle, pending }: { task: ReleaseTask; onToggle: () 
       <span className={cx('min-w-0 flex-1 text-sm', task.done && 'text-ink-muted line-through')}>{task.title}</span>
       {task.required && !task.done && (
         <Badge tone="warning">
-          <TriangleAlert className="mr-1 h-3 w-3" /> required
+          <TriangleAlert className="mr-1 h-3 w-3" /> {t("timeline.required")}
         </Badge>
       )}
       <span className="w-14 shrink-0 text-right font-mono text-xs tabular-nums text-ink-muted">{fmtOffset(task.offsetDays)}</span>
@@ -40,6 +45,10 @@ function TaskRow({ task, onToggle, pending }: { task: ReleaseTask; onToggle: () 
 }
 
 export function TimelinePage() {
+  const [lang] = useLang();
+  const fmtDate = (iso: string) => new Date(iso).toLocaleDateString(locale(lang), { day: 'numeric', month: 'short' });
+
+  const t = useT();
   const timeline = useTimeline();
   const release = useRelease();
   const toggle = useToggleTask();
@@ -84,14 +93,14 @@ export function TimelinePage() {
     <div className="space-y-4">
       <header className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[var(--fg)]">Release timeline</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-[var(--fg)]">{t("timeline.releaseTimeline")}</h1>
           <p className="text-sm text-ink-muted">
-            {release.data ? `${release.data.title} · releases ${fmtDate(release.data.releaseDate)}` : 'Tasks per phase, relative to release day.'}
+            {release.data ? t("timeline.releases", { title: release.data.title, date: fmtDate(release.data.releaseDate) }) : t("timeline.tasksPerPhaseRelativeToRelease")}
           </p>
         </div>
         {tasks.length > 0 && (
           <div className="text-sm text-ink-muted">
-            <span className="font-mono tabular-nums text-ink">{done}</span> / {tasks.length} done
+            <span className="font-mono tabular-nums text-ink">{done}</span> / {tasks.length} {t("timeline.done")}
           </div>
         )}
       </header>
@@ -105,8 +114,8 @@ export function TimelinePage() {
         <ErrorState message={timeline.error.message} onRetry={() => timeline.refetch()} />
       ) : tasks.length === 0 ? (
         <EmptyState
-          title="No tasks yet"
-          description="The T-14 → T+30 checklist is generated from the release template when a release is created."
+          title={t("timeline.noTasksYet")}
+          description={t("timeline.theT14T30Checklist")}
         />
       ) : (
         <div className="space-y-6">
@@ -118,7 +127,7 @@ export function TimelinePage() {
           {completedPhases.length > 0 && (
             <section className="space-y-3">
               <div className="flex items-center gap-2">
-                <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-muted">Completed</h2>
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-muted">{t("timeline.completed")}</h2>
                 <span className="font-mono text-xs tabular-nums text-ink-muted">{completedPhases.length}</span>
               </div>
               <div className="grid gap-4 opacity-80 xl:grid-cols-2">

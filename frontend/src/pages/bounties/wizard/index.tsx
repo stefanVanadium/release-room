@@ -1,3 +1,4 @@
+import { useT } from '../../../lib/i18n';
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
@@ -14,7 +15,6 @@ import {
   DEFAULT_RATES, PLATFORM_LABEL, RULE_PRESETS, minPayout, validPlatformRow,
 } from './fields';
 
-const STEPS = ['Model', 'Details', 'Platforms', 'Rules', 'Budget'] as const;
 const MIN_BUDGET = 50;
 const DEFAULT_BUDGET = 1000;
 const DEFAULT_CLIPPER_COUNT = 30;
@@ -25,6 +25,8 @@ type RateFields = Omit<PlatformRate, 'platform'>;
 type Model = 'cpm' | 'target-view';
 
 export function BountyNewPage() {
+  const t = useT();
+  const STEPS = [t('wizard.model'), t('wizard.details'), t('wizard.platforms'), t('wizard.rules'), t('wizard.budget')];
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const step = Math.min(5, Math.max(1, Number(params.get('step')) || 1));
@@ -56,20 +58,20 @@ export function BountyNewPage() {
   if (!chosen) {
     return (
       <div className="space-y-4">
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">New bounty</h1>
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{t('wizard.new')}</h1>
         <EmptyState
-          title="Choose a hook first"
-          description="Every bounty is built around the hook you picked. Pick one in Hook Studio, then come back."
-          action={<ButtonLink to="/hooks">Go to Hook Studio</ButtonLink>}
+          title={t('wizard.choose')}
+          description={t('wizard.chooseDesc')}
+          action={<ButtonLink to="/hooks">{t('wizard.goHooks')}</ButtonLink>}
         />
       </div>
     );
   }
 
-  const track = release.data?.title ?? 'Release';
+  const track = release.data?.title ?? t('wizard.release');
   const windowStr = fmtWindow(chosen.startSec, chosen.endSec);
   const titleSuggestion = `${track} — ${chosen.label} ${windowStr}`.slice(0, 80);
-  const briefSuggestion = `Use the official sound (${chosen.label}, ${windowStr}) around "${chosen.lyricLine}". Original vertical clip, official audio required.`.slice(0, 400);
+  const briefSuggestion = t('wizard.briefSuggestion', { label: chosen.label, window: windowStr, lyric: chosen.lyricLine }).slice(0, 400);
   const effectiveTitle = title.trim() || titleSuggestion;
   const effectiveBrief = brief.trim() || briefSuggestion;
   const budget = budgetInput ?? DEFAULT_BUDGET;
@@ -90,15 +92,15 @@ export function BountyNewPage() {
     : 0;
 
   const stepError = ((): string | null => {
-    if (step === 2 && (effectiveTitle.length < 3 || effectiveTitle.length > 80)) return 'Title must be 3–80 characters.';
-    if (step === 2 && (effectiveBrief.length < 10 || effectiveBrief.length > 400)) return 'Brief must be 10–400 characters.';
-    if (step === 3 && activePlatforms.length === 0) return 'Enable at least one platform.';
-    if (step === 3 && !activePlatforms.every(validPlatformRow)) return 'Rate $0.5–10 /1k, min views > 0, max payout ≥ $1.';
-    if (step === 4 && rules.length > 6) return 'At most 6 rules.';
-    if (step === 5 && (!startDate || !endDate || endDate < startDate)) return 'Choose a start date and an end date on or after it.';
-    if (step === 5 && budget < MIN_BUDGET) return `Budget must be at least $${MIN_BUDGET}.`;
-    if (step === 5 && budget < maxPayout) return 'Budget must cover the largest max payout.';
-    if (step === 5 && activePlatforms.length > 0 && budget < totalMin) return 'Budget must cover the cheapest approval per platform.';
+    if (step === 2 && (effectiveTitle.length < 3 || effectiveTitle.length > 80)) return t('wizard.titleError');
+    if (step === 2 && (effectiveBrief.length < 10 || effectiveBrief.length > 400)) return t('wizard.briefError');
+    if (step === 3 && activePlatforms.length === 0) return t('wizard.platformError');
+    if (step === 3 && !activePlatforms.every(validPlatformRow)) return t('wizard.rateError');
+    if (step === 4 && rules.length > 6) return t('wizard.rulesError');
+    if (step === 5 && (!startDate || !endDate || endDate < startDate)) return t('wizard.dateError');
+    if (step === 5 && budget < MIN_BUDGET) return t('wizard.budgetError', { amount: MIN_BUDGET });
+    if (step === 5 && budget < maxPayout) return t('wizard.maxError');
+    if (step === 5 && activePlatforms.length > 0 && budget < totalMin) return t('wizard.minError');
     return null;
   })();
 
@@ -132,8 +134,8 @@ export function BountyNewPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">New bounty</h1>
-        <Link to="/bounties" className="text-sm text-ink-muted hover:text-ink">All bounties</Link>
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{t('wizard.new')}</h1>
+        <Link to="/bounties" className="text-sm text-ink-muted hover:text-ink">{t('wizard.all')}</Link>
       </div>
 
       <ol className="flex flex-wrap gap-2 text-sm">
@@ -160,23 +162,23 @@ export function BountyNewPage() {
         <Card title={STEPS[step - 1]}>
           {step === 1 && (
             <div className="space-y-4">
-              <p className="text-sm text-ink-muted">How do you want to pay creators?</p>
+              <p className="text-sm text-ink-muted">{t('wizard.payQuestion')}</p>
               <div className="grid gap-3 sm:grid-cols-2">
                 <ModelOption
                   active={model === 'cpm'}
-                  title="Pay per 1k views"
-                  detail="A rate per 1,000 views, capped per post."
+                  title={t('wizard.payViews')}
+                  detail={t('wizard.payViewsDesc')}
                   onClick={() => setModel('cpm')}
                 />
                 <ModelOption
                   active={model === 'target-view'}
-                  title="Target a view goal"
-                  detail="Set the views you want and the budget follows."
+                  title={t('wizard.targetViews')}
+                  detail={t('wizard.targetViewsDesc')}
                   onClick={() => setModel('target-view')}
                 />
               </div>
               <div className="text-sm">
-                <div className="text-xs uppercase tracking-wide text-ink-muted">Chosen hook</div>
+                <div className="text-xs uppercase tracking-wide text-ink-muted">{t('wizard.chosenHook')}</div>
                 <div className="mt-1">
                   {chosen.label} · <span className="font-mono">{fmtWindow(chosen.startSec, chosen.endSec)}</span> ·{' '}
                   <span className="font-mono font-semibold">{chosen.score}/100</span>
@@ -188,7 +190,7 @@ export function BountyNewPage() {
 
           {step === 2 && (
             <div className="space-y-4">
-              <Field label="Title" hint={`${effectiveTitle.length}/80`}>
+              <Field label={t('wizard.title')} hint={`${effectiveTitle.length}/80`}>
                 <input
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
@@ -197,7 +199,7 @@ export function BountyNewPage() {
                   className="h-control w-full rounded-lg border border-line bg-[var(--glass-2)] px-3 text-sm"
                 />
               </Field>
-              <Field label="Brief" hint={`${effectiveBrief.length}/400`}>
+              <Field label={t('wizard.brief')} hint={`${effectiveBrief.length}/400`}>
                 <textarea
                   value={brief}
                   onChange={(e) => setBrief(e.target.value)}
@@ -212,7 +214,7 @@ export function BountyNewPage() {
 
           {step === 3 && (
             <div className="space-y-3">
-              <p className="text-sm text-ink-muted">Pick platforms and set the rate per 1,000 views.</p>
+              <p className="text-sm text-ink-muted">{t('wizard.platformDesc')}</p>
               <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {DEFAULT_RATES.map((r) => (
                   <fieldset key={r.platform} className="min-w-0 rounded-lg border border-line bg-[var(--glass-2)] p-3">
@@ -220,12 +222,12 @@ export function BountyNewPage() {
                     <label className="flex items-center gap-2 text-sm">
                       <input type="checkbox" className="h-5 w-5 accent-brand" checked={!!enabled[r.platform]}
                         onChange={(e) => setEnabled((en) => ({ ...en, [r.platform]: e.target.checked }))} />
-                      Enable {PLATFORM_LABEL[r.platform]}
+                      {t('wizard.enable', { platform: PLATFORM_LABEL[r.platform] })}
                     </label>
                     <div className="mt-3 grid grid-cols-1 gap-2">
-                      <NumInput label="Rate $/1k" value={rateInputs[r.platform]?.ratePer1k} placeholder={r.ratePer1k} disabled={!enabled[r.platform]} onChange={(v) => updatePlatform(r.platform, 'ratePer1k', v)} />
-                      <NumInput label="Min views" value={rateInputs[r.platform]?.minViews} placeholder={r.minViews} disabled={!enabled[r.platform]} onChange={(v) => updatePlatform(r.platform, 'minViews', v)} />
-                      <NumInput label="Max payout" value={rateInputs[r.platform]?.maxPayout} placeholder={r.maxPayout} disabled={!enabled[r.platform]} onChange={(v) => updatePlatform(r.platform, 'maxPayout', v)} />
+                      <NumInput label={t('wizard.rate')} value={rateInputs[r.platform]?.ratePer1k} placeholder={r.ratePer1k} disabled={!enabled[r.platform]} onChange={(v) => updatePlatform(r.platform, 'ratePer1k', v)} />
+                      <NumInput label={t('wizard.minViews')} value={rateInputs[r.platform]?.minViews} placeholder={r.minViews} disabled={!enabled[r.platform]} onChange={(v) => updatePlatform(r.platform, 'minViews', v)} />
+                      <NumInput label={t('wizard.maxPayout')} value={rateInputs[r.platform]?.maxPayout} placeholder={r.maxPayout} disabled={!enabled[r.platform]} onChange={(v) => updatePlatform(r.platform, 'maxPayout', v)} />
                     </div>
                   </fieldset>
                 ))}
@@ -236,7 +238,7 @@ export function BountyNewPage() {
           {step === 4 && (
             <div className="space-y-3">
               <div className="flex flex-wrap gap-2">
-                {RULE_PRESETS.map((rule) => (
+                {RULE_PRESETS.map((rule, i) => (
                   <button
                     key={rule}
                     type="button"
@@ -247,7 +249,7 @@ export function BountyNewPage() {
                       rules.includes(rule) ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-[var(--glass-2)] text-ink',
                     )}
                   >
-                    {rule}
+                    {t(`wizard.rule${i}` as 'wizard.rule0')}
                   </button>
                 ))}
               </div>
@@ -255,7 +257,7 @@ export function BountyNewPage() {
                 <input
                   value={customRule}
                   onChange={(e) => setCustomRule(e.target.value)}
-                  placeholder="Add your own rule"
+                  placeholder={t('wizard.ownRule')}
                   className="h-control min-w-0 flex-1 rounded-lg border border-line bg-[var(--glass-2)] px-3 text-sm"
                 />
                 <Button
@@ -266,10 +268,10 @@ export function BountyNewPage() {
                     setCustomRule('');
                   }}
                 >
-                  Add
+                  {t('wizard.add')}
                 </Button>
               </div>
-              <p className="text-xs text-ink-muted">{rules.length}/6 rules</p>
+              <p className="text-xs text-ink-muted">{t('wizard.ruleCount', { count: rules.length })}</p>
             </div>
           )}
 
@@ -277,7 +279,7 @@ export function BountyNewPage() {
             <div className="space-y-4">
               <div className="space-y-1">
                 <label className="block text-sm font-medium">
-                  Target clippers
+                  {t('wizard.targetClippers')}
                   <input
                     type="number"
                     min={1}
@@ -288,11 +290,11 @@ export function BountyNewPage() {
                     className="ml-2 h-control w-24 rounded-lg border border-line bg-[var(--glass-2)] px-2"
                   />
                 </label>
-                <div className="text-sm font-medium">Total budget</div>
+                <div className="text-sm font-medium">{t('wizard.totalBudget')}</div>
                 <div className="flex flex-wrap items-center gap-3">
                   <input
                     type="range"
-                    aria-label="Total budget slider"
+                    aria-label={t('wizard.budgetSlider')}
                     min={MIN_BUDGET}
                     max={maxBudget}
                     step={0.01}
@@ -304,7 +306,7 @@ export function BountyNewPage() {
                     <span className="text-ink-muted">$</span>
                     <input
                       type="number"
-                      aria-label="Total budget in dollars"
+                      aria-label={t('wizard.budgetDollars')}
                       inputMode="decimal"
                       value={budgetInput ?? ''}
                       placeholder={String(DEFAULT_BUDGET)}
@@ -316,20 +318,20 @@ export function BountyNewPage() {
                   </div>
                 </div>
               </div>
-              {budget > maxBudget && <p className="text-sm text-ink-muted">Custom amount</p>}
+              {budget > maxBudget && <p className="text-sm text-ink-muted">{t('wizard.customAmount')}</p>}
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="space-y-1 text-sm font-medium">
-                  <span className="block">Start date</span>
+                  <span className="block">{t('wizard.start')}</span>
                   <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="h-control w-full rounded-lg border border-line bg-[var(--glass-2)] px-2" />
                 </label>
                 <label className="space-y-1 text-sm font-medium">
-                  <span className="block">End date</span>
+                  <span className="block">{t('wizard.end')}</span>
                   <input type="date" value={endDate} min={startDate} onChange={(e) => setEndDate(e.target.value)} className="h-control w-full rounded-lg border border-line bg-[var(--glass-2)] px-2" />
                 </label>
               </div>
               {budget < totalMin && (
                 <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-300 [[data-theme='light']_&]:text-amber-800">
-                  Cheapest approval across your platforms costs {fmtMoney(totalMin, true)} — budget is below that.
+                  {t('wizard.cheapest', { amount: fmtMoney(totalMin, true) })}
                 </p>
               )}
               {submitError && <ErrorState message={submitError} onRetry={submit} />}
@@ -344,32 +346,32 @@ export function BountyNewPage() {
               disabled={step === 1 || create.isPending}
               onClick={() => go(step - 1)}
             >
-              <ArrowLeft className="h-4 w-4" /> Back
+              <ArrowLeft className="h-4 w-4" /> {t('wizard.back')}
             </Button>
             {step < 5 ? (
               <Button disabled={!!stepError} onClick={() => go(step + 1)}>
-                Continue <ArrowRight className="h-4 w-4" />
+                {t('wizard.continue')} <ArrowRight className="h-4 w-4" />
               </Button>
             ) : (
               <Button disabled={!!stepError || create.isPending} onClick={submit}>
-                {create.isPending ? 'Launching…' : 'Launch bounty'}
+                {create.isPending ? t('wizard.launching') : t('wizard.launch')}
               </Button>
             )}
           </div>
         </Card>
 
-        <Card title="Preview" className="h-fit">
+        <Card title={t('wizard.preview')} className="h-fit">
           <div className="space-y-3 text-sm">
             <div className="font-semibold">{effectiveTitle}</div>
             <p className="text-ink-muted">{effectiveBrief}</p>
             <dl className="grid grid-cols-2 gap-2">
-              <dt className="text-ink-muted">Budget</dt>
+              <dt className="text-ink-muted">{t('wizard.budget')}</dt>
               <dd className="text-right font-mono">{fmtMoney(budget)}</dd>
-              <dt className="text-ink-muted">Platforms</dt>
+              <dt className="text-ink-muted">{t('wizard.platforms')}</dt>
               <dd className="text-right">{activePlatforms.length ? activePlatforms.map((p) => PLATFORM_LABEL[p.platform]).join(', ') : '—'}</dd>
-              <dt className="text-ink-muted">≈ clips at min views</dt>
+              <dt className="text-ink-muted">{t('wizard.clipsMin')}</dt>
               <dd className="text-right font-mono">{fmtNumber(Math.floor(clipCapacity))}</dd>
-              <dt className="text-ink-muted">Avg views / clip</dt>
+              <dt className="text-ink-muted">{t('wizard.avgViews')}</dt>
               <dd className="text-right font-mono">{fmtNumber(avgViews)}</dd>
             </dl>
           </div>
