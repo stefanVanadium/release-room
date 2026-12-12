@@ -61,6 +61,7 @@ export function formatMoney(amount: number, opts?: FormatMoneyOptions): string {
   return new Intl.NumberFormat(locale(getLang()), {
     style: 'currency',
     currency,
+    currencyDisplay: 'narrowSymbol',
     minimumFractionDigits: minFrac,
     maximumFractionDigits: maxFrac,
   }).format(amount);

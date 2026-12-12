@@ -10,18 +10,40 @@ import { Skeleton } from '../../components/Skeleton';
 import { fmtOffset } from '../../components/format';
 import { cx } from '../../components/cx';
 
+const PHASE_RO: Record<string, string> = {
+  'Pre-release': 'Pre-lansare',
+  Release: 'Lansare',
+  'Post-release': 'Post-lansare',
+};
+
+const TASK_TITLE_RO: Record<string, string> = {
+  'Lock master and metadata': 'Blochează master-ul și metadatele',
+  'Upload to distributor': 'Încarcă la distribuitor',
+  'Pitch to editorial playlists': 'Trimite pitch către playlist-urile editoriale',
+  'Set up pre-save campaign': 'Configurează campania de pre-save',
+  'Brief creators for teaser clips': 'Trimite brief creatorilor pentru clipuri teaser',
+  'Publish teaser on socials': 'Publică teaser-ul pe rețelele sociale',
+  'Release day post and story': 'Postare și story în ziua lansării',
+  'Pin official sound on TikTok': 'Fixează sunetul oficial pe TikTok',
+  'Notify mailing list': 'Notifică lista de email',
+  'Pick hook from first-week data': 'Alege hook-ul din datele primei săptămâni',
+  'Launch clipping bounty': 'Lansează bounty-ul de clipping',
+  'Review clips and flag bots': 'Verifică clipurile și marchează boții',
+  'Pay out approved clippers': 'Plătește clipperii aprobați',
+  'Campaign report to the label': 'Trimite raportul campaniei către label',
+};
+
 function TaskRow({ task, onToggle, pending }: { task: ReleaseTask; onToggle: () => void; pending: boolean }) {
   const [lang] = useLang();
-  const fmtDate = (iso: string) => new Date(iso).toLocaleDateString(locale(lang), { day: 'numeric', month: 'short' });
-
   const t = useT();
+  const title = lang === 'ro' ? (TASK_TITLE_RO[task.title] ?? task.title) : task.title;
   return (
     <li className="flex min-h-row items-center gap-3 border-b border-[var(--line-glass)] last:border-0">
       <button
         type="button"
         role="checkbox"
         aria-checked={task.done}
-        aria-label={task.title}
+        aria-label={title}
         disabled={pending}
         onClick={onToggle}
         className={cx(
@@ -33,7 +55,7 @@ function TaskRow({ task, onToggle, pending }: { task: ReleaseTask; onToggle: () 
       >
         {task.done && <Check className="h-4 w-4" />}
       </button>
-      <span className={cx('min-w-0 flex-1 text-sm', task.done && 'text-ink-muted line-through')}>{task.title}</span>
+      <span className={cx('min-w-0 flex-1 text-sm', task.done && 'text-ink-muted line-through')}>{title}</span>
       {task.required && !task.done && (
         <Badge tone="warning">
           <TriangleAlert className="mr-1 h-3 w-3" /> {t("timeline.required")}
@@ -69,7 +91,7 @@ export function TimelinePage() {
   const renderPhaseCard = (group: { phase: string; tasks: ReleaseTask[] }) => (
     <Card
       key={group.phase}
-      title={group.phase}
+      title={lang === 'ro' ? (PHASE_RO[group.phase] ?? group.phase) : group.phase}
       actions={
         <span className="font-mono text-xs tabular-nums text-ink-muted">
           {group.tasks.filter((t) => t.done).length}/{group.tasks.length}

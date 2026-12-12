@@ -430,6 +430,8 @@ export const ro = {
   "shared.hookStudio": "Studio de hook-uri",
   "overview.streaming": "la ascultări.",
   "detail.belowMinimumShort": "< prag",
+  "detail.minViews": "min {count} vizualizări",
+  "detail.rateMinViews": "{platform} · {rate}/1k · min {minViews} vizualizări",
   "drop.handlePlaceholder": "@nume",
   "howto.bountyTerm": "Campanie cu recompense",
 };

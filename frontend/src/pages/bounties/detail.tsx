@@ -159,10 +159,39 @@ export function BountyDetailPage() {
       </div>
       <p className="max-w-3xl text-sm text-ink-muted">{b.brief}</p>
 
+      {b.platforms.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {b.platforms.map((p) => (
+            <Badge key={p.platform} tone="neutral">
+              {t('detail.rateMinViews', {
+                platform: PLATFORM_LABEL[p.platform],
+                rate: fmtMoney(p.ratePer1k, true),
+                minViews: fmtCompact(p.minViews),
+              })}
+            </Badge>
+          ))}
+        </div>
+      )}
+
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Kpi label={t('detail.budgetSpent')} value={fmtMoney(b.spent, true)} hint={t('detail.of', { amount: fmtMoney(b.budget) })} />
         <Kpi label={t('detail.approved')} value={fmtNumber(approved.length)} hint={t('detail.waiting', { count: fmtNumber(pending) })} />
-        <Kpi label={t('detail.viewsAll')} value={fmtCompact(totalViews)} />
+        <Kpi
+          label={t('detail.viewsAll')}
+          value={fmtCompact(totalViews)}
+          hint={
+            b.platforms.length > 0
+              ? t('detail.minViews', {
+                  count: (() => {
+                    const mins = b.platforms.map((p) => p.minViews);
+                    const lo = Math.min(...mins);
+                    const hi = Math.max(...mins);
+                    return lo === hi ? fmtCompact(lo) : `${fmtCompact(lo)}–${fmtCompact(hi)}`;
+                  })(),
+                })
+              : undefined
+          }
+        />
         <Kpi label={t('detail.flagged')} value={fmtNumber(flagged)} hint={flagged ? t('detail.reviewBefore') : t('detail.none')} />
       </div>
 

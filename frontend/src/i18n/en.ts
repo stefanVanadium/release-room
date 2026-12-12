@@ -432,6 +432,8 @@ export const en: typeof ro = {
   "shared.hookStudio": "Hook Studio",
   "overview.streaming": "in streams.",
   "detail.belowMinimumShort": "< min",
+  "detail.minViews": "min {count} views",
+  "detail.rateMinViews": "{platform} · {rate}/1k · min {minViews} views",
   "drop.handlePlaceholder": "@yourname",
   "howto.bountyTerm": "Bounty",
 };
