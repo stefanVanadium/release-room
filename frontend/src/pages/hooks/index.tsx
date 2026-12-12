@@ -47,7 +47,7 @@ export function HooksPage() {
       )}
 
       {hooks.isLoading ? (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2">
           {[0, 1, 2].map((i) => (
             <div key={i} className="glass space-y-3 rounded-[18px] p-4">
               <Skeleton className="h-5 w-1/2" />
@@ -61,7 +61,7 @@ export function HooksPage() {
       ) : !hooks.data?.length ? (
         <EmptyState title="No hooks found" description="Data is missing — run `./dev reset`, then `./dev start`." />
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2">
           {hooks.data.map((hook, index) => (
             <HookCard
               key={hook.id}
