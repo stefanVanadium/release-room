@@ -2,7 +2,7 @@ import { useT } from '../../lib/i18n';
 import { useMemo, useState } from 'react';
 import { useParams } from 'react-router';
 import { AlertTriangle, ArrowLeft, Check, ExternalLink, RotateCcw, X } from 'lucide-react';
-import type { SubmissionStatus, SubmissionWithClipper } from '@rr/shared/types';
+import type { BountyDetailResponse, SubmissionStatus, SubmissionWithClipper } from '@rr/shared/types';
 import { useBounty, useReviewSubmission } from '../../api';
 import { Badge } from '../../components/Badge';
 import { Button, ButtonLink } from '../../components/Button';
@@ -14,7 +14,10 @@ import { Skeleton } from '../../components/Skeleton';
 import { Table, type Column } from '../../components/Table';
 
 import { fmtCompact, fmtDate, fmtMoney, fmtNumber } from '../../components/format';
+import { SponsorBadge, sponsorSplit, type BountySponsor } from './sponsor';
 import { PLATFORM_LABEL } from './wizard/fields';
+
+type BountyDetailWithSponsor = BountyDetailResponse & { sponsor?: BountySponsor };
 
 type Filter = 'all' | SubmissionStatus | 'flagged';
 
@@ -39,7 +42,8 @@ export function BountyDetailPage() {
 
   if (bounty.isLoading) return <div className="space-y-4"><Skeleton className="h-24" /><Skeleton className="h-64" /></div>;
   if (bounty.isError) return <ErrorState message={bounty.error.message} onRetry={() => bounty.refetch()} />;
-  const b = bounty.data!;
+  const b = bounty.data! as BountyDetailWithSponsor;
+  const split = b.sponsor ? sponsorSplit(b.budget, b.sponsor) : null;
 
   const approved = rows.filter((s) => s.status === 'approved');
   const totalViews = rows.reduce((n, s) => n + s.views, 0);
@@ -149,8 +153,11 @@ export function BountyDetailPage() {
         <ArrowLeft className="h-4 w-4" aria-hidden="true" /> {t('bounties.heading')}
       </ButtonLink>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="min-w-0">
-          <div className="text-xs uppercase tracking-wide text-ink-muted">{t('detail.ends', { status: t(`bounties.${b.status}`), date: fmtDate(b.endsAt) })}</div>
+        <div className="min-w-0 space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs uppercase tracking-wide text-ink-muted">{t('detail.ends', { status: t(`bounties.${b.status}`), date: fmtDate(b.endsAt) })}</span>
+            {b.sponsor && <SponsorBadge sponsor={b.sponsor} />}
+          </div>
           <h1 className="break-words text-3xl font-semibold tracking-tight sm:text-4xl">{b.title}</h1>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -174,7 +181,19 @@ export function BountyDetailPage() {
       )}
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Kpi label={t('detail.budgetSpent')} value={fmtMoney(b.spent, true)} hint={t('detail.of', { amount: fmtMoney(b.budget) })} />
+        <Kpi
+          label={t('detail.budgetSpent')}
+          value={fmtMoney(b.spent, true)}
+          hint={
+            split ? (
+              <span className="tabular-nums">
+                {t('detail.of', { amount: fmtMoney(b.budget) })} · Artist {fmtMoney(split.artistBudget)} + Brand {fmtMoney(split.brandBudget)}
+              </span>
+            ) : (
+              t('detail.of', { amount: fmtMoney(b.budget) })
+            )
+          }
+        />
         <Kpi label={t('detail.approved')} value={fmtNumber(approved.length)} hint={t('detail.waiting', { count: fmtNumber(pending) })} />
         <Kpi
           label={t('detail.viewsAll')}
@@ -194,6 +213,24 @@ export function BountyDetailPage() {
         />
         <Kpi label={t('detail.flagged')} value={fmtNumber(flagged)} hint={flagged ? t('detail.reviewBefore') : t('detail.none')} />
       </div>
+
+      {b.sponsor && split && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-[var(--glass-2)] px-4 py-3 text-sm">
+          <div className="flex flex-wrap items-center gap-3 tabular-nums">
+            <span>
+              Artist <strong className="font-semibold">{fmtMoney(split.artistBudget)}</strong>
+            </span>
+            <span className="text-ink-muted">+</span>
+            <span>
+              Brand ({b.sponsor.name}) <strong className="font-semibold">{fmtMoney(split.brandBudget)}</strong>
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs uppercase tracking-wide text-ink-muted">Required mention</span>
+            <Badge tone="brand">{b.sponsor.requiredMention}</Badge>
+          </div>
+        </div>
+      )}
 
       {review.isError && <ErrorState message={review.error.message} onRetry={() => review.reset()} />}
 
