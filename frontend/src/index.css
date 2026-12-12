@@ -35,12 +35,12 @@
   --ink: 240 242 248;
   --ink-muted: 166 174 192;
   --line: 56 64 84;
-  --brand: 240 140 72;             /* horizon amber #F08C48 (7.8:1 on #12151E) */
-  --brand-hover: 247 164 104;
-  --brand-soft: 66 42 26;
+  --brand: 136 168 224;            /* twilight blue #88A8E0: CTA stays blue in both themes */
+  --brand-hover: 160 186 232;
+  --brand-soft: 34 46 70;
   --on-brand: 18 21 30;
-  --accent: 136 168 224;           /* twilight slate-blue #88A8E0 */
-  --accent-soft: 34 46 70;
+  --accent: 240 140 72;            /* horizon amber #F08C48: live / hot / lift only (7.8:1 on #12151E) */
+  --accent-soft: 66 42 26;
   --glass: 24 28 40;
   --glass-alpha: 0.66;
   --glass-border: 255 255 255;
