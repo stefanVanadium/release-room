@@ -120,7 +120,7 @@ export function BountyMessagesCard({
         <Button
           type="submit"
           variant="primary"
-          className="h-11 shrink-0 px-3.5"
+          className="!h-11 shrink-0 px-3.5"
           disabled={messagesQuery.isLoading || postMessage.isPending || !draft.trim()}
           aria-label={t('clipper.messageSend')}
         >

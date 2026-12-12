@@ -107,7 +107,7 @@ function HookPlayer({ src, hook }: { src: string; hook: Hook }) {
     <div className="flex items-center gap-3">
       <Button
         variant="secondary"
-        className="h-11 w-11 px-0"
+        className="!h-11 w-11 px-0"
         aria-label={playing ? t('clipper.stop') : t('clipper.play')}
         onClick={() => setPlaying((p) => !p)}
       >
@@ -217,7 +217,7 @@ function SubmitForm({
           </p>
         )}
 
-        <Button type="submit" className="h-11 w-full" disabled={submit.isPending}>
+        <Button type="submit" className="!h-11 w-full" disabled={submit.isPending}>
           {submit.isPending ? t('clipper.sending') : t('clipper.send')}
         </Button>
 
