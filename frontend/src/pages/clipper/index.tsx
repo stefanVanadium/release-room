@@ -1,6 +1,6 @@
 import { useT } from '../../lib/i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Play, Square } from 'lucide-react';
+import { Flame, Heart, MessageSquare, Play, Square } from 'lucide-react';
 import { useParams } from 'react-router';
 import type { Bounty, Hook, Submission } from '@rr/shared/types';
 import { useClipperHome, useClipperSubmissions, useHooks, useRelease, useSubmitClip } from '../../api';
@@ -12,6 +12,9 @@ import { ErrorState } from '../../components/ErrorState';
 import { Skeleton } from '../../components/Skeleton';
 import { cx } from '../../components/cx';
 import { fmtDate, fmtMoney, fmtNumber, fmtRate, fmtWindow } from '../../components/format';
+import { BountyMessagesCard } from './BountyMessagesCard';
+import { LeaderboardCard } from './LeaderboardCard';
+import { getMockClipFeedback } from './engagementMock';
 
 
 const CLIP_HOSTS = ['tiktok.com', 'instagram.com', 'youtube.com', 'youtu.be'];
@@ -32,26 +35,45 @@ function hostError(raw: string, t: ReturnType<typeof useT>): string | null {
 
 const statusTone = { submitted: 'warning', approved: 'success', rejected: 'danger' } as const;
 
-function SubmissionRow({ sub }: { sub: Submission }) {
+function SubmissionRow({ sub, index, artistName }: { sub: Submission; index: number; artistName?: string }) {
   const t = useT();
+  const feedback = getMockClipFeedback(sub.id, index, artistName);
+  const FeedbackIcon =
+    feedback?.reaction === 'fire'
+      ? Flame
+      : feedback?.reaction === 'heart'
+        ? Heart
+        : MessageSquare;
+
   return (
-    <li className="flex items-center justify-between gap-3 border-b border-[var(--line-glass)] py-3 last:border-0">
-      <div className="min-w-0">
-        <div className="truncate text-sm text-[var(--fg)]">{sub.url.replace(/^https?:\/\/(www\.)?/, '')}</div>
-        <div className="text-xs text-[var(--fg-2)]">
-          {fmtDate(sub.submittedAt)} · {t('clipper.views', { count: fmtNumber(sub.views) })}
+    <li className="border-b border-[var(--line-glass)] py-3 last:border-0">
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <div className="truncate text-sm text-[var(--fg)]">{sub.url.replace(/^https?:\/\/(www\.)?/, '')}</div>
+          <div className="text-xs text-[var(--fg-2)]">
+            {fmtDate(sub.submittedAt)} · {t('clipper.views', { count: fmtNumber(sub.views) })}
+          </div>
+        </div>
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          <Badge tone={statusTone[sub.status]}>{t(`clipper.${sub.status}`)}</Badge>
+          <span className="font-mono text-sm tabular-nums text-[var(--fg)]">
+            {sub.payout === null ? (
+              <span className="text-[var(--fg-2)]">≈ {fmtMoney(sub.estimatedPayout, true)}</span>
+            ) : (
+              fmtMoney(sub.payout, true)
+            )}
+          </span>
         </div>
       </div>
-      <div className="flex shrink-0 flex-col items-end gap-1">
-        <Badge tone={statusTone[sub.status]}>{t(`clipper.${sub.status}`)}</Badge>
-        <span className="font-mono text-sm tabular-nums text-[var(--fg)]">
-          {sub.payout === null ? (
-            <span className="text-[var(--fg-2)]">≈ {fmtMoney(sub.estimatedPayout, true)}</span>
-          ) : (
-            fmtMoney(sub.payout, true)
-          )}
-        </span>
-      </div>
+      {feedback && (feedback.comment || feedback.reaction) && (
+        <div className="mt-2 flex items-start gap-1.5 text-xs text-[var(--fg-2)]">
+          <FeedbackIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--acc)]" />
+          <p className="min-w-0 break-words">
+            <span className="font-medium text-[var(--fg)]">{feedback.authorName}</span>
+            {feedback.comment ? `: ${feedback.comment}` : ''}
+          </p>
+        </div>
+      )}
     </li>
   );
 }
@@ -329,12 +351,27 @@ export function ClipperPage() {
           <EmptyState title={t('clipper.noneSent')} description={t('clipper.noneDesc')} />
         ) : (
           <ul>
-            {mySubs.map((sub) => (
-              <SubmissionRow key={sub.id} sub={sub} />
+            {mySubs.map((sub, index) => (
+              <SubmissionRow
+                key={sub.id}
+                sub={sub}
+                index={index}
+                artistName={release.data?.artist.name}
+              />
             ))}
           </ul>
         )}
       </Card>
+
+      {bounty && (
+        <BountyMessagesCard
+          bountyId={bounty.id}
+          artistName={release.data?.artist.name}
+          clipperHandle={home.data?.clipper.handle}
+        />
+      )}
+
+      {bounty && <LeaderboardCard currentHandle={home.data?.clipper.handle} />}
     </div>
   );
 }
