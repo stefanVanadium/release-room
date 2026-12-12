@@ -3,6 +3,7 @@ import { Badge } from '../../components/Badge';
 import { Card } from '../../components/Card';
 
 const link = 'font-medium text-brand hover:underline';
+const code = 'rounded-md bg-[var(--glass-2)] px-1.5 py-0.5 font-mono text-xs text-[var(--fg)] ring-1 ring-inset ring-[var(--line-glass)]';
 
 const steps = [
   {
@@ -42,7 +43,7 @@ export function HowToPage() {
     <div className="space-y-4">
       <header className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h1 className="text-xl font-semibold">How it works</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-[var(--fg)]">How it works</h1>
           <p className="text-sm text-ink-muted">
             Release Room pays short-form creators to push one song. Five screens, one loop — this page is the tour.
           </p>
@@ -139,32 +140,23 @@ export function HowToPage() {
           </ul>
         </Card>
         <Card title="Run it locally">
-          <ol className="list-disc space-y-1 pl-5 text-sm">
+          <ol className="list-disc space-y-1.5 pl-5 text-sm">
             <li>
-              <code className="rounded bg-black/5 px-1 font-mono text-xs">./dev setup</code> — installs and creates the
-              database.
+              <code className={code}>./dev setup</code> — installs and creates the database.
             </li>
             <li>
-              <code className="rounded bg-black/5 px-1 font-mono text-xs">./dev start</code> — API on :3001, app on
-              :5173.
+              <code className={code}>./dev start</code> — API on :3001, app on :5173.
             </li>
             <li>
-              <code className="rounded bg-black/5 px-1 font-mono text-xs">./dev reset</code> — wipes the database and
-              reseeds it (run this before a demo).
+              <code className={code}>./dev reset</code> — wipes the database and reseeds it (run this before a demo).
             </li>
             <li>
-              On a phone, use <code className="rounded bg-black/5 px-1 font-mono text-xs">http://&lt;your-lan-ip&gt;:5173</code>{' '}
-              and open the clipper link you were given.
+              On a phone, use <code className={code}>http://&lt;your-lan-ip&gt;:5173</code> and open the clipper link
+              you were given.
             </li>
           </ol>
         </Card>
       </div>
-
-      <p className="text-sm text-ink-muted">
-        Next: start with the <Link to="/hooks" className={link}>hook</Link>, or jump to the{' '}
-        <Link to="/bounties" className={link}>live campaign</Link> and the{' '}
-        <Link to="/timeline" className={link}>release checklist</Link>.
-      </p>
     </div>
   );
 }
