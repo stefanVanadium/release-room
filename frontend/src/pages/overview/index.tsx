@@ -212,7 +212,7 @@ function TopClipsSection({
           {top.map((item, idx) => (
             <Link key={item.clipper.id} to={`/bounties/${bountyId}`} className="ov-clip">
               <div className="ov-th" style={{ background: CLIP_GRADIENTS[idx % CLIP_GRADIENTS.length] }}>
-                <img src={coverUrl} alt="" className="ov-th-img" loading="lazy" />
+                <img src={coverUrl} alt="" className="ov-th-img" loading={idx < 2 ? "eager" : "lazy"} />
                 <span className="ov-th-rk">#{idx + 1}</span>
                 <span className="ov-th-v">{fmtCompact(item.views)}</span>
               </div>
@@ -483,13 +483,15 @@ export function OverviewPage() {
               type="button"
               className="ov-play glass"
               onClick={togglePlay}
-              aria-label={playing ? t("overview.pauseHookPreview") : t("overview.playHook", { time: fmtTime(chosen.startSec) })}
             >
+              <span className="sr-only">
+                {playing ? t("overview.pauseHookPreview") : t("overview.playHook", { time: fmtTime(chosen.startSec) })} —{" "}
+              </span>
               <div className="ov-play-meta">
                 <b>Hook {fmtTime(chosen.startSec)}</b>
                 <span>„{chosen.lyricLine}”</span>
               </div>
-              <div className="ov-bars" data-paused={!playing}>
+              <div className="ov-bars" data-paused={!playing} aria-hidden="true">
                 <i />
                 <i />
                 <i />

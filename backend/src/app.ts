@@ -1,24 +1,54 @@
-import Fastify from 'fastify';
+import Fastify, { LogController } from 'fastify';
 import { z } from 'zod';
 import { registerReleaseRoutes } from './releases';
 import { registerClipRoutes } from './clips';
 import { registerAiRoutes } from './ai/chat';
-import { openDb } from './db';
+import { openDb, type Db } from './db';
 import { seedIfEmpty } from './seed';
 import { createBountyBody, createServices, HttpError, reviewBody } from './services';
 
 export { platformFromUrl } from './services';
 
-export function buildApp() {
-  const db = openDb();
+export function buildApp(options: { db?: Db; logger?: boolean } = {}) {
+  const db = options.db ?? openDb();
   seedIfEmpty(db);
-  const app = Fastify({ logger: process.env.NODE_ENV !== 'test' });
+  const app = Fastify({ logger: options.logger ?? process.env.NODE_ENV !== 'test', logController: new LogController({ disableRequestLogging: true }) });
+  const buckets = new Map<string, { count: number; until: number }>();
+  let nextBucketSweep = 0;
+  app.addHook('onRequest', async (req, reply) => {
+    const path = req.url.split('?')[0];
+    if (!path.startsWith('/api/')) return;
+    reply.header('X-Content-Type-Options', 'nosniff').header('Referrer-Policy', 'no-referrer').header('X-Frame-Options', 'DENY').header('Cache-Control', 'no-store');
+    const group = /^\/api\/c(?:\/|$)/.test(path) ? 'portal' : /^\/api\/ai(?:\/|$)/.test(path) ? 'ai' : req.method === 'POST' && path === '/api/releases' ? 'upload' : undefined;
+    if (!group) return;
+    const now = Date.now();
+    const key = `${group}:${req.ip}`;
+    let bucket = buckets.get(key);
+    if (!bucket || bucket.until <= now) {
+      if (buckets.size >= 10000) {
+        if (nextBucketSweep <= now) {
+          for (const [k, value] of buckets) if (value.until <= now) buckets.delete(k);
+          nextBucketSweep = now + 1000;
+        }
+        if (buckets.size >= 10000 && !buckets.has(key)) return reply.header('Retry-After', '60').code(429).send({ error: 'rate limit exceeded' });
+      }
+      bucket = { count: 0, until: now + 60000 };
+      buckets.set(key, bucket);
+    }
+    const limit = group === 'portal' ? 120 : group === 'ai' ? 30 : 5;
+    if (++bucket.count > limit) return reply.header('Retry-After', String(Math.max(1, Math.ceil((bucket.until - now) / 1000)))).code(429).send({ error: 'rate limit exceeded' });
+  });
 
   app.setErrorHandler((err: unknown, _req, reply) => {
     if (err instanceof z.ZodError) return reply.status(400).send({ error: 'validation', issues: err.issues });
-    if (err instanceof HttpError) return reply.status(err.status).send({ error: err.message });
-    const e = err as { statusCode?: number; message?: string };
-    return reply.status(e.statusCode ?? 500).send({ error: e.message ?? 'error' });
+    if (err instanceof HttpError && err.status < 500) return reply.status(err.status).send({ error: err.message });
+    const e = err as { statusCode?: number; message?: string; name?: string };
+    const status = err instanceof HttpError ? err.status : e.statusCode ?? 500;
+    if (status >= 500) {
+      reply.log.error({ status, errorType: e.name ?? 'Error' }, 'request failed');
+      if (process.env.NODE_ENV === 'production') return reply.status(status).send({ error: 'internal server error' });
+    }
+    return reply.status(status).send({ error: e.message ?? 'error' });
   });
 
   const services = createServices(db);

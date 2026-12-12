@@ -32,7 +32,7 @@ export interface Bounty {
   sponsor?: Sponsor; sounds?: BountySound[]; clipExamples?: string[];
 }
 
-export interface Clipper { id: string; handle: string; platform: Platform; followers: number; token: string }
+export interface Clipper { id: string; handle: string; platform: Platform; followers: number; token?: string }
 
 export interface Submission {
   id: string; bountyId: string; clipperId: string; url: string; platform: Platform;
@@ -70,7 +70,7 @@ export interface CommunityResponse {
 export type SubmissionWithClipper = Submission & { clipper: Clipper; comments: SubmissionComment[] };
 
 /** GET /bounties/:id */
-export interface BountyDetailResponse extends Bounty { submissions: SubmissionWithClipper[]; stats?: SoundStats }
+export interface BountyDetailResponse extends Bounty { submissions: SubmissionWithClipper[]; stats?: SoundStats; demoClipperToken?: string }
 
 /** POST /submissions/:id/review body */
 export interface ReviewBody { status: 'approved' | 'rejected' }

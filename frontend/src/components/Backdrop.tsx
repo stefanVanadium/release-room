@@ -7,7 +7,7 @@ uniform float t;
 uniform vec3 c1,c2,c3,c4;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*n(p);p=p*2.02+vec2(1.7,9.2);a*=.5;}return v;}
+float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<3;i++){v+=a*n(p);p=p*2.02+vec2(1.7,9.2);a*=.5;}return v;}
 void main(){
   vec2 uv=gl_FragCoord.xy/r;
   vec2 p=uv*vec2(r.x/r.y,1.)*1.6;
@@ -21,7 +21,7 @@ void main(){
   gl_FragColor=vec4(col,1.);
 }`;
 
-const SCALE = 0.33;
+const SCALE = 0.2;
 
 function readPalette(): [number[], number[], number[], number[]] {
   const s = getComputedStyle(document.documentElement);
@@ -70,105 +70,130 @@ export function Backdrop() {
     };
   }, []);
 
-  // WebGL fbm lilac light shader at 1/3 resolution, ~30fps, static on reduced-motion
+  // WebGL fbm lilac light shader at 1/5 resolution; deferred until idle, static on mobile/reduced-motion
   useEffect(() => {
     const cv = canvasRef.current;
     if (!cv) return;
-    const gl = cv.getContext('webgl');
-    if (!gl) return;
 
-    const compile = (type: number, src: string) => {
-      const sh = gl.createShader(type);
-      if (!sh) return null;
-      gl.shaderSource(sh, src);
-      gl.compileShader(sh);
-      return sh;
-    };
-
-    const vs = compile(gl.VERTEX_SHADER, VERTEX_SHADER);
-    const fs = compile(gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
-    const pr = gl.createProgram();
-    if (!vs || !fs || !pr) return;
-
-    gl.attachShader(pr, vs);
-    gl.attachShader(pr, fs);
-    gl.linkProgram(pr);
-    gl.useProgram(pr);
-
-    const buf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    const loc = gl.getAttribLocation(pr, 'p');
-    gl.enableVertexAttribArray(loc);
-    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-
-    const uniforms = {
-      r: gl.getUniformLocation(pr, 'r'),
-      t: gl.getUniformLocation(pr, 't'),
-      c1: gl.getUniformLocation(pr, 'c1'),
-      c2: gl.getUniformLocation(pr, 'c2'),
-      c3: gl.getUniformLocation(pr, 'c3'),
-      c4: gl.getUniformLocation(pr, 'c4'),
-    };
-
-    let cols = readPalette();
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let rafId = 0;
-    let last = 0;
-
-    const draw = (timeSec: number) => {
-      gl.uniform2f(uniforms.r, cv.width, cv.height);
-      gl.uniform1f(uniforms.t, timeSec);
-      gl.uniform3fv(uniforms.c1, cols[0]);
-      gl.uniform3fv(uniforms.c2, cols[1]);
-      gl.uniform3fv(uniforms.c3, cols[2]);
-      gl.uniform3fv(uniforms.c4, cols[3]);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-    };
-
-    const resize = () => {
-      const w = cv.clientWidth || window.innerWidth;
-      const h = cv.clientHeight || window.innerHeight;
-      cv.width = Math.max(1, Math.floor(w * SCALE));
-      cv.height = Math.max(1, Math.floor(h * SCALE));
-      gl.viewport(0, 0, cv.width, cv.height);
-      if (still) draw(20);
-    };
-
-    resize();
-    window.addEventListener('resize', resize);
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
-    ro?.observe(cv);
-
-    const observer = new MutationObserver(() => {
-      cols = readPalette();
-      if (still) draw(20);
-    });
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-
-    const onVisibility = () => {
-      last = 0;
-    };
-    document.addEventListener('visibilitychange', onVisibility);
-
+    const still =
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      !window.matchMedia('(hover: hover) and (pointer: fine)').matches;
     if (still) {
-      draw(20);
-    } else {
+      return;
+    }
+
+    let cancelled = false;
+    let cleanup: (() => void) | undefined;
+
+    const start = () => {
+      if (cancelled) return;
+      const gl = cv.getContext('webgl');
+      if (!gl) return;
+
+      const compile = (type: number, src: string) => {
+        const sh = gl.createShader(type);
+        if (!sh) return null;
+        gl.shaderSource(sh, src);
+        gl.compileShader(sh);
+        return sh;
+      };
+
+      const vs = compile(gl.VERTEX_SHADER, VERTEX_SHADER);
+      const fs = compile(gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
+      const pr = gl.createProgram();
+      if (!vs || !fs || !pr) return;
+
+      gl.attachShader(pr, vs);
+      gl.attachShader(pr, fs);
+      gl.linkProgram(pr);
+      gl.useProgram(pr);
+
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(pr, 'p');
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+      const uniforms = {
+        r: gl.getUniformLocation(pr, 'r'),
+        t: gl.getUniformLocation(pr, 't'),
+        c1: gl.getUniformLocation(pr, 'c1'),
+        c2: gl.getUniformLocation(pr, 'c2'),
+        c3: gl.getUniformLocation(pr, 'c3'),
+        c4: gl.getUniformLocation(pr, 'c4'),
+      };
+
+      let cols = readPalette();
+      let rafId = 0;
+      let last = 0;
+
+      const draw = (timeSec: number) => {
+        gl.uniform2f(uniforms.r, cv.width, cv.height);
+        gl.uniform1f(uniforms.t, timeSec);
+        gl.uniform3fv(uniforms.c1, cols[0]);
+        gl.uniform3fv(uniforms.c2, cols[1]);
+        gl.uniform3fv(uniforms.c3, cols[2]);
+        gl.uniform3fv(uniforms.c4, cols[3]);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      };
+
+      const resize = () => {
+        const w = cv.clientWidth || window.innerWidth;
+        const h = cv.clientHeight || window.innerHeight;
+        cv.width = Math.max(1, Math.floor(w * SCALE));
+        cv.height = Math.max(1, Math.floor(h * SCALE));
+        gl.viewport(0, 0, cv.width, cv.height);
+      };
+
+      resize();
+      window.addEventListener('resize', resize);
+      const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
+      ro?.observe(cv);
+
+      const observer = new MutationObserver(() => {
+        cols = readPalette();
+      });
+      observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+      const onVisibility = () => {
+        last = 0;
+      };
+      document.addEventListener('visibilitychange', onVisibility);
+
       const frame = (ms: number) => {
         rafId = requestAnimationFrame(frame);
-        if (ms - last < 33) return;
+        if (document.hidden || ms - last < 33) return;
         last = ms;
         draw(ms / 1000 + 20);
       };
       rafId = requestAnimationFrame(frame);
+
+      cleanup = () => {
+        cancelAnimationFrame(rafId);
+        window.removeEventListener('resize', resize);
+        ro?.disconnect();
+        document.removeEventListener('visibilitychange', onVisibility);
+        observer.disconnect();
+      };
+    };
+
+    const ric = (window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number })
+      .requestIdleCallback;
+    const cic = (window as Window & { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback;
+    let idleId = 0;
+    let timerId = 0;
+    if (ric) {
+      idleId = ric(start, { timeout: 800 });
+    } else {
+      timerId = window.setTimeout(start, 150);
     }
 
     return () => {
-      cancelAnimationFrame(rafId);
-      window.removeEventListener('resize', resize);
-      ro?.disconnect();
-      document.removeEventListener('visibilitychange', onVisibility);
-      observer.disconnect();
+      cancelled = true;
+      if (idleId && cic) cic(idleId);
+      if (timerId) clearTimeout(timerId);
+      cleanup?.();
     };
   }, []);
 
@@ -179,7 +204,11 @@ export function Backdrop() {
         id="fx"
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 z-0 h-full w-full"
-        style={{ opacity: 'var(--int)' }}
+        style={{
+          opacity: 'var(--int)',
+          background:
+            'radial-gradient(ellipse 80% 60% at 25% 20%, color-mix(in srgb, var(--acc) 35%, transparent), transparent 70%), radial-gradient(ellipse 70% 60% at 78% 75%, color-mix(in srgb, var(--acc-2) 28%, transparent), transparent 70%)',
+        }}
       />
       <div className="grain" aria-hidden="true" />
     </>
