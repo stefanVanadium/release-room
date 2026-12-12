@@ -14,19 +14,19 @@ const scoreLabels: { key: keyof Hook['scores']; label: string }[] = [
 
 const hookTones = [
   {
-    card: 'border-l-4 border-l-[#6D28D9] bg-[#F5F3FF]/60',
-    tag: 'bg-[#EDE9FE] text-[#5B21B6]',
-    bar: 'bg-[#6D28D9]',
+    card: 'border-l-4 border-l-[#8B5CF6]',
+    tag: 'bg-[#8B5CF6]/15 text-[#C4B5FD] ring-1 ring-inset ring-[#8B5CF6]/30 [[data-theme=light]_&]:bg-[#EDE9FE] [[data-theme=light]_&]:text-[#5B21B6]',
+    bar: 'bg-[#8B5CF6]',
   },
   {
-    card: 'border-l-4 border-l-[#9333EA] bg-[#FAF5FF]/60',
-    tag: 'bg-[#F3E8FF] text-[#6B21A8]',
-    bar: 'bg-[#9333EA]',
+    card: 'border-l-4 border-l-[#A855F7]',
+    tag: 'bg-[#A855F7]/15 text-[#D8B4FE] ring-1 ring-inset ring-[#A855F7]/30 [[data-theme=light]_&]:bg-[#F3E8FF] [[data-theme=light]_&]:text-[#6B21A8]',
+    bar: 'bg-[#A855F7]',
   },
   {
-    card: 'border-l-4 border-l-[#C026D3] bg-[#FDF4FF]/60',
-    tag: 'bg-[#FAE8FF] text-[#86198F]',
-    bar: 'bg-[#C026D3]',
+    card: 'border-l-4 border-l-[#D946EF]',
+    tag: 'bg-[#D946EF]/15 text-[#F0ABFC] ring-1 ring-inset ring-[#D946EF]/30 [[data-theme=light]_&]:bg-[#FAE8FF] [[data-theme=light]_&]:text-[#86198F]',
+    bar: 'bg-[#D946EF]',
   },
 ];
 
@@ -39,9 +39,9 @@ export function HookCard({
   return (
     <article
       className={cx(
-        'flex flex-col gap-3 rounded border p-4 shadow-sm transition',
+        'glass flex flex-col gap-3 rounded-[18px] border p-4 transition',
         tone.card,
-        active ? 'border-brand ring-1 ring-brand' : 'border-line',
+        active ? 'border-brand ring-1 ring-brand' : 'border-[var(--line-glass)]',
       )}
     >
       <header className="flex items-start justify-between gap-3">
@@ -67,7 +67,7 @@ export function HookCard({
           <div key={String(key)} className="flex items-center gap-2">
             <dt className="w-14 shrink-0 text-xs text-ink-muted">{label}</dt>
             <dd className="flex flex-1 items-center gap-2">
-              <div className="h-1.5 flex-1 rounded bg-black/10">
+              <div className="h-1.5 flex-1 rounded bg-ink/10">
                 <div className={cx('h-1.5 rounded', tone.bar)} style={{ width: `${hook.scores[key]}%` }} />
               </div>
               <span className="w-7 text-right font-mono text-xs tabular-nums">{hook.scores[key]}</span>
