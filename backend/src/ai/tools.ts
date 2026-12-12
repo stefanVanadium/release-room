@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { createBountyBody, HttpError, messageBody, type Services } from '../services';
 
-type ToolContext = { services: Services };
+type ToolContext = { services: Services; releaseId?: string };
 
 export type ToolDef = {
   name: string;
@@ -16,12 +16,12 @@ function defineTool<Input extends z.ZodObject>(
   description: string,
   input: Input,
   mutates: boolean,
-  run: (input: z.output<Input>, services: Services) => unknown,
+  run: (input: z.output<Input>, services: Services, releaseId?: string) => unknown,
 ): ToolDef {
   return {
     name, description, input, mutates,
-    async run(value, { services }) {
-      return run(input.parse(value), services);
+    async run(value, { services, releaseId }) {
+      return run(input.parse(value), services, releaseId);
     },
   };
 }
@@ -34,13 +34,16 @@ const createBountyInput = createBountyBody.pick({ hookId: true, budget: true, pl
 
 export const tools: ToolDef[] = [
   defineTool('get_release', 'Get the current release and artist.', empty, false,
-    (_, services) => services.getRelease()),
+    (_, services, releaseId) => releaseId ? services.getReleaseById(releaseId) : services.getRelease()),
   defineTool('list_hooks', 'List hooks and their scores.', empty, false,
-    (_, services) => services.listHooks()),
+    (_, services, releaseId) => services.listHooks(releaseId)),
   defineTool('choose_hook', 'Select a hook for its release.', hookId, true,
-    ({ hookId }, services) => services.chooseHook(hookId)),
+    ({ hookId }, services, releaseId) => {
+      if (releaseId && !services.listHooks(releaseId).some((hook) => hook.id === hookId)) throw new HttpError(400, 'unknown hookId for current release');
+      return services.chooseHook(hookId);
+    }),
   defineTool('list_bounties', 'List bounties.', empty, false,
-    (_, services) => services.listBounties()),
+    (_, services, releaseId) => services.listBounties(releaseId)),
   defineTool('get_bounty', 'Get a bounty and its submissions.', id, false,
     ({ id }, services) => services.getBountyDetail(id)),
   defineTool('draft_brief', 'Draft editable creator-facing text for an existing bounty.', bountyId, false,
@@ -52,9 +55,9 @@ export const tools: ToolDef[] = [
       return { bountyId, brief: sections.join('\n\n') };
     }),
   defineTool('create_bounty', 'Launch a seven-day bounty from a hook with a budget and platform payout settings.', createBountyInput, true,
-    (input, services) => {
-      const release = services.getRelease();
-      const hook = services.listHooks().find((hook) => hook.id === input.hookId && hook.releaseId === release.id);
+    (input, services, releaseId) => {
+      const release = releaseId ? services.getReleaseById(releaseId) : services.getRelease();
+      const hook = services.listHooks(release.id).find((hook) => hook.id === input.hookId);
       if (!hook) throw new HttpError(400, 'unknown hookId for current release');
       const now = Date.now();
       return services.createBounty({
@@ -76,9 +79,12 @@ export const tools: ToolDef[] = [
   defineTool('get_report', 'Get views, stream lift, effective CPM and top clippers.', bountyId, false,
     ({ bountyId }, services) => services.getReport(bountyId)),
   defineTool('list_timeline', 'List release timeline tasks.', empty, false,
-    (_, services) => services.listTimeline()),
+    (_, services, releaseId) => services.listTimeline(releaseId)),
   defineTool('toggle_task', 'Toggle completion of a release timeline task.', id, true,
-    ({ id }, services) => services.toggleTask(id)),
+    ({ id }, services, releaseId) => {
+      if (releaseId && !services.listTimeline(releaseId).some((task) => task.id === id)) throw new HttpError(400, 'unknown task for current release');
+      return services.toggleTask(id);
+    }),
   defineTool('navigate', 'Navigate to an internal app route.', z.object({ route: z.string().regex(/^(?:\/|\/(?:hooks|timeline|radar|how-to|settings|bounties(?:\/new|\/[A-Za-z0-9_-]+(?:\/report)?)?))$/) }), false,
     ({ route }) => ({ route })),
   defineTool('analyze_clips', 'Analyze the clips for a bounty.', bountyId, false,
