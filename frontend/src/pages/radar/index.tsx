@@ -4,9 +4,8 @@ import { Card } from '../../components/Card';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorState } from '../../components/ErrorState';
 import { Skeleton } from '../../components/Skeleton';
+import { fmtNumber } from '../../components/format';
 import { cx } from '../../components/cx';
-
-const num = (n: number) => n.toLocaleString('en-US');
 
 function Delta({ uses, delta }: { uses: number; delta: number }) {
   const pct = uses > 0 ? Math.round((delta / uses) * 100) : 0;
@@ -14,11 +13,11 @@ function Delta({ uses, delta }: { uses: number; delta: number }) {
   const Icon = positive ? TrendingUp : TrendingDown;
   return (
     <span
-      className={cx('inline-flex items-center gap-1 font-mono text-xs tabular-nums', positive ? 'text-green-700' : 'text-red-700')}
-      title={`${num(delta)} uses in the last 24h`}
+      className={cx('inline-flex items-center gap-1 font-mono text-xs tabular-nums', positive ? 'text-green-800' : 'text-red-800')}
+      title={`${fmtNumber(delta)} uses in the last 24h`}
     >
       <Icon className="h-3.5 w-3.5" aria-hidden />
-      <span aria-hidden>{positive ? '+' : '−'}{num(Math.abs(delta))}</span>
+      <span aria-hidden>{positive ? '+' : '−'}{fmtNumber(Math.abs(delta))}</span>
       <span className="text-ink-muted">({positive ? '+' : '−'}{Math.abs(pct)}% in 24h)</span>
     </span>
   );
@@ -50,7 +49,7 @@ export function RadarPage() {
         <>
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {sounds.map((sound) => (
-              <div key={sound.id} className="rounded border border-line bg-white p-4 shadow-sm transition hover:-translate-y-0.5">
+              <Card key={sound.id} className="transition hover:-translate-y-0.5">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="truncate text-sm font-semibold">{sound.soundName}</div>
@@ -59,13 +58,13 @@ export function RadarPage() {
                   {sound.delta24h > 0 && <Flame className="h-4 w-4 shrink-0 text-amber-600" aria-label="rising" />}
                 </div>
                 <div className="mt-3 flex items-baseline gap-1">
-                  <span className="font-mono text-xl font-semibold tabular-nums">{num(sound.uses)}</span>
+                  <span className="font-mono text-xl font-semibold tabular-nums">{fmtNumber(sound.uses)}</span>
                   <span className="text-xs text-ink-muted">uses</span>
                 </div>
                 <div className="mt-2">
                   <Delta uses={sound.uses} delta={sound.delta24h} />
                 </div>
-              </div>
+              </Card>
             ))}
           </div>
 

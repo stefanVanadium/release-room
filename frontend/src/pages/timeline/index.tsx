@@ -6,13 +6,12 @@ import { Card } from '../../components/Card';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorState } from '../../components/ErrorState';
 import { Skeleton } from '../../components/Skeleton';
+import { fmtDate, fmtOffset } from '../../components/format';
 import { cx } from '../../components/cx';
-
-const tLabel = (offsetDays: number) => (offsetDays === 0 ? 'T' : offsetDays < 0 ? `T${offsetDays}` : `T+${offsetDays}`);
 
 function TaskRow({ task, onToggle, pending }: { task: ReleaseTask; onToggle: () => void; pending: boolean }) {
   return (
-    <li className="flex items-center gap-3 border-b border-line py-2 last:border-0">
+    <li className="flex min-h-row items-center gap-3 border-b border-line last:border-0">
       <button
         type="button"
         role="checkbox"
@@ -21,7 +20,7 @@ function TaskRow({ task, onToggle, pending }: { task: ReleaseTask; onToggle: () 
         disabled={pending}
         onClick={onToggle}
         className={cx(
-          'flex h-6 w-6 shrink-0 items-center justify-center rounded border transition disabled:opacity-50',
+          'flex h-7 w-7 shrink-0 items-center justify-center rounded border transition disabled:opacity-50',
           task.done ? 'border-brand bg-brand text-white' : 'border-line bg-white hover:bg-canvas',
         )}
       >
@@ -33,7 +32,7 @@ function TaskRow({ task, onToggle, pending }: { task: ReleaseTask; onToggle: () 
           <TriangleAlert className="mr-1 h-3 w-3" /> required
         </Badge>
       )}
-      <span className="w-14 shrink-0 text-right font-mono text-xs tabular-nums text-ink-muted">{tLabel(task.offsetDays)}</span>
+      <span className="w-14 shrink-0 text-right font-mono text-xs tabular-nums text-ink-muted">{fmtOffset(task.offsetDays)}</span>
     </li>
   );
 }
@@ -59,7 +58,7 @@ export function TimelinePage() {
         <div>
           <h1 className="text-xl font-semibold">Release timeline</h1>
           <p className="text-sm text-ink-muted">
-            {release.data ? `${release.data.title} · releases ${new Date(release.data.releaseDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : 'Tasks per phase, relative to release day.'}
+            {release.data ? `${release.data.title} · releases ${fmtDate(release.data.releaseDate)}` : 'Tasks per phase, relative to release day.'}
           </p>
         </div>
         {tasks.length > 0 && (
