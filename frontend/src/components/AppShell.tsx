@@ -1,12 +1,29 @@
 import { BarChart3, BookOpen, CalendarClock, LayoutDashboard, Megaphone, Radar, Settings, Sparkles } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import { useBounties } from '../api';
+import { ASK_COPILOT_EVENT, askCopilot } from './copilot';
 import { ThemeToggle } from './ThemeToggle';
 import { cx } from './cx';
 
 export function CopilotSlot({ children }: { children?: ReactNode }) {
   const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    const onAsk = () => setOpen(true);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'j') {
+        setOpen((v) => !v);
+      }
+    };
+    window.addEventListener(ASK_COPILOT_EVENT, onAsk);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener(ASK_COPILOT_EVENT, onAsk);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, []);
+
   return (
     <aside className={cx('cop-slot glass', open && 'open')} aria-label="Copilot">
       {children ?? (
@@ -164,6 +181,16 @@ export function AppShell({ copilot }: { copilot?: ReactNode }) {
       </aside>
 
       <main className="app-main">
+        <div className="mb-4 flex justify-end">
+          <button
+            type="button"
+            onClick={() => askCopilot()}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line-glass)] bg-[var(--glass-2)] px-3 py-1.5 text-xs font-medium text-[var(--fg-2)] transition-colors hover:border-[var(--acc)] hover:text-[var(--fg)]"
+          >
+            <Sparkles className="h-3.5 w-3.5 text-[var(--acc)]" />
+            <span>Cere copilotului</span>
+          </button>
+        </div>
         <Outlet />
       </main>
 

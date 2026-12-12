@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router';
 import { AppShell } from './components/AppShell';
 import { Backdrop } from './components/Backdrop';
 import { ClipperLayout } from './components/ClipperLayout';
+import { CopilotDock } from './components/copilot';
 import { EmptyState } from './components/EmptyState';
 import { BountiesPage, BountyDetailPage, BountyNewPage } from './pages/bounties';
 import { ClipperPage } from './pages/clipper';
@@ -19,7 +20,7 @@ export default function App() {
     <>
       <Backdrop />
       <Routes>
-        <Route element={<AppShell />}>
+        <Route element={<AppShell copilot={<CopilotDock />} />}>
           <Route index element={<OverviewPage />} />
           <Route path="hooks" element={<HooksPage />} />
           <Route path="bounties" element={<BountiesPage />} />
