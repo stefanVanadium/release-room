@@ -1,7 +1,36 @@
+<div align="center">
+
 # Release Room
 
-Built for **Hackstage 2026** — **Tools for Artists & Talents** (Vanadium Systems).
-Release Room is a single-release cockpit for artists and labels: pick the strongest audio hook, launch a clipping bounty on that sound, review creator submissions, and track views and streaming lift from one place — assisted by an AI Copilot that acts on live data behind explicit confirmation.
+**One cockpit for a single release: find the hook, pay creators to clip it, see what it did for streams.**
+
+Hackstage 2026 · Tools for Artists & Talents · Vanadium Systems
+
+[Slides](docs/slides.md) · [Quick start](#quick-start) · [Real vs. mock](#what-is-real-vs-mock)
+
+<img src="docs/screenshots/overview.png" alt="Release Room overview: release stats, active bounty and timeline" width="900">
+
+</div>
+
+## The idea
+
+A song breaks on TikTok when hundreds of creators use the right 15 seconds. Today artists guess which part, pay creators by DM and never learn what the money did. Release Room does it in one flow:
+
+1. **Hook Studio** analyses the track and ranks candidate hooks; you pick one.
+2. **Bounties** turn that hook into a paid clipping campaign (rate per 1k views, caps per platform, budget).
+3. **Creators** join from a private link, no account, and submit clips.
+4. **Review** clips with views and bot scores, approve or reject, and the budget updates live.
+5. **Report** shows views, CPM and streaming lift per campaign.
+
+An **AI Copilot** runs the same actions from chat ("approve every clip over 10k views") and always asks for confirmation before it writes anything.
+
+## Screens
+
+| Hook Studio | Bounty review | Creator portal |
+|---|---|---|
+| <img src="docs/screenshots/hooks.png" alt="Hook Studio" width="300"> | <img src="docs/screenshots/bounty-detail.png" alt="Bounty review table" width="300"> | <img src="docs/screenshots/clipper.png" alt="Creator portal" width="300"> |
+| **New bounty** | **Campaign report** | **Sound radar** |
+| <img src="docs/screenshots/bounty-new.png" alt="Bounty wizard" width="300"> | <img src="docs/screenshots/bounty-report.png" alt="Campaign report" width="300"> | <img src="docs/screenshots/radar.png" alt="Sound radar" width="300"> |
 
 ## Quick start
 
