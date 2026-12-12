@@ -77,6 +77,7 @@ export function registerAiRoutes(api: FastifyInstance, services: Services) {
       }
       return toolResult(call, JSON.stringify(result));
     } catch (error) {
+      emit('tool', { callId: call.id, name: call.name, input: call.input, status: 'error' });
       return toolResult(call, error instanceof Error ? error.message : 'Unealta a eșuat.', true);
     }
   }
@@ -180,10 +181,26 @@ export function registerAiRoutes(api: FastifyInstance, services: Services) {
     let response = script.unknown;
     const releaseId = services.getRelease().id;
     const hooks = services.listHooks().filter((hook) => hook.releaseId === releaseId);
+    const rawBountyId = context.objectId ?? context.route.match(/^\/bounties\/([^/]+)/)?.[1];
+    const contextBountyId = rawBountyId && rawBountyId !== 'new' ? rawBountyId : undefined;
     if (/^(?:alege(?:-l| hook-ul recomandat)|choose (?:it|the recommended hook))[.!?]?$/.test(text)) {
       response = script.choose;
-      const selected = conversation.recommendedHookId ?? hooks.find((hook) => hook.chosen)?.id;
+      const selected = conversation.recommendedHookId
+        ?? hooks.find((hook) => hook.chosen)?.id
+        ?? [...hooks].sort((a, b) => b.score - a.score)[0]?.id;
       if (selected) calls = [call('choose_hook', { hookId: selected })];
+    } else if (/^(?!nu |do not ).*(?:(?:bifeaza|marcheaza|completeaza|toggle|check off|mark|complete)\b.*\btask|\btoggle_task\b)/.test(text)) {
+      const tasks = services.listTimeline().filter((task) => task.releaseId === releaseId);
+      const explicitId = text.match(/\b(task-\d+|release-\d+-task-\d+)\b/)?.[1];
+      const task = (explicitId ? tasks.find((item) => item.id === explicitId) : undefined)
+        ?? tasks.find((item) => !item.done)
+        ?? tasks[0];
+      if (task) {
+        response = `${script.toggleTask} (${task.title})`;
+        calls = [call('toggle_task', { id: task.id })];
+      } else {
+        response = english ? 'There are no timeline tasks for this release.' : 'Nu există task-uri în timeline pentru această lansare.';
+      }
     } else if (/hook/.test(text)) {
       response = script.hooks;
       const best = [...hooks].sort((a, b) => b.score - a.score)[0];
@@ -193,16 +210,17 @@ export function registerAiRoutes(api: FastifyInstance, services: Services) {
         : ` Hook recomandat: ${best.id} (scor ${best.score}).`;
     } else if (/^(?:lanseaza un bounty de 500\s*€ pe tiktok si reels|launch a €500 bounty on tiktok and reels)[.!?]?$/.test(text)) {
       response = script.bounty;
-      const selected = hooks.find((hook) => hook.chosen)?.id ?? conversation.recommendedHookId;
+      const selected = hooks.find((hook) => hook.chosen)?.id
+        ?? conversation.recommendedHookId
+        ?? [...hooks].sort((a, b) => b.score - a.score)[0]?.id;
       if (selected) calls = [call('create_bounty', { hookId: selected, budget: 500, platforms: [
         { platform: 'tiktok', ratePer1k: 1, minViews: 0, maxPayout: 100 },
         { platform: 'instagram', ratePer1k: 1, minViews: 0, maxPayout: 100 },
       ] })];
     } else if (/^(?:aproba clipurile peste 10k views|approve clips over 10k views)[.!?]?$/.test(text)) {
       response = script.review;
-      const bountyId = context.objectId ?? context.route.match(/^\/bounties\/([^/]+)/)?.[1];
       const available = services.listBounties().filter((b) => b.releaseId === releaseId);
-      const target = bountyId ? available.find((b) => b.id === bountyId) : available.find((b) => b.status === 'active');
+      const target = contextBountyId ? available.find((b) => b.id === contextBountyId) : available.find((b) => b.status === 'active');
       const bounties = target ? [target] : [];
       const submissions = bounties.flatMap((b) => services.getBountyDetail(b.id).submissions)
         .filter((sub) => sub.status === 'submitted' && sub.views > 10000);
@@ -214,11 +232,20 @@ export function registerAiRoutes(api: FastifyInstance, services: Services) {
         response = english ? 'This bounty has no submissions with over 10,000 views.'
           : 'Nu există clipuri trimise cu peste 10.000 de vizualizări în acest bounty.';
       }
-    } else if (/campani|campaign|raport|report/.test(text)) {
+    } else if (/brief|draft_brief/.test(text)) {
+      const bounties = services.listBounties();
+      const target = contextBountyId ? bounties.find((bounty) => bounty.id === contextBountyId)
+        : bounties.find((bounty) => bounty.releaseId === releaseId && bounty.status === 'active') ?? bounties[0];
+      if (target) {
+        calls = [call('draft_brief', { bountyId: target.id })];
+        response = `${script.brief}\n\n${target.title}\n${target.brief}`;
+      } else {
+        response = english ? 'Choose a bounty to draft its brief.' : 'Alege un bounty pentru a redacta brief-ul.';
+      }
+    } else if (/campani|campaign|raport|report|analizeaza clip|analyze clip|cele mai multe views|most views|urmatorul bounty|next bounty/.test(text)) {
       response = script.report;
       const bounties = services.listBounties();
-      const requestedId = context.objectId ?? context.route.match(/^\/bounties\/([^/]+)/)?.[1];
-      const id = (requestedId ? bounties.find((bounty) => bounty.id === requestedId)
+      const id = (contextBountyId ? bounties.find((bounty) => bounty.id === contextBountyId)
         : bounties.find((bounty) => bounty.releaseId === releaseId && bounty.status === 'active'))?.id;
       if (id) {
         calls = [call('get_report', { bountyId: id }), call('analyze_clips', { bountyId: id })];
@@ -229,7 +256,12 @@ export function registerAiRoutes(api: FastifyInstance, services: Services) {
         response += english ? ` ${approved.length} approved clips, ${views} views, ${spent} spent.`
           : ` ${approved.length} clipuri aprobate, ${views} vizualizări, ${spent} cheltuiți.`;
       } else response = english ? 'Choose a bounty to view its report.' : 'Alege un bounty pentru a vedea raportul.';
-    } else if (/azi|lansare|today/.test(text)) {
+    } else if (/radar|trenduri|trending/.test(text)) {
+      response = script.radar;
+      calls = [call('get_radar', {})];
+      const top = [...services.getRadar()].sort((a, b) => b.delta24h - a.delta24h).slice(0, 2);
+      if (top.length) response += ` ${top.map((s) => s.soundName).join(', ')}.`;
+    } else if (/azi|lansar|today|task|restant|still open/.test(text)) {
       response = script.today;
       calls = [call('get_release', {}), call('list_timeline', {})];
       const tasks = services.listTimeline().filter((task) => task.releaseId === releaseId && !task.done)
@@ -261,10 +293,10 @@ export function registerAiRoutes(api: FastifyInstance, services: Services) {
     reply: FastifyReply,
     id: string,
     conversation: Conversation,
-    resume: (emit: Emit) => Promise<void>,
+    resume: (emit: Emit, useReplay: boolean) => Promise<void>,
   ) {
     const apiKey = process.env.ANTHROPIC_API_KEY?.trim();
-    const useReplay = process.env.DEMO_REPLAY === '1';
+    const useReplay = process.env.DEMO_REPLAY === '1' || (!apiKey && process.env.DEMO_REPLAY !== '0');
     if (!apiKey && !useReplay) {
       return streamReply(reply, async (emit) => {
         emit('error', { code: 'AI_UNAVAILABLE', message: 'Configurează ANTHROPIC_API_KEY.' });
@@ -283,7 +315,7 @@ export function registerAiRoutes(api: FastifyInstance, services: Services) {
           emit(event, data);
         };
         emitOnce('meta', { conversationId: id });
-        await resume(emitOnce);
+        await resume(emitOnce, useReplay);
         if (useReplay) await advanceReplay(conversation, emitOnce, signal);
         else await advance(conversation, new Anthropic({ apiKey: apiKey!, maxRetries: 0 }), emitOnce, signal);
       } finally {
@@ -299,14 +331,15 @@ export function registerAiRoutes(api: FastifyInstance, services: Services) {
     if (input.conversationId && !existing) return reply.code(404).send({ error: 'conversation not found' });
     if (existing?.busy || existing?.turn) return reply.code(409).send({ error: 'conversation has an unfinished turn' });
     const conversation = existing ?? { messages: [], busy: false };
-    return runTurn(reply, id, conversation, async (emit) => {
+    return runTurn(reply, id, conversation, async (emit, useReplay) => {
       conversations.set(id, conversation);
       conversation.currency = input.context.currency;
       conversation.lang = input.context.lang;
       conversation.summaryCache = undefined;
       conversation.summaryLoaded = undefined;
-      conversation.contextBountyId = input.context.objectId ?? input.context.route.match(/^\/bounties\/([^/]+)/)?.[1];
-      if (process.env.DEMO_REPLAY === '1') prepareReplay(conversation, input.message, input.context, emit);
+      const routeBountyId = input.context.route.match(/^\/bounties\/([^/]+)/)?.[1];
+      conversation.contextBountyId = input.context.objectId ?? (routeBountyId && routeBountyId !== 'new' ? routeBountyId : undefined);
+      if (useReplay) prepareReplay(conversation, input.message, input.context, emit);
       conversation.messages.push({
         role: 'user',
         content: `Context ecran: ${JSON.stringify(input.context)}\n\n${input.message}`,
