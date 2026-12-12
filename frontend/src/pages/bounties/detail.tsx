@@ -16,6 +16,7 @@ import { Table, type Column } from '../../components/Table';
 import { fmtCompact, fmtDate, fmtMoney, fmtNumber } from '../../components/format';
 import { SponsorBadge, sponsorSplit, type BountySponsor } from './sponsor';
 import { PLATFORM_LABEL } from './wizard/fields';
+import { BountyConversation, ClipFeedback } from './conversation';
 
 type BountyDetailWithSponsor = BountyDetailResponse & { sponsor?: BountySponsor };
 
@@ -109,6 +110,11 @@ export function BountyDetailPage() {
         if (s.payout !== null) return fmtMoney(s.payout, true);
         return <span className="whitespace-nowrap text-ink-muted">≈ {fmtMoney(s.estimatedPayout, true)}</span>;
       },
+    },
+    {
+      key: 'feedback',
+      header: 'Feedback',
+      render: (s) => <ClipFeedback submissionId={s.id} bountyId={id} comments={s.comments} />,
     },
     {
       key: 'actions',
@@ -289,6 +295,7 @@ export function BountyDetailPage() {
                       </div>
                     ))}
                   </dl>
+                  {renderColumn('feedback', s)}
                   {renderColumn('actions', s)}
                 </div>
               ))}
@@ -296,6 +303,7 @@ export function BountyDetailPage() {
           </>
         )}
       </Card>
+      <BountyConversation key={id} bountyId={id} />
     </div>
   );
 }
