@@ -5,6 +5,7 @@ import { BountiesPage, BountyDetailPage, BountyNewPage } from './pages/bounties'
 import { ClipperPage } from './pages/clipper';
 import { DropPage } from './pages/drop';
 import { HooksPage } from './pages/hooks';
+import { HowToPage } from './pages/howto';
 import { OverviewPage } from './pages/overview';
 import { RadarPage } from './pages/radar';
 import { ReportPage } from './pages/report';
@@ -22,6 +23,7 @@ export default function App() {
         <Route path="bounties/:id/report" element={<ReportPage />} />
         <Route path="timeline" element={<TimelinePage />} />
         <Route path="radar" element={<RadarPage />} />
+        <Route path="how-to" element={<HowToPage />} />
       </Route>
       <Route element={<ClipperLayout />}>
         <Route path="c/:token" element={<ClipperPage />} />

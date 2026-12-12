@@ -1,4 +1,4 @@
-import { BarChart3, CalendarClock, LayoutDashboard, Megaphone, Radar, Sparkles } from 'lucide-react';
+import { BarChart3, BookOpen, CalendarClock, LayoutDashboard, Megaphone, Radar, Sparkles } from 'lucide-react';
 import { NavLink, Outlet } from 'react-router';
 import { useBounties } from '../api';
 import { cx } from './cx';
@@ -13,6 +13,7 @@ export function AppShell() {
     { to: reportTarget ? `/bounties/${reportTarget.id}/report` : '/bounties', label: 'Report', icon: BarChart3 },
     { to: '/timeline', label: 'Timeline', icon: CalendarClock },
     { to: '/radar', label: 'Radar', icon: Radar },
+    { to: '/how-to', label: 'How it works', icon: BookOpen },
   ];
   return (
     <div className="flex min-h-screen">
