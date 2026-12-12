@@ -62,10 +62,11 @@ export function HooksPage() {
         <EmptyState title="No hooks found" description="Data is missing — run `./dev reset`, then `./dev start`." />
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {hooks.data.map((hook) => (
+          {hooks.data.map((hook, index) => (
             <HookCard
               key={hook.id}
               hook={hook}
+              index={index}
               active={hook.id === playingId}
               onPlay={() => setPlayingId((id) => (id === hook.id ? null : hook.id))}
               onChoose={() => choose.mutate(hook.id)}

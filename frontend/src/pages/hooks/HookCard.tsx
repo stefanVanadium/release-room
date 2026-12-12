@@ -12,21 +12,44 @@ const scoreLabels: { key: keyof Hook['scores']; label: string }[] = [
   { key: 'trend', label: 'Trend' },
 ];
 
+const hookTones = [
+  {
+    card: 'border-l-4 border-l-[#6D28D9] bg-[#F5F3FF]/60',
+    tag: 'bg-[#EDE9FE] text-[#5B21B6]',
+    bar: 'bg-[#6D28D9]',
+  },
+  {
+    card: 'border-l-4 border-l-[#9333EA] bg-[#FAF5FF]/60',
+    tag: 'bg-[#F3E8FF] text-[#6B21A8]',
+    bar: 'bg-[#9333EA]',
+  },
+  {
+    card: 'border-l-4 border-l-[#C026D3] bg-[#FDF4FF]/60',
+    tag: 'bg-[#FAE8FF] text-[#86198F]',
+    bar: 'bg-[#C026D3]',
+  },
+];
+
 export function HookCard({
-  hook, active, onPlay, onChoose, choosing,
+  hook, index, active, onPlay, onChoose, choosing,
 }: {
-  hook: Hook; active: boolean; onPlay: () => void; onChoose: () => void; choosing: boolean;
+  hook: Hook; index: number; active: boolean; onPlay: () => void; onChoose: () => void; choosing: boolean;
 }) {
+  const tone = hookTones[index % hookTones.length];
   return (
     <article
       className={cx(
-        'flex flex-col gap-3 rounded border bg-white p-4 shadow-sm transition hover:-translate-y-0.5',
+        'flex flex-col gap-3 rounded border p-4 shadow-sm transition',
+        tone.card,
         active ? 'border-brand ring-1 ring-brand' : 'border-line',
       )}
     >
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
+            <span className={cx('inline-flex items-center rounded px-2 py-0.5 font-mono text-xs font-medium', tone.tag)}>
+              Hook #{index + 1}
+            </span>
             <span className="text-sm font-semibold capitalize">{hook.label}</span>
             <span className="font-mono text-xs tabular-nums text-ink-muted">{fmtWindow(hook.startSec, hook.endSec)}</span>
             {hook.chosen && <Badge tone="brand">Chosen</Badge>}
@@ -45,7 +68,7 @@ export function HookCard({
             <dt className="w-14 shrink-0 text-xs text-ink-muted">{label}</dt>
             <dd className="flex flex-1 items-center gap-2">
               <div className="h-1.5 flex-1 rounded bg-black/10">
-                <div className="h-1.5 rounded bg-brand" style={{ width: `${hook.scores[key]}%` }} />
+                <div className={cx('h-1.5 rounded', tone.bar)} style={{ width: `${hook.scores[key]}%` }} />
               </div>
               <span className="w-7 text-right font-mono text-xs tabular-nums">{hook.scores[key]}</span>
             </dd>
