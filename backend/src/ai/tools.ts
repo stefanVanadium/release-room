@@ -6,12 +6,12 @@ type ToolContext = { services: Services };
 export type ToolDef = {
   name: string;
   description: string;
-  input: z.AnyZodObject;
+  input: z.ZodObject;
   mutates: boolean;
   run(input: unknown, ctx: ToolContext): Promise<unknown>;
 };
 
-function defineTool<Input extends z.AnyZodObject>(
+function defineTool<Input extends z.ZodObject>(
   name: string,
   description: string,
   input: Input,
