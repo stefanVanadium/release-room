@@ -49,6 +49,19 @@ Requires **Node 22+** and **pnpm 9**.
 
 Copy `backend/.env.example` to `backend/.env` and set `ANTHROPIC_API_KEY` (or an Anthropic-compatible `ANTHROPIC_BASE_URL` + `AI_MODEL`). Without a key, the rest of the app runs normally on local data.
 
+### Track uploads and hook analysis
+
+Install the Python dependencies for uploads. Start the server with the virtual environment activated, or set `AUDIO_PYTHON` to its Python executable.
+
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r worker/requirements.txt
+./dev start
+```
+
+Set `AUDIO_PYTHON` when running the upload integration test so it invokes the same worker as the server. Clip rendering also requires FFmpeg with H.264 and drawtext.
+
 ### Useful commands
 
 - `./dev reset` — deletes the local SQLite database (`backend/data/app.db`); it is re-seeded automatically on the next `./dev start`.

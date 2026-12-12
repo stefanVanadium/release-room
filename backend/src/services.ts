@@ -63,15 +63,21 @@ export function createServices(db: ReturnType<typeof openDb>) {
   };
   const getClipper = (token: string) => db.select().from(clippers).where(eq(clippers.token, token)).get() ?? (() => { throw notFound('clipper'); })();
 
-  function getRelease(): ReleaseResponse {
-    const release = db.select().from(releases).get();
+  function getReleaseById(id: string): ReleaseResponse {
+    const release = db.select().from(releases).where(eq(releases.id, id)).get();
     if (!release) throw notFound('release');
     const artist = db.select().from(artists).where(eq(artists.id, release.artistId)).get()!;
     return { ...release, artist };
   }
+  function getRelease(): ReleaseResponse {
+    const release = db.select({ id: releases.id }).from(releases).orderBy(sql`rowid`).get();
+    if (!release) throw notFound('release');
+    return getReleaseById(release.id);
+  }
+  function listReleases(): ReleaseResponse[] { return db.select().from(releases).all().map((release) => getReleaseById(release.id)); }
 
-  function listHooks() {
-    return db.select().from(hooks).orderBy(asc(hooks.startSec)).all();
+  function listHooks(releaseId?: string) {
+    return db.select().from(hooks).where(releaseId === undefined ? undefined : eq(hooks.releaseId, releaseId)).orderBy(asc(hooks.startSec)).all();
   }
 
   function chooseHook(id: string) {
@@ -85,13 +91,14 @@ export function createServices(db: ReturnType<typeof openDb>) {
   function examples(id: string) {
     return db.select().from(schema.bountyClipExamples).where(eq(schema.bountyClipExamples.bountyId, id)).orderBy(sql`rowid`).all().map((row) => row.clipId);
   }
-  function listBounties() {
-    return db.select().from(bounties).all().map(publicBounty);
+  function listBounties(releaseId?: string) {
+    return db.select().from(bounties).where(releaseId === undefined ? undefined : eq(bounties.releaseId, releaseId)).all().map(publicBounty);
   }
 
   function createBounty(body: z.infer<typeof createBountyBody>) {
     if (body.sponsor && body.sponsor.budgetUsd > body.budget) throw new HttpError(400, 'sponsor budget exceeds bounty budget');
-    if (!db.select().from(hooks).where(eq(hooks.id, body.hookId)).get()) throw new HttpError(400, 'unknown hookId');
+    const hook = db.select().from(hooks).where(eq(hooks.id, body.hookId)).get();
+    if (!hook || hook.releaseId !== body.releaseId) throw new HttpError(400, 'unknown hookId for release');
     const bounty = { ...body, id: 'bounty-' + randomUUID().slice(0, 8), spent: 0 };
     const clipExamples = db.select().from(schema.generatedClips).where(eq(schema.generatedClips.hookId, body.hookId)).orderBy(sql`rowid DESC`).limit(3).all().reverse().map((clip) => clip.id);
     db.transaction((tx) => {
@@ -255,8 +262,8 @@ export function createServices(db: ReturnType<typeof openDb>) {
     return { submission: sub, created: true };
   }
 
-  function listTimeline() {
-    return db.select().from(releaseTasks).orderBy(asc(releaseTasks.offsetDays)).all();
+  function listTimeline(releaseId?: string) {
+    return db.select().from(releaseTasks).where(releaseId === undefined ? undefined : eq(releaseTasks.releaseId, releaseId)).orderBy(asc(releaseTasks.offsetDays)).all();
   }
 
   function toggleTask(id: string) {
@@ -271,7 +278,7 @@ export function createServices(db: ReturnType<typeof openDb>) {
   }
 
   return {
-    getRelease, listHooks, chooseHook, listBounties, createBounty, getBountyDetail, reviewSubmission, getReport,
+    getRelease, getReleaseById, listReleases, listHooks, chooseHook, listBounties, createBounty, getBountyDetail, reviewSubmission, getReport,
     getClipperHome, listClipperSubmissions, submitClip, listTimeline, toggleTask, getRadar,
     listBountyMessages, postBountyMessage, postSubmissionComment, pickClip, getCommunity,
   };
