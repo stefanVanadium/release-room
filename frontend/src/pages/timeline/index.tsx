@@ -27,7 +27,7 @@ function TaskRow({ task, onToggle, pending }: { task: ReleaseTask; onToggle: () 
         {task.done && <Check className="h-4 w-4" />}
       </button>
       <span className={cx('min-w-0 flex-1 text-sm', task.done && 'text-ink-muted line-through')}>{task.title}</span>
-      {task.required && (
+      {task.required && !task.done && (
         <Badge tone="warning">
           <TriangleAlert className="mr-1 h-3 w-3" /> required
         </Badge>
