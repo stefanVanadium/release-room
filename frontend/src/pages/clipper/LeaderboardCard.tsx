@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
 import { Sparkles, Trophy } from 'lucide-react';
+import { useClipperCommunity } from '../../api';
 import { Badge } from '../../components/Badge';
 import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
@@ -9,43 +9,27 @@ import { Skeleton } from '../../components/Skeleton';
 import { cx } from '../../components/cx';
 import { fmtMoney, fmtNumber } from '../../components/format';
 import { useT } from '../../lib/i18n';
-import {
-  getMockClipOfTheWeek,
-  getMockLeaderboard,
-  type ClipOfTheWeek,
-  type LeaderboardEntry,
-} from './engagementMock';
 
 export function LeaderboardCard({
+  token,
+  bountyId,
   currentHandle,
-  isLoading = false,
-  error = null,
-  onRetry,
-  entries,
-  clipOfWeek: clipOfWeekProp,
   onSubmitFirstClip,
 }: {
+  token: string;
+  bountyId: string;
   currentHandle?: string;
-  isLoading?: boolean;
-  error?: string | null;
-  onRetry?: () => void;
-  entries?: LeaderboardEntry[];
-  clipOfWeek?: ClipOfTheWeek | null;
   onSubmitFirstClip?: () => void;
 }) {
   const t = useT();
-  const clipOfWeek = useMemo(
-    () => (clipOfWeekProp === undefined ? getMockClipOfTheWeek() : clipOfWeekProp),
-    [clipOfWeekProp],
-  );
-  const leaderboard = useMemo(
-    () => entries ?? getMockLeaderboard(currentHandle),
-    [entries, currentHandle],
-  );
+  const community = useClipperCommunity(token, bountyId);
+
+  const clipOfWeek = community.data?.clipOfWeek ?? null;
+  const leaderboard = (community.data?.leaderboard ?? []).slice(0, 5);
 
   return (
     <Card title={t('clipper.communityTitle')}>
-      {isLoading ? (
+      {community.isLoading ? (
         <div className="space-y-4" aria-busy="true">
           <Skeleton className="h-24 w-full rounded-xl" />
           <div className="space-y-2.5 border-t border-[var(--line-glass)] pt-4">
@@ -55,9 +39,9 @@ export function LeaderboardCard({
             ))}
           </div>
         </div>
-      ) : error ? (
-        <ErrorState message={error} onRetry={onRetry} />
-      ) : leaderboard.length === 0 ? (
+      ) : community.isError ? (
+        <ErrorState message={community.error.message} onRetry={() => community.refetch()} />
+      ) : !clipOfWeek && leaderboard.length === 0 ? (
         <EmptyState
           className="py-6"
           title={t('clipper.leaderboardEmptyTitle')}
@@ -89,61 +73,69 @@ export function LeaderboardCard({
                   {t('clipper.views', { count: fmtNumber(clipOfWeek.views) })}
                 </span>
               </div>
-              <p className="mt-1.5 text-xs text-[var(--fg-2)]">{clipOfWeek.note}</p>
+              <p className="mt-1.5 truncate text-xs text-[var(--fg-2)]">
+                {clipOfWeek.url.replace(/^https?:\/\/(www\.)?/, '')}
+              </p>
             </div>
           )}
 
-          <div className={cx(clipOfWeek && 'border-t border-[var(--line-glass)] pt-4')}>
-            <div className="mb-2.5 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-[var(--fg-3)]">
-              <Trophy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>{t('clipper.leaderboardTitle')}</span>
-            </div>
+          {leaderboard.length > 0 && (
+            <div className={cx(clipOfWeek && 'border-t border-[var(--line-glass)] pt-4')}>
+              <div className="mb-2.5 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-[var(--fg-3)]">
+                <Trophy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>{t('clipper.leaderboardTitle')}</span>
+              </div>
 
-            <ol className="divide-y divide-[var(--line-glass)]">
-              {leaderboard.map((entry) => (
-                <li
-                  key={entry.handle}
-                  className={cx(
-                    'flex items-center justify-between gap-3 py-2.5 first:pt-1 last:pb-0',
-                    entry.isCurrent && '-mx-2 rounded-lg bg-[var(--glass-2)] px-2',
-                  )}
-                >
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <span
+              <ol className="divide-y divide-[var(--line-glass)]">
+                {leaderboard.map((entry, idx) => {
+                  const rank = idx + 1;
+                  const isCurrent = Boolean(currentHandle) && entry.handle === currentHandle;
+                  return (
+                    <li
+                      key={entry.handle}
                       className={cx(
-                        'w-5 shrink-0 font-mono text-xs tabular-nums',
-                        entry.rank === 1 ? 'font-semibold text-[var(--acc)]' : 'text-[var(--fg-3)]',
+                        'flex items-center justify-between gap-3 py-2.5 first:pt-1 last:pb-0',
+                        isCurrent && '-mx-2 rounded-lg bg-[var(--glass-2)] px-2',
                       )}
                     >
-                      #{entry.rank}
-                    </span>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex min-w-0 items-center gap-2.5">
                         <span
                           className={cx(
-                            'truncate text-sm',
-                            entry.isCurrent ? 'font-semibold text-[var(--fg)]' : 'text-[var(--fg)]',
+                            'w-5 shrink-0 font-mono text-xs tabular-nums',
+                            rank === 1 ? 'font-semibold text-[var(--acc)]' : 'text-[var(--fg-3)]',
                           )}
                         >
-                          {entry.handle}
+                          #{rank}
                         </span>
-                        {entry.isCurrent && (
-                          <Badge tone="hot">{t('clipper.youBadge')}</Badge>
-                        )}
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <span
+                              className={cx(
+                                'truncate text-sm text-[var(--fg)]',
+                                isCurrent && 'font-semibold',
+                              )}
+                            >
+                              {entry.handle}
+                            </span>
+                            {isCurrent && (
+                              <Badge tone="hot">{t('clipper.youBadge')}</Badge>
+                            )}
+                          </div>
+                          <div className="font-mono text-xs tabular-nums text-[var(--fg-2)]">
+                            {t('clipper.views', { count: fmtNumber(entry.views) })}
+                          </div>
+                        </div>
                       </div>
-                      <div className="font-mono text-xs tabular-nums text-[var(--fg-2)]">
-                        {t('clipper.views', { count: fmtNumber(entry.views) })}
-                      </div>
-                    </div>
-                  </div>
 
-                  <span className="shrink-0 font-mono text-sm font-medium tabular-nums text-[var(--fg)]">
-                    {fmtMoney(entry.payout, true)}
-                  </span>
-                </li>
-              ))}
-            </ol>
-          </div>
+                      <span className="shrink-0 font-mono text-sm font-medium tabular-nums text-[var(--fg)]">
+                        {fmtMoney(entry.payout, true)}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+          )}
         </div>
       )}
     </Card>

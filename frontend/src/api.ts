@@ -1,8 +1,8 @@
 // The ONLY place that talks to the backend. One TanStack hook per route (PLAN §2 API).
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
-  Bounty, BountyDetailResponse, ClipperHomeResponse, CreateBountyBody, CreateSubmissionBody, Hook,
-  RadarResponse, ReleaseResponse, ReleaseTask, ReportResponse, ReviewBody, Submission, TimelineResponse,
+  Bounty, BountyDetailResponse, BountyMessage, ClipperHomeResponse, CommunityResponse, CreateBountyBody, CreateSubmissionBody, Hook,
+  RadarResponse, ReleaseResponse, ReleaseTask, ReportResponse, ReviewBody, Submission, SubmissionComment, TimelineResponse,
 } from '@rr/shared/types';
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -30,7 +30,31 @@ export const useReport = (id: string) =>
 export const useClipperHome = (token: string) =>
   useQuery({ queryKey: ['clipper', token], queryFn: () => get<ClipperHomeResponse>(`/c/${token}`) });
 export const useClipperSubmissions = (token: string) =>
-  useQuery({ queryKey: ['clipper', token, 'submissions'], queryFn: () => get<Submission[]>(`/c/${token}/submissions`) });
+  useQuery({
+    queryKey: ['clipper', token, 'submissions'],
+    queryFn: () => get<(Submission & { comments?: SubmissionComment[] })[]>(`/c/${token}/submissions`),
+  });
+export const useClipperMessages = (token: string, bountyId?: string) =>
+  useQuery({
+    queryKey: ['clipper-messages', token, bountyId],
+    queryFn: () => get<BountyMessage[]>(`/c/${token}/bounties/${bountyId}/messages`),
+    enabled: Boolean(token && bountyId),
+    refetchInterval: 10_000,
+  });
+export function usePostClipperMessage(token: string, bountyId?: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: string) => post<BountyMessage>(`/c/${token}/bounties/${bountyId}/messages`, { body }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['clipper-messages', token, bountyId] }),
+  });
+}
+export const useClipperCommunity = (token: string, bountyId?: string) =>
+  useQuery({
+    queryKey: ['clipper-community', token, bountyId],
+    queryFn: () => get<CommunityResponse>(`/c/${token}/bounties/${bountyId}/community`),
+    enabled: Boolean(token && bountyId),
+    refetchInterval: 10_000,
+  });
 export const useTimeline = () => useQuery({ queryKey: ['timeline'], queryFn: () => get<TimelineResponse>('/timeline') });
 export const useRadar = () => useQuery({ queryKey: ['radar'], queryFn: () => get<RadarResponse>('/radar') });
 
