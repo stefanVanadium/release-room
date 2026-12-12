@@ -114,7 +114,7 @@ export function ConfirmCard({
         <div className="mt-2.5 flex items-center gap-1.5 text-[11px] font-medium text-[var(--fg-2)]">
           {confirm.decision === 'approved' ? (
             <>
-              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 [[data-theme=light]_&]:text-emerald-700" />
               <span>{t('confirm.approved')}</span>
             </>
           ) : (
