@@ -1,8 +1,8 @@
 import { useT } from '../../lib/i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Flame, Heart, MessageSquare, Play, Square } from 'lucide-react';
+import { Heart, MessageSquare, Play, Square } from 'lucide-react';
 import { useParams } from 'react-router';
-import type { Bounty, Hook, Submission } from '@rr/shared/types';
+import type { Bounty, Hook, Submission, SubmissionComment } from '@rr/shared/types';
 import { useClipperHome, useClipperSubmissions, useHooks, useRelease, useSubmitClip } from '../../api';
 import { Badge } from '../../components/Badge';
 import { Button } from '../../components/Button';
@@ -14,7 +14,6 @@ import { cx } from '../../components/cx';
 import { fmtDate, fmtMoney, fmtNumber, fmtRate, fmtWindow } from '../../components/format';
 import { BountyMessagesCard } from './BountyMessagesCard';
 import { LeaderboardCard } from './LeaderboardCard';
-import { getMockClipFeedback } from './engagementMock';
 
 
 const CLIP_HOSTS = ['tiktok.com', 'instagram.com', 'youtube.com', 'youtu.be'];
@@ -35,15 +34,8 @@ function hostError(raw: string, t: ReturnType<typeof useT>): string | null {
 
 const statusTone = { submitted: 'warning', approved: 'success', rejected: 'danger' } as const;
 
-function SubmissionRow({ sub, index, artistName }: { sub: Submission; index: number; artistName?: string }) {
+function SubmissionRow({ sub }: { sub: Submission & { comments?: SubmissionComment[] } }) {
   const t = useT();
-  const feedback = getMockClipFeedback(sub.id, index, artistName);
-  const FeedbackIcon =
-    feedback?.reaction === 'fire'
-      ? Flame
-      : feedback?.reaction === 'heart'
-        ? Heart
-        : MessageSquare;
 
   return (
     <li className="border-b border-[var(--line-glass)] py-3 last:border-0">
@@ -65,14 +57,19 @@ function SubmissionRow({ sub, index, artistName }: { sub: Submission; index: num
           </span>
         </div>
       </div>
-      {feedback && (feedback.comment || feedback.reaction) && (
-        <div className="mt-2 flex items-start gap-1.5 text-xs text-[var(--fg-2)]">
-          <FeedbackIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--acc)]" aria-hidden="true" />
-          <p className="min-w-0 break-words">
-            <span className="font-medium text-[var(--fg)]">{feedback.authorName}</span>
-            {feedback.comment ? `: ${feedback.comment}` : ''}
-          </p>
-        </div>
+      {sub.comments && sub.comments.length > 0 && (
+        <ul className="mt-2 space-y-1">
+          {sub.comments.map((c) => (
+            <li key={c.id} className="flex items-start gap-1.5 text-xs text-[var(--fg-2)]">
+              {c.reaction === 'heart' ? (
+                <Heart className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--acc)]" aria-hidden="true" />
+              ) : (
+                <MessageSquare className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--acc)]" aria-hidden="true" />
+              )}
+              {c.body && <p className="min-w-0 break-words">{c.body}</p>}
+            </li>
+          ))}
+        </ul>
       )}
     </li>
   );
@@ -379,13 +376,8 @@ export function ClipperPage() {
           <EmptyState title={t('clipper.noneSent')} description={t('clipper.noneDesc')} />
         ) : (
           <ul>
-            {mySubs.map((sub, index) => (
-              <SubmissionRow
-                key={sub.id}
-                sub={sub}
-                index={index}
-                artistName={release.data?.artist.name}
-              />
+            {mySubs.map((sub) => (
+              <SubmissionRow key={sub.id} sub={sub} />
             ))}
           </ul>
         )}
@@ -393,15 +385,17 @@ export function ClipperPage() {
 
       {bounty && (
         <BountyMessagesCard
+          token={token}
           bountyId={bounty.id}
-          artistName={release.data?.artist.name}
-          clipperHandle={home.data?.clipper.handle}
+          clipperHandle={home.data?.clipper.handle ?? ''}
         />
       )}
 
       {bounty && (
         <LeaderboardCard
-          currentHandle={home.data?.clipper.handle}
+          token={token}
+          bountyId={bounty.id}
+          currentHandle={home.data?.clipper.handle ?? ''}
           onSubmitFirstClip={() => {
             clipInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
             clipInputRef.current?.focus();
