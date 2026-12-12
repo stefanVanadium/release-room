@@ -1,4 +1,4 @@
-import { useT } from '../../../lib/i18n';
+import { locale, useLang, useT } from '../../../lib/i18n';
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
@@ -24,8 +24,19 @@ type RateFields = Omit<PlatformRate, 'platform'>;
 
 type Model = 'cpm' | 'target-view';
 
+function localDate(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
 export function BountyNewPage() {
   const t = useT();
+  const [lang] = useLang();
+  const currencySymbol = new Intl.NumberFormat(locale(lang), { style: 'currency', currency: 'USD', currencyDisplay: 'narrowSymbol' })
+    .formatToParts(0).find((part) => part.type === 'currency')?.value ?? 'USD';
+  const today = localDate(new Date());
+  const pastStartError = lang === 'ro' ? 'Data de început nu poate fi în trecut.' : 'The start date cannot be in the past.';
   const STEPS = [t('wizard.model'), t('wizard.details'), t('wizard.platforms'), t('wizard.rules'), t('wizard.budget')];
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
@@ -44,8 +55,12 @@ export function BountyNewPage() {
   const [customRule, setCustomRule] = useState('');
   const [budgetInput, setBudgetInput] = useState<number>();
   const [clipperCountInput, setClipperCountInput] = useState<number>();
-  const [startDate, setStartDate] = useState(() => new Date().toISOString().slice(0, 10));
-  const [endDate, setEndDate] = useState(() => new Date(Date.now() + 14 * DAY).toISOString().slice(0, 10));
+  const [startDate, setStartDate] = useState(today);
+  const [endDate, setEndDate] = useState(() => {
+    const date = new Date();
+    date.setDate(date.getDate() + 14);
+    return localDate(date);
+  });
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const chosen = hooks.data?.find((h) => h.chosen);
@@ -91,12 +106,14 @@ export function BountyNewPage() {
     ? activePlatforms.reduce((sum, p) => sum + budget / ((p.minViews / 1000) * p.ratePer1k), 0) / activePlatforms.length
     : 0;
 
+  const pastStart = step === 5 && !!startDate && startDate < today;
   const stepError = ((): string | null => {
     if (step === 2 && (effectiveTitle.length < 3 || effectiveTitle.length > 80)) return t('wizard.titleError');
     if (step === 2 && (effectiveBrief.length < 10 || effectiveBrief.length > 400)) return t('wizard.briefError');
     if (step === 3 && activePlatforms.length === 0) return t('wizard.platformError');
     if (step === 3 && !activePlatforms.every(validPlatformRow)) return t('wizard.rateError');
     if (step === 4 && rules.length > 6) return t('wizard.rulesError');
+    if (pastStart) return pastStartError;
     if (step === 5 && (!startDate || !endDate || endDate < startDate)) return t('wizard.dateError');
     if (step === 5 && budget < MIN_BUDGET) return t('wizard.budgetError', { amount: MIN_BUDGET });
     if (step === 5 && budget < maxPayout) return t('wizard.maxError');
@@ -215,17 +232,17 @@ export function BountyNewPage() {
           {step === 3 && (
             <div className="space-y-3">
               <p className="text-sm text-ink-muted">{t('wizard.platformDesc')}</p>
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="grid grid-cols-1 gap-3">
                 {DEFAULT_RATES.map((r) => (
                   <fieldset key={r.platform} className="min-w-0 rounded-lg border border-line bg-[var(--glass-2)] p-3">
                     <legend className="px-1 text-sm font-medium">{PLATFORM_LABEL[r.platform]}</legend>
-                    <label className="flex items-center gap-2 text-sm">
+                    <label className="flex items-center gap-2 whitespace-nowrap text-sm">
                       <input type="checkbox" className="h-5 w-5 accent-brand" checked={!!enabled[r.platform]}
                         onChange={(e) => setEnabled((en) => ({ ...en, [r.platform]: e.target.checked }))} />
                       {t('wizard.enable', { platform: PLATFORM_LABEL[r.platform] })}
                     </label>
-                    <div className="mt-3 grid grid-cols-1 gap-2">
-                      <NumInput label={t('wizard.rate')} value={rateInputs[r.platform]?.ratePer1k} placeholder={r.ratePer1k} disabled={!enabled[r.platform]} onChange={(v) => updatePlatform(r.platform, 'ratePer1k', v)} />
+                    <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                      <NumInput label={t('wizard.rate').replace('$', currencySymbol)} value={rateInputs[r.platform]?.ratePer1k} placeholder={r.ratePer1k} disabled={!enabled[r.platform]} onChange={(v) => updatePlatform(r.platform, 'ratePer1k', v)} />
                       <NumInput label={t('wizard.minViews')} value={rateInputs[r.platform]?.minViews} placeholder={r.minViews} disabled={!enabled[r.platform]} onChange={(v) => updatePlatform(r.platform, 'minViews', v)} />
                       <NumInput label={t('wizard.maxPayout')} value={rateInputs[r.platform]?.maxPayout} placeholder={r.maxPayout} disabled={!enabled[r.platform]} onChange={(v) => updatePlatform(r.platform, 'maxPayout', v)} />
                     </div>
@@ -303,7 +320,7 @@ export function BountyNewPage() {
                     className="min-w-0 flex-1 accent-brand"
                   />
                   <div className="flex h-control items-center rounded-lg border border-line bg-[var(--glass-2)] px-3">
-                    <span className="text-ink-muted">$</span>
+                    <span className="text-ink-muted">{currencySymbol}</span>
                     <input
                       type="number"
                       aria-label={t('wizard.budgetDollars')}
@@ -322,7 +339,12 @@ export function BountyNewPage() {
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="space-y-1 text-sm font-medium">
                   <span className="block">{t('wizard.start')}</span>
-                  <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="h-control w-full rounded-lg border border-line bg-[var(--glass-2)] px-2" />
+                  <input type="date" value={startDate} min={today} aria-invalid={pastStart} aria-describedby={pastStart ? 'wizard-start-error' : undefined} onChange={(e) => {
+                    const value = e.target.value;
+                    setStartDate(value);
+                    if (value && endDate && value > endDate) setEndDate(value);
+                  }} className="h-control w-full rounded-lg border border-line bg-[var(--glass-2)] px-2" />
+                  {pastStart && <span id="wizard-start-error" className="block text-sm text-rose-300 [[data-theme='light']_&]:text-rose-700">{stepError}</span>}
                 </label>
                 <label className="space-y-1 text-sm font-medium">
                   <span className="block">{t('wizard.end')}</span>
@@ -338,7 +360,7 @@ export function BountyNewPage() {
             </div>
           )}
 
-          {stepError && <p className="mt-4 text-sm text-rose-300 [[data-theme='light']_&]:text-rose-700">{stepError}</p>}
+          {stepError && !pastStart && <p className="mt-4 text-sm text-rose-300 [[data-theme='light']_&]:text-rose-700">{stepError}</p>}
 
           <div className="mt-6 flex items-center justify-between gap-3">
             <Button
@@ -419,7 +441,7 @@ function NumInput({ label, value, placeholder, onChange, disabled }: {
 }) {
   return (
     <label className="min-w-0 space-y-1 text-xs text-ink-muted">
-      <span>{label}</span>
+      <span className="flex min-h-8 items-end">{label}</span>
       <input type="number" inputMode="decimal" value={value ?? ''} placeholder={String(placeholder)} disabled={disabled} min={0} step="any"
         onChange={(e) => onChange(e.target.value ? e.target.valueAsNumber : undefined)}
         className="h-control w-full min-w-0 rounded-lg border border-line bg-[var(--glass-2)] px-2 text-right font-mono tabular-nums text-ink [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none disabled:bg-[var(--glass)] disabled:opacity-50" />
