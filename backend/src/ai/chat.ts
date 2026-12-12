@@ -3,7 +3,6 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import { randomUUID } from 'node:crypto';
 import { PassThrough } from 'node:stream';
 import { z } from 'zod';
-import { zodToJsonSchema } from 'zod-to-json-schema';
 import type { Services } from '../services';
 import { tools } from './tools';
 
@@ -54,7 +53,7 @@ export function registerAiRoutes(api: FastifyInstance, services: Services) {
   const conversations = new Map<string, Conversation>();
   const byName = new Map(tools.map((tool) => [tool.name, tool]));
   const toolSpecs = tools.map(({ name, description, input }) => {
-    const schema = zodToJsonSchema(input, { target: 'jsonSchema7', $refStrategy: 'none' });
+    const schema = z.toJSONSchema(input, { target: 'draft-07' });
     return { name, description, input_schema: { ...schema, type: 'object' as const } };
   });
 
