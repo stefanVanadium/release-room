@@ -26,6 +26,14 @@ Copy `backend/.env.example` to `backend/.env` and set `ANTHROPIC_API_KEY` (or an
 - `./dev check` — runs the demo smoke check against the backend.
 - `./dev hooks <file.mp3> [--release-id ID]` — runs local `librosa` audio analysis (`worker/hooks.py`) to detect candidate hook windows.
 
+## Creators: no-account portal, payouts and anti-fraud
+
+Each creator gets a private link (`/c/<token>`). Submitting a clip needs no account or password, so a creator can join straight from a TikTok or Discord message. In the demo, payouts are only recorded; the flow below is how real money would move.
+
+- **Payouts.** "No account" means no password, not no identity. At the first approved payout the creator completes Stripe Connect Express onboarding (KYC + bank account) from the same link. Money goes only to that verified account, after a hold of about 7 days so bot scores and view counts can settle.
+- **Account and clip theft.** The creator proves the TikTok/Instagram/YouTube handle once (a short code in the bio, or platform OAuth). Only clips posted by the verified handle are paid. A video ID or hash already submitted by someone else is rejected automatically.
+- **Leaked link.** The token is unique per creator and can be rotated. The payout destination cannot change without email confirmation, so whoever holds the link can at most submit clips, never withdraw money.
+
 ## What is real vs. mock
 
 | Area | Status | Notes |
