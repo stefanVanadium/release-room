@@ -58,7 +58,7 @@ export function RadarPage() {
                   </div>
                   {sound.delta24h > 0 && <Flame className="h-4 w-4 shrink-0 text-amber-600" aria-label="rising" />}
                 </div>
-                <div className="mt-3 flex items-baseline justify-between gap-2">
+                <div className="mt-3 flex items-baseline gap-1">
                   <span className="font-mono text-xl font-semibold tabular-nums">{num(sound.uses)}</span>
                   <span className="text-xs text-ink-muted">uses</span>
                 </div>
