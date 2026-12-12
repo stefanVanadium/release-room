@@ -11,7 +11,7 @@ import { cx } from '../../components/cx';
 
 function TaskRow({ task, onToggle, pending }: { task: ReleaseTask; onToggle: () => void; pending: boolean }) {
   return (
-    <li className="flex min-h-row items-center gap-3 border-b border-line last:border-0">
+    <li className="flex min-h-row items-center gap-3 border-b border-[var(--line-glass)] last:border-0">
       <button
         type="button"
         role="checkbox"
@@ -20,8 +20,10 @@ function TaskRow({ task, onToggle, pending }: { task: ReleaseTask; onToggle: () 
         disabled={pending}
         onClick={onToggle}
         className={cx(
-          'flex h-7 w-7 shrink-0 items-center justify-center rounded border transition disabled:opacity-50',
-          task.done ? 'border-brand bg-brand text-on-brand' : 'border-line bg-[var(--glass-2)] hover:bg-canvas',
+          'flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border transition disabled:opacity-50',
+          task.done
+            ? 'border-[var(--acc)] bg-[var(--acc)] text-[var(--onacc)]'
+            : 'border-[var(--line-glass)] bg-[var(--glass-2)] hover:border-[var(--acc)]/50',
         )}
       >
         {task.done && <Check className="h-4 w-4" />}
@@ -82,7 +84,7 @@ export function TimelinePage() {
     <div className="space-y-4">
       <header className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h1 className="text-xl font-semibold">Release timeline</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-[var(--fg)]">Release timeline</h1>
           <p className="text-sm text-ink-muted">
             {release.data ? `${release.data.title} · releases ${fmtDate(release.data.releaseDate)}` : 'Tasks per phase, relative to release day.'}
           </p>

@@ -47,7 +47,7 @@ export function HookCard({
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <span className={cx('inline-flex items-center rounded px-2 py-0.5 font-mono text-xs font-medium', tone.tag)}>
+            <span className={cx('inline-flex items-center rounded-full px-2.5 py-0.5 font-mono text-xs font-medium', tone.tag)}>
               Hook #{index + 1}
             </span>
             <span className="text-sm font-semibold capitalize">{hook.label}</span>
@@ -67,8 +67,8 @@ export function HookCard({
           <div key={String(key)} className="flex items-center gap-2">
             <dt className="w-14 shrink-0 text-xs text-ink-muted">{label}</dt>
             <dd className="flex flex-1 items-center gap-2">
-              <div className="h-1.5 flex-1 rounded bg-ink/10">
-                <div className={cx('h-1.5 rounded', tone.bar)} style={{ width: `${hook.scores[key]}%` }} />
+              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[var(--glass-2)] ring-1 ring-inset ring-[var(--line-glass)]">
+                <div className={cx('h-full rounded-full', tone.bar)} style={{ width: `${hook.scores[key]}%` }} />
               </div>
               <span className="w-7 text-right font-mono text-xs tabular-nums">{hook.scores[key]}</span>
             </dd>

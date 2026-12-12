@@ -22,7 +22,7 @@ export function HooksPage() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-xl font-semibold">Hook Studio</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-[var(--fg)]">Hook Studio</h1>
         <p className="text-sm text-ink-muted">
           {release.data ? `${release.data.title} — ${release.data.artist.name}` : 'Pick the 15-second window from the track.'}
         </p>
@@ -34,7 +34,7 @@ export function HooksPage() {
           actions={
             <Link
               to="/bounties/new"
-              className="inline-flex h-control items-center rounded bg-brand px-4 text-sm font-medium text-on-brand transition hover:bg-brand-hover"
+              className="inline-flex h-control items-center rounded-full bg-[var(--acc)] px-4 text-[13px] font-medium text-[var(--onacc)] shadow-[0_10px_30px_-8px_color-mix(in_srgb,var(--acc)_70%,transparent),inset_0_1px_0_rgba(255,255,255,.4)] transition hover:brightness-105"
             >
               Launch bounty
             </Link>
@@ -47,7 +47,7 @@ export function HooksPage() {
       )}
 
       {hooks.isLoading ? (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2">
           {[0, 1, 2].map((i) => (
             <div key={i} className="glass space-y-3 rounded-[18px] p-4">
               <Skeleton className="h-5 w-1/2" />
@@ -61,7 +61,7 @@ export function HooksPage() {
       ) : !hooks.data?.length ? (
         <EmptyState title="No hooks found" description="Data is missing — run `./dev reset`, then `./dev start`." />
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2">
           {hooks.data.map((hook, index) => (
             <HookCard
               key={hook.id}
