@@ -201,29 +201,62 @@
     background: var(--glass);
   }
 
-  /* AppShell 3-column layout matching overview-f.html breakpoints */
+  /* AppShell collapsible rail (desktop >=768px) + drawer (mobile <768px) */
   .app-shell {
     position: relative;
     z-index: 1;
     display: grid;
-    grid-template-columns: 232px minmax(0, 1fr) 336px;
+    grid-template-columns: 64px minmax(0, 1fr) 336px;
     gap: 12px;
     padding: 12px;
     min-height: 100vh;
   }
 
+  .app-shell.is-pinned {
+    grid-template-columns: 232px minmax(0, 1fr) 336px;
+  }
+
   .app-side {
-    border-radius: 18px;
+    position: fixed;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    z-index: 30;
+    width: 64px;
+    border-radius: 0 18px 18px 0;
     padding: 16px 10px;
     display: flex;
     flex-direction: column;
     gap: 2px;
-    position: sticky;
-    top: 12px;
-    height: calc(100vh - 24px);
+    overflow: hidden;
+    transition: width 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease;
+  }
+
+  .app-side.is-expanded {
+    width: 232px;
+    box-shadow: 0 24px 60px -16px rgba(0, 0, 0, 0.55), var(--sh);
+  }
+
+  .app-shell.is-pinned .app-side.is-expanded {
+    box-shadow: var(--sh);
+  }
+
+  .app-side .side-hide {
+    opacity: 0;
+    transform: translateX(-6px);
+    pointer-events: none;
+    white-space: nowrap;
+    transition: opacity 180ms ease, transform 180ms ease;
+  }
+
+  .app-side.is-expanded .side-hide {
+    opacity: 1;
+    transform: translateX(0);
+    pointer-events: auto;
   }
 
   .app-main {
+    grid-column: 2;
     padding: clamp(20px, 3vw, 40px) clamp(16px, 3vw, 44px) 80px;
     max-width: 1120px;
     width: 100%;
@@ -232,6 +265,7 @@
   }
 
   .cop-slot {
+    grid-column: 3;
     border-radius: 18px;
     display: flex;
     flex-direction: column;
@@ -241,33 +275,24 @@
     overflow: hidden;
   }
 
-  @media (max-width: 1320px) {
-    .app-shell {
-      grid-template-columns: 64px minmax(0, 1fr);
-    }
-    .app-side {
-      padding: 14px 8px;
-      align-items: center;
-    }
-    .app-side .side-hide {
-      display: none;
-    }
-    .app-side .side-link {
-      width: 44px;
-      height: 40px;
-      justify-content: center;
-      padding: 0;
-    }
-  }
-
   @media (max-width: 1320px) and (min-width: 1101px) {
     .app-shell {
       grid-template-columns: 64px minmax(0, 1fr) 320px;
     }
+    .app-shell.is-pinned {
+      grid-template-columns: 232px minmax(0, 1fr) 320px;
+    }
   }
 
   @media (max-width: 1100px) {
+    .app-shell {
+      grid-template-columns: 64px minmax(0, 1fr);
+    }
+    .app-shell.is-pinned {
+      grid-template-columns: 232px minmax(0, 1fr);
+    }
     .cop-slot {
+      grid-column: auto;
       position: fixed;
       right: 12px;
       bottom: 12px;
@@ -282,6 +307,26 @@
     .cop-slot.open,
     .cop-slot:focus-within {
       transform: none;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .app-shell,
+    .app-shell.is-pinned {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .app-main {
+      grid-column: 1;
+    }
+    .app-side,
+    .app-side.is-expanded {
+      width: 248px;
+      z-index: 40;
+      transform: translateX(-100%);
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease;
+    }
+    .app-side.is-mobile-open {
+      transform: translateX(0);
     }
   }
 }
