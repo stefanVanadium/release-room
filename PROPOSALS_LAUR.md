@@ -17,3 +17,7 @@
 ## 4. Creare Bounty — setarea datei (`/bounties/new`)
 - Lipsește din interfață selecția perioadei campaniei (`startsAt` / `endsAt` sunt hardcodate în `frontend/src/pages/bounties/wizard/index.tsx`, L101–112, la `now` și `now + 14 zile`).
 - **Propunere:** adăugare câmpuri de dată (start / end) în wizard.
+
+## 5. Pagina Report (`/bounties/:id/report`) — animația de hover pe KPI cards
+- Pe casetele KPI (*Views*, *Effective CPM*, etc.), animația actuală de hover nu e ok.
+- **Propunere:** scoaterea animației actuale de hover și înlocuirea ei cu o tranziție foarte subtilă și smooth care doar închide ușor la culoare fundalul la hover.
