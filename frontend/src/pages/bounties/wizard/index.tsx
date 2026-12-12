@@ -2,7 +2,7 @@ import { locale, useLang, useT } from '../../../lib/i18n';
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
-import type { PlatformRate } from '@rr/shared/types';
+import type { CreateBountyBody, PlatformRate } from '@rr/shared/types';
 import { useCreateBounty, useHooks, useRelease } from '../../../api';
 import { Badge } from '../../../components/Badge';
 import { Button, ButtonLink } from '../../../components/Button';
@@ -12,6 +12,7 @@ import { ErrorState } from '../../../components/ErrorState';
 import { Skeleton } from '../../../components/Skeleton';
 import { cx } from '../../../components/cx';
 import { fmtMoney, fmtNumber, fmtWindow } from '../../../components/format';
+import { SponsorBadge, sponsorSplit, type BountySponsor } from '../sponsor';
 import {
   DEFAULT_RATES, PLATFORM_LABEL, RULE_PRESETS, minPayout, validPlatformRow,
 } from './fields';
@@ -63,6 +64,11 @@ export function BountyNewPage() {
     date.setDate(date.getDate() + 14);
     return localDate(date);
   });
+  const [sponsorEnabled, setSponsorEnabled] = useState(false);
+  const [sponsorName, setSponsorName] = useState('');
+  const [sponsorLogoUrl, setSponsorLogoUrl] = useState('');
+  const [sponsorBudgetInput, setSponsorBudgetInput] = useState<number>();
+  const [sponsorMention, setSponsorMention] = useState('');
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const chosen = hooks.data?.find((h) => h.chosen);
@@ -109,6 +115,21 @@ export function BountyNewPage() {
     : 0;
 
   const pastStart = step === 5 && !!startDate && startDate < today;
+  const trimmedSponsorName = sponsorName.trim();
+  const trimmedSponsorLogoUrl = sponsorLogoUrl.trim();
+  const trimmedSponsorMention = sponsorMention.trim();
+  const sponsorBudgetValid = typeof sponsorBudgetInput === 'number' && Number.isFinite(sponsorBudgetInput) && sponsorBudgetInput > 0;
+  const sponsorExceedsBudget = sponsorEnabled && sponsorBudgetValid && sponsorBudgetInput > budget;
+  const sponsorPreview: BountySponsor | null =
+    sponsorEnabled && trimmedSponsorName
+      ? {
+          name: trimmedSponsorName,
+          logoUrl: trimmedSponsorLogoUrl || undefined,
+          budgetUsd: sponsorBudgetValid ? sponsorBudgetInput : 0,
+          requiredMention: trimmedSponsorMention,
+        }
+      : null;
+  const previewSplit = sponsorPreview && sponsorPreview.budgetUsd > 0 ? sponsorSplit(budget, sponsorPreview) : null;
   const stepError = ((): string | null => {
     if (step === 2 && (effectiveTitle.length < 3 || effectiveTitle.length > 80)) return t('wizard.titleError');
     if (step === 2 && (effectiveBrief.length < 10 || effectiveBrief.length > 400)) return t('wizard.briefError');
@@ -120,6 +141,10 @@ export function BountyNewPage() {
     if (step === 5 && budget < MIN_BUDGET) return t('wizard.budgetError', { amount: MIN_BUDGET });
     if (step === 5 && budget < maxPayout) return t('wizard.maxError');
     if (step === 5 && activePlatforms.length > 0 && budget < totalMin) return t('wizard.minError');
+    if (step === 5 && sponsorEnabled && !trimmedSponsorName) return 'Enter a brand sponsor name.';
+    if (step === 5 && sponsorEnabled && !sponsorBudgetValid) return 'Brand co-funded budget must be greater than $0.';
+    if (step === 5 && sponsorExceedsBudget) return `Brand co-funded budget cannot exceed the total budget (${fmtMoney(budget)}).`;
+    if (step === 5 && sponsorEnabled && !trimmedSponsorMention) return 'Enter the required mention in clip.';
     return null;
   })();
 
@@ -132,6 +157,15 @@ export function BountyNewPage() {
   const submit = () => {
     if (stepError || !release.data) return;
     setSubmitError(null);
+    const sponsor: BountySponsor | undefined =
+      sponsorEnabled && trimmedSponsorName && trimmedSponsorMention && sponsorBudgetValid
+        ? {
+            name: trimmedSponsorName,
+            logoUrl: trimmedSponsorLogoUrl || undefined,
+            budgetUsd: sponsorBudgetInput,
+            requiredMention: trimmedSponsorMention,
+          }
+        : undefined;
     const body = {
       releaseId: release.data.id,
       hookId: chosen.id,
@@ -143,8 +177,9 @@ export function BountyNewPage() {
       budget,
       startsAt: new Date(startDate).toISOString(),
       endsAt: new Date(new Date(endDate).getTime() + DAY - 1).toISOString(),
+      ...(sponsor ? { sponsor } : {}),
     };
-    create.mutate(body, {
+    create.mutate(body as CreateBountyBody, {
       onSuccess: (b) => navigate(`/bounties/${b.id}`),
       onError: (e) => setSubmitError(e.message),
     });
@@ -364,6 +399,66 @@ export function BountyNewPage() {
                   {t('wizard.cheapest', { amount: fmtMoney(totalMin, true) })}
                 </p>
               )}
+              <div className="rounded-xl border border-line bg-[var(--glass-2)] p-4">
+                <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4 accent-brand"
+                    checked={sponsorEnabled}
+                    onChange={(e) => setSponsorEnabled(e.target.checked)}
+                  />
+                  <span>Brand sponsor (optional)</span>
+                </label>
+                {sponsorEnabled && (
+                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                    <Field label="Brand name">
+                      <input
+                        type="text"
+                        value={sponsorName}
+                        onChange={(e) => setSponsorName(e.target.value)}
+                        placeholder="Acme Audio"
+                        className="h-control w-full rounded-lg border border-line bg-[var(--glass)] px-3 text-sm"
+                      />
+                    </Field>
+                    <Field label="Brand logo URL (optional)">
+                      <input
+                        type="url"
+                        value={sponsorLogoUrl}
+                        onChange={(e) => setSponsorLogoUrl(e.target.value)}
+                        placeholder="https://example.com/logo.png"
+                        className="h-control w-full rounded-lg border border-line bg-[var(--glass)] px-3 text-sm"
+                      />
+                    </Field>
+                    <Field label="Co-funded budget (USD)">
+                      <input
+                        type="number"
+                        inputMode="decimal"
+                        min={1}
+                        max={budget}
+                        step={1}
+                        value={sponsorBudgetInput ?? ''}
+                        onChange={(e) => setSponsorBudgetInput(e.target.value ? e.target.valueAsNumber : undefined)}
+                        placeholder="250"
+                        className="h-control w-full rounded-lg border border-line bg-[var(--glass)] px-3 text-right font-mono tabular-nums text-sm"
+                      />
+                    </Field>
+                    <Field label="Required mention in clip">
+                      <input
+                        type="text"
+                        value={sponsorMention}
+                        onChange={(e) => setSponsorMention(e.target.value)}
+                        placeholder="Powered by Acme Audio"
+                        className="h-control w-full rounded-lg border border-line bg-[var(--glass)] px-3 text-sm"
+                      />
+                    </Field>
+                    {sponsorExceedsBudget && (
+                      <p className="sm:col-span-2 text-xs text-rose-300 [[data-theme='light']_&]:text-rose-700">
+                        Co-funded budget ({fmtMoney(sponsorBudgetInput!)}) cannot exceed the total budget ({fmtMoney(budget)}).
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
               {submitError && <ErrorState message={submitError} onRetry={submit} />}
             </div>
           )}
@@ -392,11 +487,26 @@ export function BountyNewPage() {
 
         <Card title={t('wizard.preview')} className="h-fit">
           <div className="space-y-3 text-sm">
+            {sponsorPreview && <SponsorBadge sponsor={sponsorPreview} />}
             <div className="font-semibold">{effectiveTitle}</div>
             <p className="text-ink-muted">{effectiveBrief}</p>
             <dl className="grid grid-cols-2 gap-2">
               <dt className="text-ink-muted">{t('wizard.budget')}</dt>
-              <dd className="text-right font-mono">{fmtMoney(budget)}</dd>
+              <dd className="text-right font-mono tabular-nums">{fmtMoney(budget)}</dd>
+              {previewSplit && (
+                <>
+                  <dt className="text-ink-muted">Artist / Brand</dt>
+                  <dd className="text-right font-mono tabular-nums text-xs">
+                    {fmtMoney(previewSplit.artistBudget)} / {fmtMoney(previewSplit.brandBudget)}
+                  </dd>
+                </>
+              )}
+              {sponsorPreview?.requiredMention && (
+                <>
+                  <dt className="text-ink-muted">Mention</dt>
+                  <dd className="truncate text-right" title={sponsorPreview.requiredMention}>{sponsorPreview.requiredMention}</dd>
+                </>
+              )}
               <dt className="text-ink-muted">{t('wizard.platforms')}</dt>
               <dd className="text-right">{activePlatforms.length ? activePlatforms.map((p) => PLATFORM_LABEL[p.platform]).join(', ') : '—'}</dd>
               <dt className="text-ink-muted">{t('wizard.clipsMin')}</dt>

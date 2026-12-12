@@ -4,7 +4,7 @@ import { useParams } from 'react-router';
 import {
   Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts';
-import type { BountyStatus, StreamPoint } from '@rr/shared/types';
+import type { BountyDetailResponse, BountyStatus, ReportResponse, StreamPoint } from '@rr/shared/types';
 import { useBounty, useReport } from '../../api';
 import { Badge } from '../../components/Badge';
 import { ButtonLink } from '../../components/Button';
@@ -15,6 +15,11 @@ import { Kpi } from '../../components/Kpi';
 import { Skeleton } from '../../components/Skeleton';
 import { Table } from '../../components/Table';
 import { chart, fmtMoney, fmtPercent } from '../../components/format';
+import { SponsorBadge, type BountySponsor } from '../bounties/sponsor';
+
+type BountyDetailWithSponsor = BountyDetailResponse & { sponsor?: BountySponsor };
+type ReportSponsorImpact = { clipCount: number; views: number };
+type ReportWithSponsor = ReportResponse & { sponsor?: ReportSponsorImpact };
 
 const axis = { fontSize: 11, fill: 'var(--fg)' } as const;
 
@@ -53,6 +58,14 @@ export function ReportPage() {
   const { id = '' } = useParams();
   const report = useReport(id);
   const bounty = useBounty(id);
+
+  const bountyData = bounty.data as BountyDetailWithSponsor | undefined;
+  const reportData = report.data as ReportWithSponsor | undefined;
+  const sponsor = bountyData?.sponsor;
+  const reportSponsor = reportData?.sponsor;
+  const approvedSubmissions = (bountyData?.submissions ?? []).filter((s) => s.status === 'approved');
+  const sponsorClipCount = reportSponsor?.clipCount ?? approvedSubmissions.length;
+  const sponsorViews = reportSponsor?.views ?? approvedSubmissions.reduce((sum, s) => sum + s.views, 0);
 
   const views = report.data?.views ?? [];
   const streams = report.data?.streams ?? [];
@@ -120,6 +133,44 @@ export function ReportPage() {
           </>
         )}
       </div>
+
+      {(sponsor || reportSponsor) && (
+        <Card
+          title="Brand sponsor impact"
+          actions={sponsor ? <SponsorBadge sponsor={sponsor} /> : undefined}
+        >
+          <div className="space-y-3">
+            {sponsor?.requiredMention && (
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                <span className="text-ink-muted">Required mention:</span>
+                <Badge tone="brand">{sponsor.requiredMention}</Badge>
+              </div>
+            )}
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="rounded-xl border border-[var(--line-glass)] bg-[var(--glass-2)] px-4 py-3">
+                <div className="text-xs text-[var(--fg-2)]">Approved clips</div>
+                <div className="mt-1 text-xl font-semibold tabular-nums text-[var(--fg)]">
+                  {fmtNumber(sponsorClipCount)}
+                </div>
+              </div>
+              <div className="rounded-xl border border-[var(--line-glass)] bg-[var(--glass-2)] px-4 py-3">
+                <div className="text-xs text-[var(--fg-2)]">Views delivered</div>
+                <div className="mt-1 text-xl font-semibold tabular-nums text-[var(--fg)]">
+                  {fmtCompact(sponsorViews)}
+                </div>
+              </div>
+              {sponsor && (
+                <div className="rounded-xl border border-[var(--line-glass)] bg-[var(--glass-2)] px-4 py-3">
+                  <div className="text-xs text-[var(--fg-2)]">Co-funded budget</div>
+                  <div className="mt-1 text-xl font-semibold tabular-nums text-[var(--fg)]">
+                    {fmtMoney(sponsor.budgetUsd)}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </Card>
+      )}
 
       {report.data && views.length === 0 && streams.length === 0 ? (
         <EmptyState

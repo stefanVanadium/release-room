@@ -8,9 +8,9 @@ import { EmptyState } from '../../components/EmptyState';
 import { ErrorState } from '../../components/ErrorState';
 import { Skeleton } from '../../components/Skeleton';
 import { Table, type Column } from '../../components/Table';
-import type { Bounty } from '@rr/shared/types';
 
 import { fmtDate, fmtMoney } from '../../components/format';
+import { SponsorBadge, sponsorSplit, type BountyWithSponsor } from './sponsor';
 import { PLATFORM_LABEL } from './wizard/fields';
 
 export { BountyNewPage } from './wizard';
@@ -21,14 +21,17 @@ const STATUS_TONE = { draft: 'neutral', active: 'success', ended: 'warning' } as
 
 export function BountiesPage() {
   const t = useT();
-  const columns: Column<Bounty>[] = [
+  const columns: Column<BountyWithSponsor>[] = [
     {
       key: 'title',
       header: t('bounties.heading'),
       render: (b) => (
-        <Link to={`/bounties/${b.id}`} className="font-medium text-brand hover:underline">
-          {b.title}
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link to={`/bounties/${b.id}`} className="font-medium text-brand hover:underline">
+            {b.title}
+          </Link>
+          {b.sponsor && <SponsorBadge sponsor={b.sponsor} />}
+        </div>
       ),
     },
     { key: 'status', header: t('bounties.status'), render: (b) => <Badge tone={STATUS_TONE[b.status]}>{t(`bounties.${b.status}`)}</Badge> },
@@ -37,13 +40,25 @@ export function BountiesPage() {
       key: 'budget',
       header: t('bounties.budget'),
       align: 'right',
-      render: (b) => `${fmtMoney(b.spent, true)} / ${fmtMoney(b.budget)}`,
+      render: (b) => {
+        const split = b.sponsor ? sponsorSplit(b.budget, b.sponsor) : null;
+        return (
+          <div className="tabular-nums">
+            <div>{fmtMoney(b.spent, true)} / {fmtMoney(b.budget)}</div>
+            {split && (
+              <div className="text-xs text-ink-muted">
+                Artist {fmtMoney(split.artistBudget)} + Brand {fmtMoney(split.brandBudget)}
+              </div>
+            )}
+          </div>
+        );
+      },
     },
     { key: 'ends', header: t('bounties.ends'), align: 'right', render: (b) => fmtDate(b.endsAt) },
   ];
 
   const bounties = useBounties();
-  const list = (bounties.data ?? []).slice().sort((a, b) => a.endsAt.localeCompare(b.endsAt));
+  const list = ((bounties.data ?? []) as BountyWithSponsor[]).slice().sort((a, b) => a.endsAt.localeCompare(b.endsAt));
 
   return (
     <div className="min-w-0 space-y-6">
