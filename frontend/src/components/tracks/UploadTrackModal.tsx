@@ -1,6 +1,7 @@
 import { AlertCircle, FileAudio, Upload, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from 'react';
-import { uploadMockTrack, validateAudioFile, type TrackRelease } from '../../lib/tracks';
+import { useT } from '../../lib/i18n';
+import { uploadMockTrack, validateAudioFileCode, type AudioFileErrorKey, type TrackRelease } from '../../lib/tracks';
 import { Button } from '../Button';
 import { cx } from '../cx';
 
@@ -23,11 +24,12 @@ function stripExtension(name: string) {
 }
 
 export function UploadTrackModal({ open, onClose, onUploaded }: Props) {
+  const t = useT();
   const titleId = useId();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [file, setFile] = useState<File | null>(null);
-  const [fileError, setFileError] = useState<string | null>(null);
+  const [fileErrorKey, setFileErrorKey] = useState<AudioFileErrorKey | null>(null);
   const [dragging, setDragging] = useState(false);
   const [title, setTitle] = useState('');
   const [artist, setArtist] = useState('Mara Vane');
@@ -47,7 +49,7 @@ export function UploadTrackModal({ open, onClose, onUploaded }: Props) {
   useEffect(() => {
     if (open) {
       setFile(null);
-      setFileError(null);
+      setFileErrorKey(null);
       setDragging(false);
       setTitle('');
       setArtist('Mara Vane');
@@ -59,14 +61,14 @@ export function UploadTrackModal({ open, onClose, onUploaded }: Props) {
 
   function applySelectedFile(candidate: File | undefined) {
     if (!candidate) return;
-    const error = validateAudioFile(candidate);
-    if (error) {
+    const errorKey = validateAudioFileCode(candidate);
+    if (errorKey) {
       setFile(null);
-      setFileError(error);
+      setFileErrorKey(errorKey);
       return;
     }
     setFile(candidate);
-    setFileError(null);
+    setFileErrorKey(null);
     setTitle((prev) => (prev.trim() ? prev : stripExtension(candidate.name)));
   }
 
@@ -104,7 +106,7 @@ export function UploadTrackModal({ open, onClose, onUploaded }: Props) {
     onClose();
   }
 
-  const canSubmit = Boolean(file) && !fileError && title.trim().length > 0;
+  const canSubmit = Boolean(file) && !fileErrorKey && title.trim().length > 0;
 
   return (
     <div
@@ -123,13 +125,13 @@ export function UploadTrackModal({ open, onClose, onUploaded }: Props) {
           <div className="flex items-center gap-2">
             <Upload className="h-4 w-4 text-[var(--acc)]" />
             <h2 id={titleId} className="text-sm font-semibold text-[var(--fg)]">
-              Upload new track
+              {t('tracks.uploadTitle')}
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close modal"
+            aria-label={t('tracks.closeModal')}
             className="rounded-lg p-1 text-[var(--fg-2)] transition-colors hover:bg-[var(--glass-2)] hover:text-[var(--fg)]"
           >
             <X className="h-4 w-4" />
@@ -144,7 +146,7 @@ export function UploadTrackModal({ open, onClose, onUploaded }: Props) {
               accept=".mp3,.wav,audio/mpeg,audio/wav"
               onChange={handleFileChange}
               className="sr-only"
-              aria-label="Audio file"
+              aria-label={t('tracks.audioFile')}
             />
             <div
               role="button"
@@ -170,43 +172,43 @@ export function UploadTrackModal({ open, onClose, onUploaded }: Props) {
                 <>
                   <FileAudio className="h-6 w-6 text-[var(--acc)]" />
                   <div className="max-w-full truncate text-[13px] font-medium text-[var(--fg)]">{file.name}</div>
-                  <div className="text-xs text-[var(--fg-2)]">{formatMb(file.size)} · Click to replace</div>
+                  <div className="text-xs text-[var(--fg-2)]">{t('tracks.fileSelected', { size: formatMb(file.size) })}</div>
                 </>
               ) : (
                 <>
                   <Upload className="h-6 w-6 text-[var(--fg-2)]" />
-                  <div className="text-[13px] font-medium text-[var(--fg)]">Drop .mp3 or .wav here, or browse</div>
-                  <div className="text-xs text-[var(--fg-2)]">Maximum file size 25 MB</div>
+                  <div className="text-[13px] font-medium text-[var(--fg)]">{t('tracks.dropzone')}</div>
+                  <div className="text-xs text-[var(--fg-2)]">{t('tracks.maxSize')}</div>
                 </>
               )}
             </div>
 
-            {fileError && (
+            {fileErrorKey && (
               <div
                 role="alert"
                 className="mt-2 flex items-start gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-400"
               >
                 <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                <span>{fileError}</span>
+                <span>{t(fileErrorKey)}</span>
               </div>
             )}
           </div>
 
           <label className="flex flex-col gap-1.5">
-            <span className="text-xs font-medium text-[var(--fg-2)]">Title</span>
+            <span className="text-xs font-medium text-[var(--fg-2)]">{t('tracks.fieldTitle')}</span>
             <input
               type="text"
               required
               value={title}
               onChange={(event) => setTitle(event.target.value)}
-              placeholder="Track title"
+              placeholder={t('tracks.titlePlaceholder')}
               className="h-control rounded-lg border border-[var(--line-glass)] bg-[var(--glass-2)] px-3 text-[13px] text-[var(--fg)] placeholder:text-[var(--fg-3)] focus:border-[var(--acc)] focus:outline-none"
             />
           </label>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-[var(--fg-2)]">Artist</span>
+              <span className="text-xs font-medium text-[var(--fg-2)]">{t('tracks.fieldArtist')}</span>
               <input
                 type="text"
                 value={artist}
@@ -217,7 +219,7 @@ export function UploadTrackModal({ open, onClose, onUploaded }: Props) {
             </label>
 
             <label className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-[var(--fg-2)]">Release date</span>
+              <span className="text-xs font-medium text-[var(--fg-2)]">{t('tracks.fieldReleaseDate')}</span>
               <input
                 type="date"
                 value={releaseDate}
@@ -229,10 +231,10 @@ export function UploadTrackModal({ open, onClose, onUploaded }: Props) {
 
           <div className="flex items-center justify-end gap-2 border-t border-[var(--line-glass)] pt-3">
             <Button type="button" variant="ghost" onClick={onClose}>
-              Cancel
+              {t('tracks.cancel')}
             </Button>
             <Button type="submit" disabled={!canSubmit}>
-              Upload &amp; analyze
+              {t('tracks.uploadAndAnalyze')}
             </Button>
           </div>
         </form>

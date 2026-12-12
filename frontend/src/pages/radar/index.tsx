@@ -128,7 +128,7 @@ export function RadarPage() {
             <div
               className="inline-flex items-center gap-1 rounded-full bg-[var(--glass-2)] p-1 ring-1 ring-inset ring-[var(--line-glass)]"
               role="group"
-              aria-label="Filter sounds"
+              aria-label={t('radar.filterSounds')}
             >
               <button
                 type="button"
@@ -144,7 +144,7 @@ export function RadarPage() {
                     : 'text-[var(--fg-2)] hover:text-[var(--fg)]',
                 )}
               >
-                All
+                {t('radar.filterAll')}
               </button>
               <button
                 type="button"
@@ -204,7 +204,7 @@ export function RadarPage() {
               {filteredSounds.length > 6 && (
                 <div className="flex justify-center">
                   <Button type="button" variant="secondary" onClick={() => setShowAll((v) => !v)}>
-                    {showAll ? 'Show less' : `Show all (${filteredSounds.length})`}
+                    {showAll ? t('radar.showLess') : t('radar.showAllCount', { count: filteredSounds.length })}
                   </Button>
                 </div>
               )}

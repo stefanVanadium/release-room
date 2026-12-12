@@ -39,7 +39,6 @@ export function BountyNewPage() {
   const currencySymbol = new Intl.NumberFormat(locale(lang), { style: 'currency', currency: 'USD', currencyDisplay: 'narrowSymbol' })
     .formatToParts(0).find((part) => part.type === 'currency')?.value ?? 'USD';
   const today = localDate(new Date());
-  const pastStartError = lang === 'ro' ? 'Data de început nu poate fi în trecut.' : 'The start date cannot be in the past.';
   const STEPS = [t('wizard.model'), t('wizard.details'), t('wizard.platforms'), t('wizard.rules'), t('wizard.budget')];
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
@@ -51,7 +50,7 @@ export function BountyNewPage() {
   const create = useCreateBounty();
 
   const [model, setModel] = useState<Model>('cpm');
-  const [title, setTitle] = useState(() => (selectedCity ? `${selectedCity} City Bounty` : ''));
+  const [title, setTitle] = useState(() => (selectedCity ? t('wizard.cityBountyTitle', { city: selectedCity }) : ''));
   const [brief, setBrief] = useState('');
   const [selectedSoundIds, setSelectedSoundIds] = useState<string[]>(() => MOCK_BOUNTY_SOUNDS.map((s) => s.id));
   const [rateInputs, setRateInputs] = useState<Partial<Record<PlatformRate['platform'], Partial<RateFields>>>>({});
@@ -137,19 +136,19 @@ export function BountyNewPage() {
   const stepError = ((): string | null => {
     if (step === 2 && (effectiveTitle.length < 3 || effectiveTitle.length > 80)) return t('wizard.titleError');
     if (step === 2 && (effectiveBrief.length < 10 || effectiveBrief.length > 400)) return t('wizard.briefError');
-    if (step === 2 && (selectedSounds.length < 2 || selectedSounds.length > 3)) return 'Select 2–3 sounds.';
+    if (step === 2 && (selectedSounds.length < 2 || selectedSounds.length > 3)) return t('wizard.soundsError');
     if (step === 3 && activePlatforms.length === 0) return t('wizard.platformError');
     if (step === 3 && !activePlatforms.every(validPlatformRow)) return t('wizard.rateError');
     if (step === 4 && rules.length > 6) return t('wizard.rulesError');
-    if (pastStart) return pastStartError;
+    if (pastStart) return t('wizard.pastStartError');
     if (step === 5 && (!startDate || !endDate || endDate < startDate)) return t('wizard.dateError');
     if (step === 5 && budget < MIN_BUDGET) return t('wizard.budgetError', { amount: MIN_BUDGET });
     if (step === 5 && budget < maxPayout) return t('wizard.maxError');
     if (step === 5 && activePlatforms.length > 0 && budget < totalMin) return t('wizard.minError');
-    if (step === 5 && sponsorEnabled && !trimmedSponsorName) return 'Enter a brand sponsor name.';
-    if (step === 5 && sponsorEnabled && !sponsorBudgetValid) return 'Brand co-funded budget must be greater than $0.';
-    if (step === 5 && sponsorExceedsBudget) return `Brand co-funded budget cannot exceed the total budget (${fmtMoney(budget)}).`;
-    if (step === 5 && sponsorEnabled && !trimmedSponsorMention) return 'Enter the required mention in clip.';
+    if (step === 5 && sponsorEnabled && !trimmedSponsorName) return t('wizard.sponsorNameError');
+    if (step === 5 && sponsorEnabled && !sponsorBudgetValid) return t('wizard.sponsorBudgetError');
+    if (step === 5 && sponsorExceedsBudget) return t('wizard.sponsorExceedsError', { budget: fmtMoney(budget) });
+    if (step === 5 && sponsorEnabled && !trimmedSponsorMention) return t('wizard.sponsorMentionError');
     return null;
   })();
 
@@ -225,7 +224,7 @@ export function BountyNewPage() {
               {selectedCity && (
                 <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
                   <Badge tone="hot">{selectedCity}</Badge>
-                  <span>City bounty prefilled for {selectedCity}</span>
+                  <span>{t('wizard.cityPrefilled', { city: selectedCity })}</span>
                 </div>
               )}
               <p className="text-sm text-ink-muted">{t('wizard.payQuestion')}</p>
@@ -277,8 +276,10 @@ export function BountyNewPage() {
               </Field>
               <div className="space-y-2 rounded-xl border border-line bg-[var(--glass-2)] p-3">
                 <div className="flex items-center justify-between gap-2 text-sm font-medium">
-                  <span>Sounds (2–3)</span>
-                  <span className="text-xs font-normal text-ink-muted tabular-nums">{selectedSounds.length}/3 selected</span>
+                  <span>{t('wizard.soundsTitle')}</span>
+                  <span className="text-xs font-normal text-ink-muted tabular-nums">
+                    {t('wizard.soundsSelected', { count: selectedSounds.length })}
+                  </span>
                 </div>
                 <div className="space-y-1.5">
                   {soundPresets.map((sound) => {
@@ -449,11 +450,11 @@ export function BountyNewPage() {
                     checked={sponsorEnabled}
                     onChange={(e) => setSponsorEnabled(e.target.checked)}
                   />
-                  <span>Brand sponsor (optional)</span>
+                  <span>{t('wizard.sponsorToggle')}</span>
                 </label>
                 {sponsorEnabled && (
                   <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                    <Field label="Brand name">
+                    <Field label={t('wizard.sponsorName')}>
                       <input
                         type="text"
                         value={sponsorName}
@@ -462,7 +463,7 @@ export function BountyNewPage() {
                         className="h-control w-full rounded-lg border border-line bg-[var(--glass)] px-3 text-sm"
                       />
                     </Field>
-                    <Field label="Brand logo URL (optional)">
+                    <Field label={t('wizard.sponsorLogoUrl')}>
                       <input
                         type="url"
                         value={sponsorLogoUrl}
@@ -471,7 +472,7 @@ export function BountyNewPage() {
                         className="h-control w-full rounded-lg border border-line bg-[var(--glass)] px-3 text-sm"
                       />
                     </Field>
-                    <Field label="Co-funded budget (USD)">
+                    <Field label={t('wizard.sponsorBudget')}>
                       <input
                         type="number"
                         inputMode="decimal"
@@ -484,18 +485,21 @@ export function BountyNewPage() {
                         className="h-control w-full rounded-lg border border-line bg-[var(--glass)] px-3 text-right font-mono tabular-nums text-sm"
                       />
                     </Field>
-                    <Field label="Required mention in clip">
+                    <Field label={t('wizard.sponsorMention')}>
                       <input
                         type="text"
                         value={sponsorMention}
                         onChange={(e) => setSponsorMention(e.target.value)}
-                        placeholder="Powered by Acme Audio"
+                        placeholder={t('wizard.sponsorMentionPlaceholder')}
                         className="h-control w-full rounded-lg border border-line bg-[var(--glass)] px-3 text-sm"
                       />
                     </Field>
                     {sponsorExceedsBudget && (
                       <p className="sm:col-span-2 text-xs text-rose-300 [[data-theme='light']_&]:text-rose-700">
-                        Co-funded budget ({fmtMoney(sponsorBudgetInput!)}) cannot exceed the total budget ({fmtMoney(budget)}).
+                        {t('wizard.sponsorExceedsInline', {
+                          sponsorBudget: fmtMoney(sponsorBudgetInput!),
+                          budget: fmtMoney(budget),
+                        })}
                       </p>
                     )}
                   </div>
@@ -537,7 +541,7 @@ export function BountyNewPage() {
               <dd className="text-right font-mono tabular-nums">{fmtMoney(budget)}</dd>
               {previewSplit && (
                 <>
-                  <dt className="text-ink-muted">Artist / Brand</dt>
+                  <dt className="text-ink-muted">{t('wizard.artistBrandSplit')}</dt>
                   <dd className="text-right font-mono tabular-nums text-xs">
                     {fmtMoney(previewSplit.artistBudget)} / {fmtMoney(previewSplit.brandBudget)}
                   </dd>
@@ -545,13 +549,13 @@ export function BountyNewPage() {
               )}
               {sponsorPreview?.requiredMention && (
                 <>
-                  <dt className="text-ink-muted">Mention</dt>
+                  <dt className="text-ink-muted">{t('wizard.mention')}</dt>
                   <dd className="truncate text-right" title={sponsorPreview.requiredMention}>{sponsorPreview.requiredMention}</dd>
                 </>
               )}
               <dt className="text-ink-muted">{t('wizard.platforms')}</dt>
               <dd className="text-right">{activePlatforms.length ? activePlatforms.map((p) => PLATFORM_LABEL[p.platform]).join(', ') : '—'}</dd>
-              <dt className="text-ink-muted">Sounds</dt>
+              <dt className="text-ink-muted">{t('wizard.soundsLabel')}</dt>
               <dd className="text-right font-mono tabular-nums">{selectedSounds.length}</dd>
               <dt className="text-ink-muted">{t('wizard.clipsMin')}</dt>
               <dd className="text-right font-mono">{fmtNumber(Math.floor(clipCapacity))}</dd>

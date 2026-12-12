@@ -47,7 +47,10 @@ export function BountiesPage() {
             <div>{fmtMoney(b.spent, true)} / {fmtMoney(b.budget)}</div>
             {split && (
               <div className="text-xs text-ink-muted">
-                Artist {fmtMoney(split.artistBudget)} + Brand {fmtMoney(split.brandBudget)}
+                {t('sponsor.budgetSplit', {
+                  artist: fmtMoney(split.artistBudget),
+                  brand: fmtMoney(split.brandBudget),
+                })}
               </div>
             )}
           </div>

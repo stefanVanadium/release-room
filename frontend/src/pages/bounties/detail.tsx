@@ -199,7 +199,11 @@ export function BountyDetailPage() {
           hint={
             split ? (
               <span className="tabular-nums">
-                {t('detail.of', { amount: fmtMoney(b.budget) })} · Artist {fmtMoney(split.artistBudget)} + Brand {fmtMoney(split.brandBudget)}
+                {t('detail.of', { amount: fmtMoney(b.budget) })} ·{' '}
+                {t('sponsor.budgetSplit', {
+                  artist: fmtMoney(split.artistBudget),
+                  brand: fmtMoney(split.brandBudget),
+                })}
               </span>
             ) : (
               t('detail.of', { amount: fmtMoney(b.budget) })
@@ -230,15 +234,16 @@ export function BountyDetailPage() {
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-[var(--glass-2)] px-4 py-3 text-sm">
           <div className="flex flex-wrap items-center gap-3 tabular-nums">
             <span>
-              Artist <strong className="font-semibold">{fmtMoney(split.artistBudget)}</strong>
+              {t('sponsor.artist')} <strong className="font-semibold">{fmtMoney(split.artistBudget)}</strong>
             </span>
             <span className="text-ink-muted">+</span>
             <span>
-              Brand ({b.sponsor.name}) <strong className="font-semibold">{fmtMoney(split.brandBudget)}</strong>
+              {t('sponsor.brandWithName', { name: b.sponsor.name })}{' '}
+              <strong className="font-semibold">{fmtMoney(split.brandBudget)}</strong>
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs uppercase tracking-wide text-ink-muted">Required mention</span>
+            <span className="text-xs uppercase tracking-wide text-ink-muted">{t('sponsor.requiredMention')}</span>
             <Badge tone="brand">{b.sponsor.requiredMention}</Badge>
           </div>
         </div>
@@ -323,6 +328,7 @@ function BountySoundsCard({
   sounds: BountySound[];
   bySound: Record<string, SoundStat>;
 }) {
+  const t = useT();
   const audioRef = useRef<HTMLAudioElement>(null);
   const lastSoundIdRef = useRef<string | null>(null);
   const [playingId, setPlayingId] = useState<string | null>(null);
@@ -352,8 +358,14 @@ function BountySoundsCard({
 
   return (
     <Card
-      title="Bounty Sounds"
-      actions={<span className="text-xs text-ink-muted tabular-nums">{sounds.length} sounds</span>}
+      title={t('sounds.title')}
+      actions={
+        <span className="text-xs text-ink-muted tabular-nums">
+          {sounds.length === 1
+            ? t('sounds.countOne', { count: sounds.length })
+            : t('sounds.count', { count: sounds.length })}
+        </span>
+      }
     >
       <audio ref={audioRef} src={activeSrc} preload="none" onEnded={() => setPlayingId(null)} />
       <div className="space-y-2">
@@ -371,7 +383,7 @@ function BountySoundsCard({
                   variant="secondary"
                   className="h-8 w-8 shrink-0 rounded-full px-0"
                   onClick={() => togglePlay(sound)}
-                  aria-label={isPlaying ? `Pause ${sound.title}` : `Play ${sound.title}`}
+                  aria-label={isPlaying ? t('sounds.pause', { title: sound.title }) : t('sounds.play', { title: sound.title })}
                   aria-pressed={isPlaying}
                 >
                   {isPlaying ? <Pause className="h-3.5 w-3.5" aria-hidden /> : <Play className="h-3.5 w-3.5" aria-hidden />}
@@ -384,11 +396,11 @@ function BountySoundsCard({
               <div className="flex shrink-0 items-center gap-4 text-xs tabular-nums">
                 <span>
                   <strong className="font-semibold text-[var(--fg)]">{fmtNumber(stat.clips)}</strong>{' '}
-                  <span className="text-ink-muted">clips</span>
+                  <span className="text-ink-muted">{t('sounds.clips')}</span>
                 </span>
                 <span>
                   <strong className="font-semibold text-[var(--fg)]">{fmtCompact(stat.views)}</strong>{' '}
-                  <span className="text-ink-muted">views</span>
+                  <span className="text-ink-muted">{t('sounds.views')}</span>
                 </span>
               </div>
             </div>
