@@ -12,8 +12,8 @@ describe('api', () => {
     expect(rel.title).toBe('Neon Hearts');
     const report = (await app.inject('/api/bounties/bounty-1/report')).json();
     expect(report.lift).toBeGreaterThan(0.2);
-    expect(report.views).toHaveLength(14);
-    expect(report.streams).toHaveLength(42);
+    expect(report.views).toHaveLength(64);
+    expect(report.streams).toHaveLength(64);
   });
 
   it('submission is deterministic, deduped and review writes payout', async () => {
