@@ -2,7 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import type {
-  Bounty, BountyDetailResponse, BountyMessage, ClipperHomeResponse, CommunityResponse, CreateBountyBody, CreateSubmissionBody, Hook,
+  Bounty, BountyDetailResponse, BountyMessage, CityInsightsResponse, ClipperHomeResponse, CommunityResponse, CreateBountyBody, CreateSubmissionBody, Hook,
   RadarResponse, ReleaseResponse, ReleaseTask, ReportResponse, ReviewBody, Submission, SubmissionComment, TimelineResponse,
 } from '@rr/shared/types';
 import { selectTrack, useActiveTrackId } from './lib/tracks';
@@ -138,6 +138,7 @@ export const useTimeline = () => {
   });
 };
 export const useRadar = () => useQuery({ queryKey: ['radar'], queryFn: () => get<RadarResponse>('/radar') });
+export const useCityInsights = () => useQuery({ queryKey: ['radar', 'city-insights'], queryFn: () => get<CityInsightsResponse>('/radar/city-insights') });
 
 export function useChooseHook() {
   const qc = useQueryClient();
