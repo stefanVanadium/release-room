@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useParams } from 'react-router';
-import { AlertTriangle, Check, RotateCcw, X } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Check, RotateCcw, X } from 'lucide-react';
 import type { SubmissionStatus, SubmissionWithClipper } from '@rr/shared/types';
 import { useBounty, useReviewSubmission } from '../../api';
 import { Badge } from '../../components/Badge';
@@ -137,13 +137,15 @@ export function BountyDetailPage() {
 
   return (
     <div className="min-w-0 space-y-6">
+      <ButtonLink to="/bounties" variant="secondary">
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Bounties
+      </ButtonLink>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
           <div className="text-xs uppercase tracking-wide text-ink-muted">{b.status} · ends {fmtDate(b.endsAt)}</div>
           <h1 className="break-words text-3xl font-semibold tracking-tight sm:text-4xl">{b.title}</h1>
         </div>
         <div className="flex flex-wrap gap-2">
-          <ButtonLink to="/bounties" variant="secondary">All bounties</ButtonLink>
           <ButtonLink to={`/bounties/${b.id}/report`} variant="secondary">Report</ButtonLink>
         </div>
       </div>

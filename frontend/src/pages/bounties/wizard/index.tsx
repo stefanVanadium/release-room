@@ -1,8 +1,8 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import type { PlatformRate } from '@rr/shared/types';
-import { useBounties, useCreateBounty, useHooks, useRelease } from '../../../api';
+import { useCreateBounty, useHooks, useRelease } from '../../../api';
 import { Button, ButtonLink } from '../../../components/Button';
 import { Card } from '../../../components/Card';
 import { EmptyState } from '../../../components/EmptyState';
@@ -16,7 +16,11 @@ import {
 
 const STEPS = ['Model', 'Details', 'Platforms', 'Rules', 'Budget'] as const;
 const MIN_BUDGET = 50;
+const DEFAULT_BUDGET = 1000;
+const DEFAULT_CLIPPER_COUNT = 30;
 const DAY = 24 * 60 * 60 * 1000;
+
+type RateFields = Omit<PlatformRate, 'platform'>;
 
 type Model = 'cpm' | 'target-view';
 
@@ -32,29 +36,17 @@ export function BountyNewPage() {
   const [model, setModel] = useState<Model>('cpm');
   const [title, setTitle] = useState('');
   const [brief, setBrief] = useState('');
-  const [platforms, setPlatforms] = useState<PlatformRate[]>(() => DEFAULT_RATES.map((r) => ({ ...r })));
+  const [rateInputs, setRateInputs] = useState<Partial<Record<PlatformRate['platform'], Partial<RateFields>>>>({});
   const [enabled, setEnabled] = useState<Record<string, boolean>>({ tiktok: true, instagram: false, youtube: false });
   const [rules, setRules] = useState<string[]>([]);
   const [customRule, setCustomRule] = useState('');
-  const [budget, setBudget] = useState(1000);
-  const [clipperCount, setClipperCount] = useState(30);
+  const [budgetInput, setBudgetInput] = useState<number>();
+  const [clipperCountInput, setClipperCountInput] = useState<number>();
   const [startDate, setStartDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [endDate, setEndDate] = useState(() => new Date(Date.now() + 14 * DAY).toISOString().slice(0, 10));
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const chosen = hooks.data?.find((h) => h.chosen);
-
-  useEffect(() => {
-    if (!chosen) return;
-    const track = release.data?.title ?? 'Release';
-    const windowStr = fmtWindow(chosen.startSec, chosen.endSec);
-    setTitle((prev) => (prev ? prev : `${track} — ${chosen.label} ${windowStr}`));
-    setBrief((prev) =>
-      prev
-        ? prev
-        : `Use the official sound (${chosen.label}, ${windowStr}) around "${chosen.lyricLine}". Original vertical clip, official audio required.`,
-    );
-  }, [chosen, release.data?.title]);
 
   const go = (next: number) => setParams({ step: String(next) });
 
@@ -74,9 +66,22 @@ export function BountyNewPage() {
     );
   }
 
-  const activePlatforms = platforms.filter((p) => enabled[p.platform]);
+  const track = release.data?.title ?? 'Release';
+  const windowStr = fmtWindow(chosen.startSec, chosen.endSec);
+  const titleSuggestion = `${track} — ${chosen.label} ${windowStr}`.slice(0, 80);
+  const briefSuggestion = `Use the official sound (${chosen.label}, ${windowStr}) around "${chosen.lyricLine}". Original vertical clip, official audio required.`.slice(0, 400);
+  const effectiveTitle = title.trim() || titleSuggestion;
+  const effectiveBrief = brief.trim() || briefSuggestion;
+  const budget = budgetInput ?? DEFAULT_BUDGET;
+  const clipperCount = clipperCountInput ?? DEFAULT_CLIPPER_COUNT;
+  const activePlatforms = DEFAULT_RATES.filter((r) => enabled[r.platform]).map((r) => ({
+    platform: r.platform,
+    ratePer1k: rateInputs[r.platform]?.ratePer1k ?? r.ratePer1k,
+    minViews: rateInputs[r.platform]?.minViews ?? r.minViews,
+    maxPayout: rateInputs[r.platform]?.maxPayout ?? r.maxPayout,
+  }));
   const maxPayout = Math.max(0, ...activePlatforms.map((p) => p.maxPayout));
-  const maxBudget = maxPayout * clipperCount;
+  const maxBudget = Math.max(MIN_BUDGET, maxPayout * clipperCount);
   const totalMin = activePlatforms.reduce((sum, p) => sum + minPayout(p), 0);
   // No views in the contract for a not-yet-run bounty; use a neutral mock like the seed does.
   const avgViews = 12000;
@@ -85,8 +90,8 @@ export function BountyNewPage() {
     : 0;
 
   const stepError = ((): string | null => {
-    if (step === 2 && (title.trim().length < 3 || title.trim().length > 80)) return 'Title must be 3–80 characters.';
-    if (step === 2 && (brief.trim().length < 10 || brief.trim().length > 400)) return 'Brief must be 10–400 characters.';
+    if (step === 2 && (effectiveTitle.length < 3 || effectiveTitle.length > 80)) return 'Title must be 3–80 characters.';
+    if (step === 2 && (effectiveBrief.length < 10 || effectiveBrief.length > 400)) return 'Brief must be 10–400 characters.';
     if (step === 3 && activePlatforms.length === 0) return 'Enable at least one platform.';
     if (step === 3 && !activePlatforms.every(validPlatformRow)) return 'Rate $0.5–10 /1k, min views > 0, max payout ≥ $1.';
     if (step === 4 && rules.length > 6) return 'At most 6 rules.';
@@ -97,8 +102,8 @@ export function BountyNewPage() {
     return null;
   })();
 
-  const updatePlatform = (platform: PlatformRate['platform'], patch: Partial<PlatformRate>) =>
-    setPlatforms((rows) => rows.map((r) => (r.platform === platform ? { ...r, ...patch } : r)));
+  const updatePlatform = (platform: PlatformRate['platform'], field: keyof RateFields, value: number | undefined) =>
+    setRateInputs((rows) => ({ ...rows, [platform]: { ...rows[platform], [field]: value } }));
 
   const toggleRule = (rule: string) =>
     setRules((rs) => (rs.includes(rule) ? rs.filter((r) => r !== rule) : rs.length < 6 ? [...rs, rule] : rs));
@@ -109,8 +114,8 @@ export function BountyNewPage() {
     const body = {
       releaseId: release.data.id,
       hookId: chosen.id,
-      title: title.trim(),
-      brief: brief.trim(),
+      title: effectiveTitle,
+      brief: effectiveBrief,
       status: 'active' as const,
       platforms: activePlatforms,
       rules,
@@ -183,22 +188,22 @@ export function BountyNewPage() {
 
           {step === 2 && (
             <div className="space-y-4">
-              <Field label="Title" hint={`${title.length}/80`}>
+              <Field label="Title" hint={`${effectiveTitle.length}/80`}>
                 <input
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   maxLength={80}
-                  placeholder="e.g. Neon Hearts — hook drop challenge"
+                  placeholder={titleSuggestion}
                   className="h-control w-full rounded-lg border border-line bg-[var(--glass-2)] px-3 text-sm"
                 />
               </Field>
-              <Field label="Brief" hint={`${brief.length}/400`}>
+              <Field label="Brief" hint={`${effectiveBrief.length}/400`}>
                 <textarea
                   value={brief}
                   onChange={(e) => setBrief(e.target.value)}
                   maxLength={400}
                   rows={5}
-                  placeholder="What should the clip feel like? What should creators avoid?"
+                  placeholder={briefSuggestion}
                   className="w-full rounded-lg border border-line bg-[var(--glass-2)] p-3 text-sm"
                 />
               </Field>
@@ -209,7 +214,7 @@ export function BountyNewPage() {
             <div className="space-y-3">
               <p className="text-sm text-ink-muted">Pick platforms and set the rate per 1,000 views.</p>
               <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                {platforms.map((r) => (
+                {DEFAULT_RATES.map((r) => (
                   <fieldset key={r.platform} className="min-w-0 rounded-lg border border-line bg-[var(--glass-2)] p-3">
                     <legend className="px-1 text-sm font-medium">{PLATFORM_LABEL[r.platform]}</legend>
                     <label className="flex items-center gap-2 text-sm">
@@ -218,9 +223,9 @@ export function BountyNewPage() {
                       Enable {PLATFORM_LABEL[r.platform]}
                     </label>
                     <div className="mt-3 grid grid-cols-1 gap-2">
-                      <NumInput label="Rate $/1k" value={r.ratePer1k} disabled={!enabled[r.platform]} onChange={(v) => updatePlatform(r.platform, { ratePer1k: v })} />
-                      <NumInput label="Min views" value={r.minViews} disabled={!enabled[r.platform]} onChange={(v) => updatePlatform(r.platform, { minViews: v })} />
-                      <NumInput label="Max payout" value={r.maxPayout} disabled={!enabled[r.platform]} onChange={(v) => updatePlatform(r.platform, { maxPayout: v })} />
+                      <NumInput label="Rate $/1k" value={rateInputs[r.platform]?.ratePer1k} placeholder={r.ratePer1k} disabled={!enabled[r.platform]} onChange={(v) => updatePlatform(r.platform, 'ratePer1k', v)} />
+                      <NumInput label="Min views" value={rateInputs[r.platform]?.minViews} placeholder={r.minViews} disabled={!enabled[r.platform]} onChange={(v) => updatePlatform(r.platform, 'minViews', v)} />
+                      <NumInput label="Max payout" value={rateInputs[r.platform]?.maxPayout} placeholder={r.maxPayout} disabled={!enabled[r.platform]} onChange={(v) => updatePlatform(r.platform, 'maxPayout', v)} />
                     </div>
                   </fieldset>
                 ))}
@@ -239,7 +244,7 @@ export function BountyNewPage() {
                     aria-pressed={rules.includes(rule)}
                     className={cx(
                       'rounded-full border px-3 py-1.5 text-sm',
-                      rules.includes(rule) ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-white text-ink',
+                      rules.includes(rule) ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-[var(--glass-2)] text-ink',
                     )}
                   >
                     {rule}
@@ -277,8 +282,9 @@ export function BountyNewPage() {
                     type="number"
                     min={1}
                     step={1}
-                    value={clipperCount}
-                    onChange={(e) => setClipperCount(Math.max(1, Math.floor(Number(e.target.value))))}
+                    value={clipperCountInput ?? ''}
+                    placeholder={String(DEFAULT_CLIPPER_COUNT)}
+                    onChange={(e) => setClipperCountInput(e.target.value ? Math.max(1, Math.floor(e.target.valueAsNumber)) : undefined)}
                     className="ml-2 h-control w-24 rounded-lg border border-line bg-[var(--glass-2)] px-2"
                   />
                 </label>
@@ -288,10 +294,10 @@ export function BountyNewPage() {
                     type="range"
                     aria-label="Total budget slider"
                     min={MIN_BUDGET}
-                    max={Math.max(maxBudget, MIN_BUDGET)}
+                    max={maxBudget}
                     step={0.01}
                     value={Math.min(budget, maxBudget)}
-                    onChange={(e) => setBudget(Number(e.target.value))}
+                    onChange={(e) => setBudgetInput(e.target.valueAsNumber)}
                     className="min-w-0 flex-1 accent-brand"
                   />
                   <div className="flex h-control items-center rounded-lg border border-line bg-[var(--glass-2)] px-3">
@@ -300,14 +306,17 @@ export function BountyNewPage() {
                       type="number"
                       aria-label="Total budget in dollars"
                       inputMode="decimal"
-                      value={budget}
+                      value={budgetInput ?? ''}
+                      placeholder={String(DEFAULT_BUDGET)}
                       min={MIN_BUDGET}
-                      onChange={(e) => setBudget(Number(e.target.value))}
+                      step={0.01}
+                      onChange={(e) => setBudgetInput(e.target.value ? e.target.valueAsNumber : undefined)}
                       className="w-24 bg-transparent text-right font-mono tabular-nums outline-none"
                     />
                   </div>
                 </div>
               </div>
+              {budget > maxBudget && <p className="text-sm text-ink-muted">Custom amount</p>}
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="space-y-1 text-sm font-medium">
                   <span className="block">Start date</span>
@@ -351,8 +360,8 @@ export function BountyNewPage() {
 
         <Card title="Preview" className="h-fit">
           <div className="space-y-3 text-sm">
-            <div className="font-semibold">{title.trim() || 'Untitled bounty'}</div>
-            <p className="text-ink-muted">{brief.trim() || 'No brief yet.'}</p>
+            <div className="font-semibold">{effectiveTitle}</div>
+            <p className="text-ink-muted">{effectiveBrief}</p>
             <dl className="grid grid-cols-2 gap-2">
               <dt className="text-ink-muted">Budget</dt>
               <dd className="text-right font-mono">{fmtMoney(budget)}</dd>
@@ -399,13 +408,19 @@ function ModelOption({ active, title, detail, onClick }: { active: boolean; titl
   );
 }
 
-function NumInput({ label, value, onChange, disabled }: { label: string; value: number; onChange: (v: number) => void; disabled: boolean }) {
+function NumInput({ label, value, placeholder, onChange, disabled }: {
+  label: string;
+  value: number | undefined;
+  placeholder: number;
+  onChange: (value: number | undefined) => void;
+  disabled: boolean;
+}) {
   return (
     <label className="min-w-0 space-y-1 text-xs text-ink-muted">
       <span>{label}</span>
-      <input type="number" inputMode="decimal" value={value} disabled={disabled} min={0}
-        onChange={(e) => onChange(Number(e.target.value))}
-        className="h-control w-full min-w-0 rounded-lg border border-line bg-[var(--glass-2)] px-2 text-right font-mono tabular-nums text-ink disabled:bg-canvas disabled:text-ink-muted" />
+      <input type="number" inputMode="decimal" value={value ?? ''} placeholder={String(placeholder)} disabled={disabled} min={0} step="any"
+        onChange={(e) => onChange(e.target.value ? e.target.valueAsNumber : undefined)}
+        className="h-control w-full min-w-0 rounded-lg border border-line bg-[var(--glass-2)] px-2 text-right font-mono tabular-nums text-ink [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none disabled:bg-[var(--glass)] disabled:opacity-50" />
     </label>
   );
 }
