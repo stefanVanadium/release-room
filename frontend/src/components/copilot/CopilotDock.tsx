@@ -1,7 +1,8 @@
 import { ArrowUp, RotateCcw, Square } from 'lucide-react';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router';
+import { useLocation, useMatch, useNavigate } from 'react-router';
 import { useCopilot, type CopilotContext } from '../../api';
+import { useCurrency } from '../../lib/currency';
 import { Message } from './Message';
 import { Suggestions } from './Suggestions';
 
@@ -33,12 +34,15 @@ export function CopilotDock({
   onToggleOpen?: (next?: boolean) => void;
 }) {
   const location = useLocation();
-  const params = useParams();
+  const bounty = useMatch('/bounties/:id/*');
+  const objectId = location.pathname === '/bounties/new' ? undefined : bounty?.params.id;
   const navigate = useNavigate();
+  const [currency] = useCurrency();
 
   const context: CopilotContext = {
     route: location.pathname,
-    ...(params.id ? { objectId: params.id } : {}),
+    currency,
+    ...(objectId ? { objectId } : {}),
   };
 
   const { messages, loading, error, sendMessage, respondConfirm, stop, reset } = useCopilot({

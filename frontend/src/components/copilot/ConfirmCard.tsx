@@ -56,7 +56,7 @@ function formatPlatform(entry: unknown): string {
     const isApprove = decision === 'approve';
     return {
       title: isApprove ? 'Aprobă submisia' : 'Respinge submisia',
-      detail: id ? `Clip ${id}${input.reason ? ` — ${String(input.reason)}` : ''}` : confirm.summary,
+      detail: [confirm.summary || `Clip ${id}`, input.reason].filter(Boolean).join(' — '),
       approveLabel: isApprove ? 'Aprobă clipul' : 'Respinge clipul',
       rejectLabel: 'Nu acum',
     };
