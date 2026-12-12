@@ -74,3 +74,227 @@ export function useToggleTask() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['timeline'] }),
   });
 }
+
+// --- Copilot SSE hook (PLAN §2.3) ---
+import { useCallback, useRef, useState } from 'react';
+
+export interface CopilotContext {
+  route: string;
+  objectId?: string;
+}
+
+export interface CopilotToolCall {
+  callId: string;
+  name: string;
+  input: Record<string, unknown>;
+  status: 'done' | 'error';
+}
+
+export interface CopilotPendingConfirm {
+  callId: string;
+  name: string;
+  input: Record<string, unknown>;
+  summary: string;
+  decision?: 'approved' | 'rejected';
+}
+
+export interface CopilotMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  text: string;
+  tools?: CopilotToolCall[];
+  confirm?: CopilotPendingConfirm;
+  streaming?: boolean;
+}
+
+const MUTATING_TOOLS = new Set([
+  'choose_hook',
+  'create_bounty',
+  'review_submission',
+  'toggle_task',
+  'tweak_template',
+]);
+
+async function consumeSse(
+  res: Response,
+  onEvent: (event: string, data: Record<string, unknown>) => void,
+  signal: AbortSignal,
+) {
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new Error(body?.error ?? `HTTP ${res.status}`);
+  }
+  const reader = res.body?.getReader();
+  if (!reader) throw new Error('Răspuns fără stream.');
+  const decoder = new TextDecoder();
+  let buffer = '';
+
+  const flushBlock = (block: string) => {
+    const lines = block.split(/\r?\n/);
+    let eventName = 'message';
+    const dataLines: string[] = [];
+    for (const line of lines) {
+      if (line.startsWith('event:')) eventName = line.slice(6).trim();
+      else if (line.startsWith('data:')) dataLines.push(line.slice(5).trim());
+    }
+    if (!dataLines.length) return;
+    const raw = dataLines.join('\n');
+    try {
+      onEvent(eventName, JSON.parse(raw) as Record<string, unknown>);
+    } catch {
+      onEvent(eventName, { raw });
+    }
+  };
+
+  try {
+    while (!signal.aborted) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const parts = buffer.split(/\r?\n\r?\n/);
+      buffer = parts.pop() ?? '';
+      for (const part of parts) {
+        if (part.trim()) flushBlock(part);
+      }
+    }
+    if (buffer.trim()) flushBlock(buffer);
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+export function useCopilot(options?: { onNavigate?: (route: string) => void }) {
+  const qc = useQueryClient();
+  const [messages, setMessages] = useState<CopilotMessage[]>([]);
+  const [conversationId, setConversationId] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const onNavigateRef = useRef(options?.onNavigate);
+  onNavigateRef.current = options?.onNavigate;
+
+  const runStream = useCallback(
+    async (path: string, body: unknown, assistantId: string) => {
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
+      setLoading(true);
+      setError(null);
+
+      try {
+        const res = await fetch('/api' + path, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+          signal: controller.signal,
+        });
+
+        await consumeSse(
+          res,
+          (event, data) => {
+            if (event === 'meta' && typeof data.conversationId === 'string') {
+              setConversationId(data.conversationId);
+            } else if (event === 'text' && typeof data.delta === 'string') {
+              const delta = data.delta;
+              setMessages((prev) =>
+                prev.map((m) => (m.id === assistantId ? { ...m, text: m.text + delta } : m)),
+              );
+            } else if (event === 'tool') {
+              const toolCall: CopilotToolCall = {
+                callId: String(data.callId ?? ''),
+                name: String(data.name ?? ''),
+                input: (data.input as Record<string, unknown>) ?? {},
+                status: data.status === 'error' ? 'error' : 'done',
+              };
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === assistantId ? { ...m, tools: [...(m.tools ?? []), toolCall] } : m,
+                ),
+              );
+              if (MUTATING_TOOLS.has(toolCall.name)) {
+                void qc.invalidateQueries();
+              }
+            } else if (event === 'confirm') {
+              const confirm: CopilotPendingConfirm = {
+                callId: String(data.callId ?? ''),
+                name: String(data.name ?? ''),
+                input: (data.input as Record<string, unknown>) ?? {},
+                summary: String(data.summary ?? ''),
+              };
+              setMessages((prev) =>
+                prev.map((m) => (m.id === assistantId ? { ...m, confirm, streaming: false } : m)),
+              );
+            } else if (event === 'navigate' && typeof data.route === 'string') {
+              onNavigateRef.current?.(data.route);
+            } else if (event === 'error') {
+              setError(String(data.message ?? 'Eroare AI.'));
+            }
+          },
+          controller.signal,
+        );
+      } catch (err) {
+        if (!controller.signal.aborted) {
+          setError(err instanceof Error ? err.message : 'Eroare de conexiune.');
+        }
+      } finally {
+        setMessages((prev) => prev.map((m) => (m.id === assistantId ? { ...m, streaming: false } : m)));
+        setLoading(false);
+      }
+    },
+    [qc],
+  );
+
+  const sendMessage = useCallback(
+    async (text: string, context: CopilotContext) => {
+      const trimmed = text.trim();
+      if (!trimmed || loading) return;
+      const userMsg: CopilotMessage = { id: `u_${Date.now()}`, role: 'user', text: trimmed };
+      const assistantId = `a_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const assistantMsg: CopilotMessage = {
+        id: assistantId,
+        role: 'assistant',
+        text: '',
+        tools: [],
+        streaming: true,
+      };
+      setMessages((prev) => [...prev, userMsg, assistantMsg]);
+      await runStream('/ai/chat', { conversationId, message: trimmed, context }, assistantId);
+    },
+    [conversationId, loading, runStream],
+  );
+
+  const respondConfirm = useCallback(
+    async (callId: string, approve: boolean) => {
+      if (!conversationId || loading) return;
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.confirm?.callId === callId
+            ? { ...m, confirm: { ...m.confirm, decision: approve ? 'approved' : 'rejected' } }
+            : m,
+        ),
+      );
+      const assistantId = `a_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      setMessages((prev) => [
+        ...prev,
+        { id: assistantId, role: 'assistant', text: '', tools: [], streaming: true },
+      ]);
+      await runStream('/ai/confirm', { conversationId, callId, approve }, assistantId);
+    },
+    [conversationId, loading, runStream],
+  );
+
+  const stop = useCallback(() => {
+    abortRef.current?.abort();
+    setLoading(false);
+  }, []);
+
+  const reset = useCallback(() => {
+    abortRef.current?.abort();
+    setMessages([]);
+    setConversationId(null);
+    setError(null);
+    setLoading(false);
+  }, []);
+
+  return { messages, conversationId, loading, error, sendMessage, respondConfirm, stop, reset };
+}
