@@ -243,7 +243,9 @@ describe('AI chat', () => {
         url: '/api/ai/chat',
         payload: { ...payload, message, context: { route: '/bounties/bounty-1', lang: 'en', currency: 'USD' } },
       })).body;
-      expect(await send('What should I do for the release today?')).toContain('I checked the release and timeline');
+      const todayEn = await send('What should I do for the release today?');
+      expect(todayEn).toContain('Neon Hearts');
+      expect(todayEn).toContain('Today’s priority');
       expect(await send('Launch a €500 bounty on TikTok and Reels')).toContain('event: confirm');
       expect(await send('Approve clips over 10k views')).toMatch(/Approve .* views, .* USD/);
       expect(await send('Do not approve clips over 10k views')).not.toContain('event: confirm');
