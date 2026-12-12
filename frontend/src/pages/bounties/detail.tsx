@@ -103,10 +103,11 @@ export function BountyDetailPage() {
       key: 'actions',
       header: '',
       align: 'right',
+      className: 'whitespace-nowrap',
       render: (s) => s.status === 'approved' ? (
         <Badge tone="success">Aprobat · {fmtMoney(s.payout ?? 0, true)}</Badge>
       ) : (
-        <div className="flex flex-wrap justify-end gap-1">
+        <div className="flex flex-nowrap justify-end gap-1">
           <Button
             variant="secondary"
             className="h-8 px-2"
@@ -200,7 +201,7 @@ export function BountyDetailPage() {
           <EmptyState title="No clips here" description={rows.length === 0 ? 'Share the clipper link so creators can submit.' : 'Nothing matches this filter.'} />
         ) : (
           <>
-            <div className="hidden lg:block"><Table columns={columns} rows={filtered} rowKey={(s) => s.id} /></div>
+            <div className="hidden min-w-0 overflow-x-auto lg:block"><Table columns={columns} rows={filtered} rowKey={(s) => s.id} /></div>
             <div className="space-y-3 lg:hidden">
               {filtered.map((s) => (
                 <div key={s.id} className="min-w-0 space-y-3 rounded-xl border border-line bg-[var(--glass-2)] p-3 text-sm">
