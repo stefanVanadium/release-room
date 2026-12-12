@@ -320,6 +320,8 @@ export const ro = {
   "radar.totalUsesLog": "Utilizări totale (log)",
   "radar.uses": "utilizări",
   "report.allClips": "Toate clipurile",
+  "report.exportCsv": "Export CSV",
+  "report.print": "Printează",
   "report.approveClipsOnTheBountyPage": "Aprobă clipuri pe pagina bounty-ului pentru a completa clasamentul.",
   "report.approvedClipsAppearHereDayBy": "Clipurile aprobate apar aici zi de zi.",
   "report.baseline": "referință",

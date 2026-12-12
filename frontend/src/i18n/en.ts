@@ -322,6 +322,8 @@ export const en: typeof ro = {
   "radar.totalUsesLog": "Total uses (log)",
   "radar.uses": "uses",
   "report.allClips": "All clips",
+  "report.exportCsv": "Export CSV",
+  "report.print": "Print",
   "report.approveClipsOnTheBountyPage": "Approve clips on the bounty page and the ranking fills in.",
   "report.approvedClipsAppearHereDayBy": "Approved clips appear here day by day.",
   "report.baseline": "baseline",
