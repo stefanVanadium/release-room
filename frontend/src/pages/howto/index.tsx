@@ -11,10 +11,22 @@ export function HowToPage() {
   const t = useT();
   const steps = [
     {
+      title: t("howto.uploadTrack"),
+      to: '/tracks',
+      screen: t("nav.tracks"),
+      text: t("howto.uploadTrackDesc"),
+    },
+    {
       title: t("howto.pickTheHook"),
       to: '/hooks',
       screen: 'Hook Studio',
       text: t("howto.everySongHasAFewWindows"),
+    },
+    {
+      title: t("howto.generateStarterClips"),
+      to: '/hooks',
+      screen: 'Hook Studio',
+      text: t("howto.generateStarterClipsDesc"),
     },
     {
       title: t("howto.launchTheCampaign"),
@@ -29,17 +41,20 @@ export function HowToPage() {
       text: t("howto.eachClipperGetsAPrivateLink"),
     },
     {
-      title: t("howto.reviewTheClips"),
-      to: '/bounties',
-      screen: t("howto.bountyDetail"),
-      text: t("howto.approveOrRejectEachClipPayout"),
-    },
-    {
       title: t("howto.watchTheNumbersMove"),
       to: '/bounties',
       screen: t("howto.campaignReport"),
       text: t("howto.clipViewsStreamingLiftEffectiveCPM"),
     },
+  ];
+  const quickLinks = [
+    { to: '/', label: t("nav.overview") },
+    { to: '/tracks', label: t("nav.tracks") },
+    { to: '/hooks', label: 'Hook Studio' },
+    { to: '/bounties/new', label: t("howto.newBounty") },
+    { to: '/bounties', label: t("nav.bounties") },
+    { to: '/radar', label: t("nav.radar") },
+    { to: '/timeline', label: t("nav.timeline") },
   ];
   return (
     <div className="space-y-4">
@@ -50,6 +65,17 @@ export function HowToPage() {
             {t("howto.extra20")}
           </p>
         </div>
+        <nav aria-label={t("howto.quickLinks")} className="flex flex-wrap gap-1.5">
+          {quickLinks.map((item) => (
+            <Link
+              key={item.to}
+              to={item.to}
+              className="rounded-full bg-[var(--glass-2)] px-2.5 py-1 text-xs font-medium text-[var(--fg)] ring-1 ring-inset ring-[var(--line-glass)] transition-colors hover:text-brand"
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
       </header>
 
       <Card title={t("howto.theLoop")}>
@@ -99,8 +125,16 @@ export function HowToPage() {
             <dd className="text-ink-muted">{t("howto.extra8")}</dd>
           </div>
           <div>
+            <dt className="font-semibold">{t("howto.starterClipTerm")}</dt>
+            <dd className="text-ink-muted">{t("howto.starterClipDesc")}</dd>
+          </div>
+          <div>
             <dt className="font-semibold">{t('howto.bountyTerm')}</dt>
             <dd className="text-ink-muted">{t("howto.extra9")}</dd>
+          </div>
+          <div>
+            <dt className="font-semibold">{t("howto.sponsorSoundsTerm")}</dt>
+            <dd className="text-ink-muted">{t("howto.sponsorSoundsDesc")}</dd>
           </div>
           <div>
             <dt className="font-semibold">{t("howto.estimatedPayout")}</dt>
