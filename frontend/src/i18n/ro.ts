@@ -335,7 +335,7 @@ export const ro = {
   "settings.currency.EUR": "Euro",
   "settings.currency.RON": "Leu românesc",
   "settings.currency.USD": "Dolar american",
-  "settings.currencyHelp": "Alege moneda folosită în bugete, plăți și rapoarte. Sumele nu se convertesc.",
+  "settings.currencyHelp": "Moneda de afișare, cu conversie din USD (1 USD = 0,92 EUR = 4,58 RON).",
   "settings.intro": "Alege cum arată spațiul tău de lucru.",
   "settings.payout": "Plată {amount}",
   "settings.preview": "Previzualizare",

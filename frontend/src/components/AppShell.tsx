@@ -2,7 +2,7 @@ import { BarChart3, BookOpen, CalendarClock, LayoutDashboard, Megaphone, Radar, 
 import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import { useT } from '../lib/i18n';
-import { LanguageSelect } from './LanguageSelect';
+import { useCurrency } from '../lib/currency';
 import { useBounties } from '../api';
 import { ASK_COPILOT_EVENT, askCopilot } from './copilot';
 import { ThemeToggle } from './ThemeToggle';
@@ -57,6 +57,7 @@ export function CopilotSlot({ children }: { children?: ReactNode }) {
 
 export function AppShell({ copilot }: { copilot?: ReactNode }) {
   const t = useT();
+  useCurrency();
   const { data: bounties } = useBounties();
   const reportTarget = bounties?.find((b) => b.status === 'active') ?? bounties?.[0];
 
@@ -181,7 +182,6 @@ export function AppShell({ copilot }: { copilot?: ReactNode }) {
               </>
             )}
           </NavLink>
-          <LanguageSelect />
           <ThemeToggle />
         </div>
       </aside>
@@ -191,7 +191,7 @@ export function AppShell({ copilot }: { copilot?: ReactNode }) {
           <button
             type="button"
             onClick={() => askCopilot()}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line-glass)] bg-[var(--glass-2)] px-3 py-1.5 text-xs font-medium text-[var(--fg-2)] transition-colors hover:border-[var(--acc)] hover:text-[var(--fg)]"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line-glass)] bg-[var(--glass-2)] px-3 py-1.5 text-xs font-medium text-[var(--fg)] transition-colors hover:border-[var(--acc)] hover:text-[var(--fg)]"
           >
             <Sparkles className="h-3.5 w-3.5 text-[var(--acc)]" />
             <span>{t('copilot.ask')}</span>

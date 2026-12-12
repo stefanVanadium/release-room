@@ -5,6 +5,8 @@ export type Currency = 'USD' | 'EUR' | 'RON';
 
 export const CURRENCIES: readonly Currency[] = ['USD', 'EUR', 'RON'] as const;
 
+export const CURRENCY_RATES: Record<Currency, number> = { USD: 1, EUR: 0.92, RON: 4.58 };
+
 const STORAGE_KEY = 'rr-currency';
 const CHANGE_EVENT = 'rr-currency-change';
 
@@ -56,13 +58,14 @@ export interface FormatMoneyOptions {
 
 export function formatMoney(amount: number, opts?: FormatMoneyOptions): string {
   const currency = opts?.currency ?? getCurrency();
-  const maxFrac = opts?.maximumFractionDigits ?? (Number.isInteger(amount) ? 0 : 2);
-  const minFrac = opts?.minimumFractionDigits ?? (Number.isInteger(amount) ? 0 : Math.min(2, maxFrac));
+  const converted = amount * CURRENCY_RATES[currency];
+  const maxFrac = opts?.maximumFractionDigits ?? (Number.isInteger(converted) ? 0 : 2);
+  const minFrac = opts?.minimumFractionDigits ?? (Number.isInteger(converted) ? 0 : Math.min(2, maxFrac));
   return new Intl.NumberFormat(locale(getLang()), {
     style: 'currency',
     currency,
     currencyDisplay: 'narrowSymbol',
     minimumFractionDigits: minFrac,
     maximumFractionDigits: maxFrac,
-  }).format(amount);
+  }).format(converted);
 }

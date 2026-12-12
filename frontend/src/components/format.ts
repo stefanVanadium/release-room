@@ -1,3 +1,4 @@
+import { formatMoney } from '../lib/currency';
 import { getLang, locale } from '../lib/i18n';
 
 // Shared display formatting used throughout the release workspace.
@@ -14,10 +15,10 @@ export const fmtNumber = (n: number) => number[getLang()].format(Math.round(n));
 export const fmtCompact = (n: number) => compact[getLang()].format(n);
 /** Budgets / planned money: $3,000 (no cents). Paid money: pass paid=true for $1,291.13 */
 export const fmtMoney = (n: number, paid = false) =>
-  new Intl.NumberFormat(locale(getLang()), { style: 'currency', currency: 'USD', currencyDisplay: 'narrowSymbol', minimumFractionDigits: paid ? 2 : 0, maximumFractionDigits: paid ? 2 : 0 }).format(n);
+  formatMoney(n, { minimumFractionDigits: paid ? 2 : 0, maximumFractionDigits: paid ? 2 : 0 });
 /** Rates: $1.50 / $2 */
 export const fmtRate = (n: number) =>
-  new Intl.NumberFormat(locale(getLang()), { style: 'currency', currency: 'USD', currencyDisplay: 'narrowSymbol', minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 }).format(n);
+  formatMoney(n, { maximumFractionDigits: 2 });
 /** +73.7% ; null → — */
 export const fmtPercent = (ratio: number | null, signed = true) =>
   ratio === null ? '—' : new Intl.NumberFormat(locale(getLang()), { style: 'percent', signDisplay: signed ? 'exceptZero' : 'auto', minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(ratio);
