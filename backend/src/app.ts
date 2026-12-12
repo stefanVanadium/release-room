@@ -1,5 +1,6 @@
 import Fastify from 'fastify';
 import { z } from 'zod';
+import { registerAiRoutes } from './ai/chat';
 import { openDb } from './db';
 import { seedIfEmpty } from './seed';
 import { createBountyBody, createServices, HttpError, reviewBody } from './services';
@@ -51,6 +52,7 @@ export function buildApp() {
     api.post<{ Params: { id: string } }>('/timeline/:id/toggle', async (req) => services.toggleTask(req.params.id));
 
     api.get('/radar', async () => services.getRadar());
+    registerAiRoutes(api, services);
   }, { prefix: '/api' });
 
   return app;
