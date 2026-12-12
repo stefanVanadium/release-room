@@ -204,7 +204,7 @@ export function CopilotDock() {
           )}
 
           {error && (
-            <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+            <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300 [[data-theme=light]_&]:text-rose-700">
               {error}
             </div>
           )}
