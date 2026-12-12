@@ -94,13 +94,14 @@ export function seed(db: Db) {
     const status = stats.flagged ? (i % 2 ? 'rejected' : 'submitted') : i < 24 ? 'approved' : i % 9 === 0 ? 'rejected' : 'submitted';
     const submittedAt = addDays(BOUNTY_START, Math.min(12, Math.floor(i / 3))) + 'T' + String(9 + (i % 10)).padStart(2, '0') + ':00:00Z';
     return { id: 'sub-' + String(i + 1).padStart(2, '0'), bountyId: 'bounty-1', clipperId: clipper.id, url, platform: clipper.platform,
-      ...stats, status: status as 'approved' | 'rejected' | 'submitted', estimatedPayout: est,
+      ...stats, soundId: i % 2 === 0 ? 'neon-original' : 'neon-chorus', status: status as 'approved' | 'rejected' | 'submitted', estimatedPayout: est,
       payout: status === 'approved' ? est : null, submittedAt };
   });
   for (const s of subs) db.insert(schema.submissions).values(s).run();
   const spent = Math.round(subs.reduce((a, s) => a + (s.payout ?? 0), 0) * 100) / 100;
 
   db.insert(schema.bounties).values({
+    sounds: [{ id: 'neon-original', title: 'Neon Hearts', artist: 'Mara Vane', previewUrl: '/storage/neon-hearts.mp3' }, { id: 'neon-chorus', title: 'Neon Hearts (Chorus)', artist: 'Mara Vane', previewUrl: '/storage/neon-hearts.mp3' }],
     id: 'bounty-1', releaseId: 'release-1', hookId: 'hook-1', title: 'Neon Hearts: chorus challenge',
     brief: 'Make a clip with the chorus of Neon Hearts (0:42-0:57). Show your city at night. Tag @maravane and use the official sound.',
     status: 'active', platforms: PLATFORMS,

@@ -10,6 +10,11 @@ import { mockStats } from './mock';
 
 const { artists, releases, hooks, bounties, clippers, submissions, viewPoints, streamPoints, releaseTasks, soundSnapshots, bountyMessages, submissionComments, clipOfWeek } = schema;
 
+const safePreviewUrl = (value: string) => {
+  if (value.startsWith('/') && !value.startsWith('//') && !/[\\\x00-\x20\x7f]/.test(value)) return true;
+  try { return ['http:', 'https:'].includes(new URL(value).protocol); } catch { return false; }
+};
+const sound = z.object({ id: z.string().trim().min(1), title: z.string().trim().min(1), artist: z.string().trim().min(1), previewUrl: z.string().refine(safePreviewUrl) });
 const platformEnum = z.enum(['tiktok', 'instagram', 'youtube']);
 export const createBountyBody = z.object({
   releaseId: z.string(), hookId: z.string(), title: z.string().min(1), brief: z.string(),
@@ -23,13 +28,14 @@ export const createBountyBody = z.object({
     budgetUsd: z.number().positive(),
     requiredMention: z.string().trim().min(1),
   }).strict().optional(),
+  sounds: z.array(sound).min(2).max(3).refine((sounds) => new Set(sounds.map((item) => item.id)).size === sounds.length).optional(),
   rules: z.array(z.string()), budget: z.number().positive(), startsAt: z.string().min(1), endsAt: z.string().min(1),
 });
 export const reviewBody = z.object({ status: z.enum(['approved', 'rejected']) });
 export const messageBody = z.object({ body: z.string().trim().min(1).max(2000) });
 export const commentBody = z.object({ body: z.string().trim().min(1).max(2000).optional(), reaction: z.literal('heart').optional() }).refine((value) => value.body !== undefined || value.reaction !== undefined);
 export const pickBody = z.object({ submissionId: z.string().min(1) });
-const submissionBody = z.object({ bountyId: z.string(), url: z.string().url() });
+const submissionBody = z.object({ bountyId: z.string(), url: z.string().url(), soundId: z.string().trim().min(1).optional() });
 
 /** tiktok.com / instagram.com / youtube.com|youtu.be -> platform, else null */
 export function platformFromUrl(raw: string): Platform | null {
@@ -47,7 +53,9 @@ export class HttpError extends Error {
 const notFound = (what: string) => new HttpError(404, what + ' not found');
 
 export function createServices(db: ReturnType<typeof openDb>) {
-  const publicBounty = ({ sponsor, ...bounty }: typeof bounties.$inferSelect) => ({ ...bounty, ...(sponsor ? { sponsor } : {}) });
+  const publicBounty = ({ sponsor, sounds, ...bounty }: typeof bounties.$inferSelect) => ({
+    ...bounty, ...(sponsor ? { sponsor } : {}), ...(sounds ? { sounds } : {}),
+  });
   const getBounty = (id: string) => {
     const bounty = db.select().from(bounties).where(eq(bounties.id, id)).get();
     if (!bounty) throw notFound('bounty');
@@ -91,12 +99,25 @@ export function createServices(db: ReturnType<typeof openDb>) {
       .map(({ body, reaction, ...comment }) => ({ ...comment, ...(body !== null ? { body } : {}), ...(reaction !== null ? { reaction } : {}) }));
   }
 
+  function soundStats(sounds: BountyDetailResponse['sounds'], rows: { soundId: string | null; status: string; views: number }[]) {
+    if (!sounds) return {};
+    const bySound: Record<string, { clips: number; views: number }> = Object.create(null);
+    for (const sound of sounds) bySound[sound.id] = { clips: 0, views: 0 };
+    for (const row of rows) {
+      if (row.status === 'approved' && row.soundId !== null && Object.hasOwn(bySound, row.soundId)) {
+        bySound[row.soundId].clips++;
+        bySound[row.soundId].views += row.views;
+      }
+    }
+    return { stats: { bySound } };
+  }
+
   function getBountyDetail(id: string): BountyDetailResponse {
     const bounty = getBounty(id);
     const rows = db.select({ s: submissions, c: clippers }).from(submissions)
       .innerJoin(clippers, eq(submissions.clipperId, clippers.id))
       .where(eq(submissions.bountyId, bounty.id)).orderBy(asc(submissions.submittedAt)).all();
-    return { ...bounty, submissions: rows.map((r) => ({ ...r.s, clipper: r.c, comments: commentsFor(r.s.id) })) };
+    return { ...bounty, ...soundStats(bounty.sounds, rows.map((r) => r.s)), submissions: rows.map((r) => ({ ...r.s, clipper: r.c, comments: commentsFor(r.s.id) })) };
   }
 
   function reviewSubmission(id: string, status: z.infer<typeof reviewBody>['status']) {
@@ -137,6 +158,7 @@ export function createServices(db: ReturnType<typeof openDb>) {
     }
     return {
       views, streams,
+      ...soundStats(bounty.sounds, rows.map((r) => r.s)),
       cpm: effectiveCpm(bounty.spent, approvedViews),
       lift: liftFromStreams(streams, bounty.startsAt, bounty.endsAt),
       topClippers: [...byClipper.values()].sort((a, b) => b.views - a.views).slice(0, 5),
@@ -206,11 +228,12 @@ export function createServices(db: ReturnType<typeof openDb>) {
 
   function submitClip(token: string, input: unknown) {
     const clipper = getClipper(token);
-    const { bountyId, url } = submissionBody.parse(input);
+    const { bountyId, url, soundId } = submissionBody.parse(input);
     const platform = platformFromUrl(url);
     if (!platform) throw new HttpError(400, 'url must be a tiktok, instagram or youtube link');
     const bounty = getBounty(bountyId);
     if (bounty.status !== 'active') throw new HttpError(400, 'bounty is not active');
+    if (soundId !== undefined && !bounty.sounds?.some((sound) => sound.id === soundId)) throw new HttpError(400, 'unknown soundId for bounty');
     const cfg = bounty.platforms.find((p) => p.platform === platform);
     if (!cfg) throw new HttpError(400, 'bounty does not accept ' + platform);
     // retry-safe: same clip for same bounty returns the existing submission
@@ -218,7 +241,7 @@ export function createServices(db: ReturnType<typeof openDb>) {
     if (existing) return { submission: existing, created: false };
     const stats = mockStats(url);
     const sub = {
-      id: 'sub-' + randomUUID().slice(0, 8), bountyId: bounty.id, clipperId: clipper.id, url, platform, ...stats,
+      id: 'sub-' + randomUUID().slice(0, 8), bountyId: bounty.id, clipperId: clipper.id, url, platform, soundId, ...stats,
       status: 'submitted' as const, estimatedPayout: payout(stats.views, cfg), payout: null, submittedAt: new Date().toISOString(),
     };
     db.insert(submissions).values(sub).run();
