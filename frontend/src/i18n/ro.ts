@@ -452,6 +452,8 @@ export const ro = {
   "radar.city.clujNapoca": "Cluj-Napoca",
   "radar.city.london": "Londra",
   "radar.city.warsaw": "Varșovia",
+  "radar.city.empty": "Încă nu există orașe fierbinți",
+  "radar.city.emptyDesc": "Insight-urile pe orașe apar aici când radarul colectează date.",
   "radar.country.germany": "Germania",
   "radar.country.poland": "Polonia",
   "radar.country.romania": "România",

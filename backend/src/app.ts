@@ -108,6 +108,7 @@ export function buildApp(options: { db?: Db; logger?: boolean } = {}) {
     });
 
     api.get('/radar', async () => services.getRadar());
+    api.get('/radar/city-insights', async () => services.getCityInsights());
     registerReleaseRoutes(api, db, services);
     registerAiRoutes(api, services);
     registerClipRoutes(api, db);
