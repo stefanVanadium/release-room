@@ -41,12 +41,12 @@ export function BountiesPage() {
   const list = (bounties.data ?? []).slice().sort((a, b) => a.endsAt.localeCompare(b.endsAt));
 
   return (
-    <div className="min-w-0 space-y-4">
+    <div className="min-w-0 space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold">Bounties</h1>
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Bounties</h1>
         <Link
           to="/bounties/new"
-          className="inline-flex h-control items-center justify-center gap-2 rounded bg-brand px-4 text-sm font-medium text-on-brand transition hover:bg-brand-hover"
+          className="inline-flex h-control items-center justify-center gap-2 rounded-full bg-[var(--acc)] px-4 text-sm font-medium text-[var(--onacc)] transition hover:brightness-105"
         >
           New bounty
         </Link>

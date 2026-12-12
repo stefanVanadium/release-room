@@ -76,7 +76,7 @@ export function BountyDetailPage() {
       align: 'right',
       render: (s) =>
         s.flagged ? (
-          <span className="inline-flex items-center gap-1 font-medium text-red-700">
+          <span className="inline-flex items-center gap-1 font-medium text-rose-300 [[data-theme='light']_&]:text-rose-700">
             <AlertTriangle className="h-4 w-4" aria-hidden /> {s.botScore} flagged
           </span>
         ) : (
@@ -119,7 +119,7 @@ export function BountyDetailPage() {
           {s.status !== 'rejected' && (
             <Button
               variant="ghost"
-              className="h-8 px-2 text-red-700"
+              className="h-8 px-2 text-rose-300 [[data-theme='light']_&]:text-rose-700"
               disabled={review.isPending}
               onClick={() => setStatus(s, 'rejected')}
               aria-label={`Reject @${s.clipper.handle}`}
@@ -136,15 +136,15 @@ export function BountyDetailPage() {
     columns.find((column) => column.key === key)!.render(submission);
 
   return (
-    <div className="min-w-0 space-y-4">
+    <div className="min-w-0 space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
           <div className="text-xs uppercase tracking-wide text-ink-muted">{b.status} · ends {fmtDate(b.endsAt)}</div>
-          <h1 className="break-words text-xl font-semibold">{b.title}</h1>
+          <h1 className="break-words text-3xl font-semibold tracking-tight sm:text-4xl">{b.title}</h1>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link to="/bounties" className="inline-flex h-control items-center justify-center rounded border border-line bg-white px-4 text-sm font-medium hover:bg-canvas">All bounties</Link>
-          <Link to={`/bounties/${b.id}/report`} className="inline-flex h-control items-center justify-center rounded border border-line bg-white px-4 text-sm font-medium hover:bg-canvas">Report</Link>
+          <Link to="/bounties" className="inline-flex h-control items-center justify-center rounded-full bg-[var(--glass-2)] px-4 text-sm font-medium ring-1 ring-inset ring-[var(--line-glass)] transition hover:bg-[var(--glass)]">All bounties</Link>
+          <Link to={`/bounties/${b.id}/report`} className="inline-flex h-control items-center justify-center rounded-full bg-[var(--glass-2)] px-4 text-sm font-medium ring-1 ring-inset ring-[var(--line-glass)] transition hover:bg-[var(--glass)]">Report</Link>
         </div>
       </div>
       <p className="max-w-3xl text-sm text-ink-muted">{b.brief}</p>
@@ -159,7 +159,7 @@ export function BountyDetailPage() {
       {review.isError && <ErrorState message={review.error.message} onRetry={() => review.reset()} />}
 
       {undo && !review.isPending && (
-        <div className="flex items-center justify-between gap-3 rounded border border-line bg-white px-3 py-2 text-sm shadow-sm">
+        <div className="flex items-center justify-between gap-3 surface rounded-xl border border-line px-4 py-3 text-sm">
           <span>
             @{undo.submission.clipper.handle} set to <b>{undo.submission.status}</b>.
           </span>
@@ -186,7 +186,7 @@ export function BountyDetailPage() {
                 key={f}
                 onClick={() => setFilter(f)}
                 aria-pressed={filter === f}
-                className={`h-8 rounded px-2 text-xs ${filter === f ? 'bg-brand-soft font-medium text-brand' : 'text-ink-muted hover:bg-black/5'}`}
+                className={`h-8 rounded-full px-3 text-xs ${filter === f ? 'bg-brand-soft font-medium text-brand' : 'text-ink-muted hover:bg-[var(--glass-2)]'}`}
               >
                 {f}
               </button>
@@ -201,7 +201,7 @@ export function BountyDetailPage() {
             <div className="hidden lg:block"><Table columns={columns} rows={filtered} rowKey={(s) => s.id} /></div>
             <div className="space-y-3 lg:hidden">
               {filtered.map((s) => (
-                <div key={s.id} className="min-w-0 space-y-3 rounded border border-line p-3 text-sm">
+                <div key={s.id} className="min-w-0 space-y-3 rounded-xl border border-line bg-[var(--glass-2)] p-3 text-sm">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     {renderColumn('clipper', s)} {renderColumn('platform', s)}
                   </div>
