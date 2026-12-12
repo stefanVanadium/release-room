@@ -15,11 +15,15 @@ import { Kpi } from '../../components/Kpi';
 import { Skeleton } from '../../components/Skeleton';
 import { Table } from '../../components/Table';
 import { chart, fmtMoney, fmtPercent } from '../../components/format';
+import { resolveBountySounds, resolveBySound, type BountyWithSounds, type SoundStat } from '../bounties/sounds';
 import { SponsorBadge, type BountySponsor } from '../bounties/sponsor';
 
-type BountyDetailWithSponsor = BountyDetailResponse & { sponsor?: BountySponsor };
+type BountyDetailExtended = BountyDetailResponse & Pick<BountyWithSounds, 'sounds' | 'stats'> & { sponsor?: BountySponsor };
 type ReportSponsorImpact = { clipCount: number; views: number };
-type ReportWithSponsor = ReportResponse & { sponsor?: ReportSponsorImpact };
+type ReportExtended = ReportResponse & {
+  sponsor?: ReportSponsorImpact;
+  stats?: { bySound?: Record<string, SoundStat> };
+};
 
 const axis = { fontSize: 11, fill: 'var(--fg)' } as const;
 
@@ -59,13 +63,20 @@ export function ReportPage() {
   const report = useReport(id);
   const bounty = useBounty(id);
 
-  const bountyData = bounty.data as BountyDetailWithSponsor | undefined;
-  const reportData = report.data as ReportWithSponsor | undefined;
+  const bountyData = bounty.data as BountyDetailExtended | undefined;
+  const reportData = report.data as ReportExtended | undefined;
   const sponsor = bountyData?.sponsor;
   const reportSponsor = reportData?.sponsor;
   const approvedSubmissions = (bountyData?.submissions ?? []).filter((s) => s.status === 'approved');
   const sponsorClipCount = reportSponsor?.clipCount ?? approvedSubmissions.length;
   const sponsorViews = reportSponsor?.views ?? approvedSubmissions.reduce((sum, s) => sum + s.views, 0);
+  const sounds = resolveBountySounds(bountyData);
+  const bySound = resolveBySound(sounds, reportData?.stats?.bySound ?? bountyData?.stats?.bySound);
+  const soundRows = sounds.map((sound) => {
+    const stat = bySound[sound.id] ?? { clips: 0, views: 0 };
+    return { sound, ...stat };
+  });
+  const soundTotalViews = soundRows.reduce((sum, row) => sum + row.views, 0);
 
   const views = report.data?.views ?? [];
   const streams = report.data?.streams ?? [];
@@ -257,6 +268,47 @@ export function ReportPage() {
           </Card>
         </div>
       )}
+
+      <Card
+        title="Performance by Sound"
+        actions={<span className="text-xs text-ink-muted tabular-nums">{fmtCompact(soundTotalViews)} views</span>}
+      >
+        {report.isLoading || bounty.isLoading ? (
+          <Skeleton className="h-32" />
+        ) : (
+          <div className="space-y-2.5">
+            {soundRows.map(({ sound, clips, views: soundViews }) => {
+              const share = soundTotalViews > 0 ? soundViews / soundTotalViews : 0;
+              const barPct = Math.max(0, Math.min(100, share * 100));
+              return (
+                <div
+                  key={sound.id}
+                  className="space-y-1.5 rounded-xl border border-[var(--line-glass)] bg-[var(--glass-2)] px-3.5 py-2.5 text-sm"
+                >
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <div className="min-w-0">
+                      <span className="font-medium text-[var(--fg)]">{sound.title}</span>
+                      <span className="ml-2 text-xs text-ink-muted">{sound.artist}</span>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-3 text-xs tabular-nums">
+                      <span className="text-ink-muted">
+                        <strong className="font-semibold text-[var(--fg)]">{fmtNumber(clips)}</strong> clips
+                      </span>
+                      <span className="text-ink-muted">
+                        <strong className="font-semibold text-[var(--fg)]">{fmtCompact(soundViews)}</strong> views
+                      </span>
+                      <span className="font-semibold text-[var(--fg)]">{fmtPercent(share, false)}</span>
+                    </div>
+                  </div>
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--line-glass)]">
+                    <div className="h-full rounded-full bg-[var(--acc)]" style={{ width: `${barPct}%` }} />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </Card>
 
       <Card title={t("report.topClippers")}>
         {report.isLoading ? (
