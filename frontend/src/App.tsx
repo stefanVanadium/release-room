@@ -3,6 +3,7 @@ import { AppShell } from './components/AppShell';
 import { ClipperLayout } from './components/ClipperLayout';
 import { BountiesPage, BountyDetailPage, BountyNewPage } from './pages/bounties';
 import { ClipperPage } from './pages/clipper';
+import { DropPage } from './pages/drop';
 import { HooksPage } from './pages/hooks';
 import { OverviewPage } from './pages/overview';
 import { RadarPage } from './pages/radar';
@@ -25,6 +26,7 @@ export default function App() {
       <Route element={<ClipperLayout />}>
         <Route path="c/:token" element={<ClipperPage />} />
       </Route>
+      <Route path="drop" element={<DropPage />} />
     </Routes>
   );
 }
