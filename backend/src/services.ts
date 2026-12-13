@@ -14,6 +14,15 @@ const safePreviewUrl = (value: string) => {
   if (value.startsWith('/') && !value.startsWith('//') && !/[\\\x00-\x20\x7f]/.test(value)) return true;
   try { return ['http:', 'https:'].includes(new URL(value).protocol); } catch { return false; }
 };
+const YOUTUBE_HOSTS = new Set(['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com', 'youtu.be']);
+const isYoutubeUrl = (value: string) => {
+  try {
+    const parsed = new URL(value);
+    return (parsed.protocol === 'https:' || parsed.protocol === 'http:') && YOUTUBE_HOSTS.has(parsed.hostname.toLowerCase());
+  } catch {
+    return false;
+  }
+};
 const sound = z.object({
   id: z.string().trim().min(1),
   title: z.string().trim().min(1),
@@ -36,6 +45,7 @@ export const createBountyBody = z.object({
     requiredMention: z.string().trim().min(1),
   }).strict().optional(),
   sounds: z.array(sound).min(2).max(3).refine((sounds) => new Set(sounds.map((item) => item.id)).size === sounds.length).optional(),
+  youtubeUrl: z.string().trim().refine((value) => value === '' || isYoutubeUrl(value), 'invalid youtube url').transform((value) => value || undefined).optional(),
   rules: z.array(z.string()), budget: z.number().positive(), startsAt: z.string().min(1), endsAt: z.string().min(1),
 });
 export const reviewBody = z.object({ status: z.enum(['approved', 'rejected']) });
@@ -70,8 +80,8 @@ const demoClipperToken = /^clip[0-9a-f]{8}$/;
 const notFound = (what: string) => new HttpError(404, what + ' not found');
 
 export function createServices(db: ReturnType<typeof openDb>) {
-  const publicBounty = ({ sponsor, sounds, ...bounty }: typeof bounties.$inferSelect) => ({
-    ...bounty, ...(sponsor ? { sponsor } : {}), ...(sounds ? { sounds } : {}), clipExamples: examples(bounty.id),
+  const publicBounty = ({ sponsor, sounds, youtubeUrl, ...bounty }: typeof bounties.$inferSelect) => ({
+    ...bounty, ...(sponsor ? { sponsor } : {}), ...(sounds ? { sounds } : {}), ...(youtubeUrl ? { youtubeUrl } : {}), clipExamples: examples(bounty.id),
   });
   const getBounty = (id: string) => {
     const bounty = db.select().from(bounties).where(eq(bounties.id, id)).get();
@@ -125,7 +135,8 @@ export function createServices(db: ReturnType<typeof openDb>) {
     if (body.sponsor && body.sponsor.budgetUsd > body.budget) throw new HttpError(400, 'sponsor budget exceeds bounty budget');
     const hook = db.select().from(hooks).where(eq(hooks.id, body.hookId)).get();
     if (!hook || hook.releaseId !== body.releaseId) throw new HttpError(400, 'unknown hookId for release');
-    const bounty = { ...body, id: 'bounty-' + randomUUID().slice(0, 8), spent: 0 };
+    const { youtubeUrl, ...rest } = body;
+    const bounty = { ...rest, ...(youtubeUrl ? { youtubeUrl } : {}), id: 'bounty-' + randomUUID().slice(0, 8), spent: 0 };
     const clipExamples = db.select().from(schema.generatedClips).where(eq(schema.generatedClips.hookId, body.hookId)).orderBy(sql`rowid DESC`).limit(3).all().reverse().map((clip) => clip.id);
     db.transaction((tx) => {
       tx.insert(bounties).values(bounty).run();
