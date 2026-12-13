@@ -300,6 +300,37 @@ export function BountyDetailPage() {
         </div>
       )}
 
+      {b.youtubeUrl && (
+        <Card className="p-0">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              {release.data?.coverUrl && (
+                <img
+                  src={release.data.coverUrl}
+                  alt={release.data.title}
+                  className="h-12 w-12 shrink-0 rounded-lg border border-line object-cover"
+                />
+              )}
+              <div className="min-w-0">
+                <div className="truncate font-semibold text-[var(--fg)]">{release.data?.title ?? b.title}</div>
+                {release.data?.artist?.name && (
+                  <div className="truncate text-xs text-ink-muted">{release.data.artist.name}</div>
+                )}
+              </div>
+            </div>
+            <a
+              href={b.youtubeUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border border-line bg-[var(--glass-2)] px-3 text-sm font-medium text-[var(--fg)] transition hover:bg-[var(--glass)]"
+            >
+              <ExternalLink className="h-4 w-4" aria-hidden="true" />
+              {t('detail.listenOnYoutube')}
+            </a>
+          </div>
+        </Card>
+      )}
+
       <BountySoundsCard sounds={sounds} bySound={bySound} />
 
       {review.isError && <ErrorState message={review.error.message} onRetry={() => review.reset()} />}

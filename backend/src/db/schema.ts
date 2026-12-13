@@ -40,6 +40,7 @@ export const bounties = sqliteTable('bounties', {
   rules: text('rules', { mode: 'json' }).$type<string[]>().notNull(),
   sponsor: text('sponsor', { mode: 'json' }).$type<Sponsor>(),
   sounds: text('sounds', { mode: 'json' }).$type<BountySound[]>(),
+  youtubeUrl: text('youtube_url'),
   budget: real('budget').notNull(),
   spent: real('spent').notNull(),
   startsAt: text('starts_at').notNull(),

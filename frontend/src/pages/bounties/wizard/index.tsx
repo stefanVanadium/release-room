@@ -52,6 +52,7 @@ export function BountyNewPage() {
   const [model, setModel] = useState<Model>('cpm');
   const [title, setTitle] = useState(() => (selectedCity ? t('wizard.cityBountyTitle', { city: selectedCity }) : ''));
   const [brief, setBrief] = useState('');
+  const [youtubeUrl, setYoutubeUrl] = useState('');
   const [selectedSoundIds, setSelectedSoundIds] = useState<string[]>(() => MOCK_BOUNTY_SOUNDS.map((s) => s.id));
   const [rateInputs, setRateInputs] = useState<Partial<Record<PlatformRate['platform'], Partial<RateFields>>>>({});
   const [enabled, setEnabled] = useState<Record<string, boolean>>({ tiktok: true, instagram: false, youtube: false });
@@ -170,6 +171,7 @@ export function BountyNewPage() {
             requiredMention: trimmedSponsorMention,
           }
         : undefined;
+    const trimmedYoutubeUrl = youtubeUrl.trim();
     const body = {
       releaseId: release.data.id,
       hookId: chosen.id,
@@ -182,6 +184,7 @@ export function BountyNewPage() {
       startsAt: new Date(startDate).toISOString(),
       endsAt: new Date(new Date(endDate).getTime() + DAY - 1).toISOString(),
       sounds: selectedSounds,
+      ...(trimmedYoutubeUrl ? { youtubeUrl: trimmedYoutubeUrl } : {}),
       ...(sponsor ? { sponsor } : {}),
     };
     create.mutate(body as CreateBountyBody & { sounds: BountySound[] }, {
@@ -272,6 +275,15 @@ export function BountyNewPage() {
                   rows={5}
                   placeholder={briefSuggestion}
                   className="w-full rounded-lg border border-line bg-[var(--glass-2)] p-3 text-sm"
+                />
+              </Field>
+              <Field label={t('wizard.youtubeUrl')}>
+                <input
+                  type="url"
+                  value={youtubeUrl}
+                  onChange={(e) => setYoutubeUrl(e.target.value)}
+                  placeholder="https://youtu.be/..."
+                  className="h-control w-full rounded-lg border border-line bg-[var(--glass-2)] px-3 text-sm"
                 />
               </Field>
               <div className="space-y-2 rounded-xl border border-line bg-[var(--glass-2)] p-3">

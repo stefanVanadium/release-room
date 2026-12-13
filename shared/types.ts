@@ -30,6 +30,7 @@ export interface Bounty {
   status: BountyStatus; platforms: PlatformRate[]; rules: string[];
   budget: number; spent: number; startsAt: string; endsAt: string;
   sponsor?: Sponsor; sounds?: BountySound[]; clipExamples?: string[];
+  youtubeUrl?: string;
 }
 
 export interface Clipper { id: string; handle: string; platform: Platform; followers: number; token?: string }
