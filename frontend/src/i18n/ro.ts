@@ -504,6 +504,7 @@ export const ro = {
   "sponsor.sponsoredBy": "Sponsorizat de {name}",
   "tracks.active": "Activă",
   "tracks.analyzing": "Se analizează...",
+  "tracks.analyzingOverlay": "Se analizează piesa și se extrag hook-urile…",
   "tracks.audioFile": "Fișier audio",
   "tracks.cancel": "Anulează",
   "tracks.closeModal": "Închide fereastra",
