@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: release-room
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/release
+    envVars:
+      - key: DEMO_REPLAY
+        value: "1"

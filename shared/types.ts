@@ -22,7 +22,7 @@ export interface Hook {
 export interface PlatformRate { platform: Platform; ratePer1k: number; minViews: number; maxPayout: number }
 
 export interface Sponsor { name: string; logoUrl?: string; budgetUsd: number; requiredMention: string }
-export interface BountySound { id: string; title: string; artist: string; previewUrl: string }
+export interface BountySound { id: string; title: string; artist: string; previewUrl: string; startSec?: number; endSec?: number }
 export interface SoundStats { bySound: Record<string, { clips: number; views: number }> }
 
 export interface Bounty {
@@ -30,6 +30,7 @@ export interface Bounty {
   status: BountyStatus; platforms: PlatformRate[]; rules: string[];
   budget: number; spent: number; startsAt: string; endsAt: string;
   sponsor?: Sponsor; sounds?: BountySound[]; clipExamples?: string[];
+  youtubeUrl?: string;
 }
 
 export interface Clipper { id: string; handle: string; platform: Platform; followers: number; token?: string }

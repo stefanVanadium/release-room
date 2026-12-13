@@ -1,9 +1,152 @@
-import { ChevronDown, Disc3, Plus } from 'lucide-react';
-import { useState } from 'react';
+import { Check, ChevronDown, Disc3, Plus } from 'lucide-react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { useReleases } from '../../api';
 import { useT } from '../../lib/i18n';
 import { selectTrack, useActiveTrackId } from '../../lib/tracks';
 import { UploadTrackModal } from './UploadTrackModal';
+
+interface ListboxRelease {
+  id: string;
+  title: string;
+  artist: { name: string };
+}
+
+function TrackListbox({
+  label,
+  releases,
+  value,
+  disabled,
+  placeholder,
+  onChange,
+}: {
+  label: string;
+  releases: ListboxRelease[];
+  value: string;
+  disabled: boolean;
+  placeholder: string;
+  onChange: (id: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [cursor, setCursor] = useState(0);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const listId = useId();
+  const selectedIndex = Math.max(0, releases.findIndex((r) => r.id === value));
+  const selected = releases.find((r) => r.id === value);
+
+  const openList = () => {
+    setCursor(selectedIndex);
+    setOpen(true);
+  };
+  const close = (refocus: boolean) => {
+    setOpen(false);
+    if (refocus) buttonRef.current?.focus();
+  };
+  const choose = (index: number) => {
+    const release = releases[index];
+    if (release) onChange(release.id);
+    close(true);
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    listRef.current?.focus();
+    const onDown = (e: MouseEvent) => {
+      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [open]);
+
+  useEffect(() => {
+    if (open) listRef.current?.children[cursor]?.scrollIntoView({ block: 'nearest' });
+  }, [open, cursor]);
+
+  const onButtonKey = (e: KeyboardEvent) => {
+    if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      openList();
+    }
+  };
+
+  const onListKey = (e: KeyboardEvent) => {
+    const last = releases.length - 1;
+    if (e.key === 'ArrowDown') setCursor((c) => Math.min(c + 1, last));
+    else if (e.key === 'ArrowUp') setCursor((c) => Math.max(c - 1, 0));
+    else if (e.key === 'Home') setCursor(0);
+    else if (e.key === 'End') setCursor(last);
+    else if (e.key === 'Enter' || e.key === ' ') choose(cursor);
+    else if (e.key === 'Escape') close(true);
+    else if (e.key === 'Tab') close(false);
+    else return;
+    e.preventDefault();
+  };
+
+  return (
+    <div ref={rootRef} className="relative z-20">
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-label={label}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={open ? listId : undefined}
+        disabled={disabled}
+        onClick={() => (open ? close(false) : openList())}
+        onKeyDown={onButtonKey}
+        className="flex w-full items-center gap-2 rounded-lg border border-[var(--line-glass)] bg-[var(--glass)] py-1.5 pl-2.5 pr-2 text-left text-xs font-medium text-[var(--fg)] transition-colors hover:border-[var(--acc)] focus-visible:border-[var(--acc)] disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        <span className="min-w-0 flex-1 truncate">
+          {selected ? (
+            <>
+              {selected.title} <span className="font-normal text-[var(--fg-2)]">· {selected.artist.name}</span>
+            </>
+          ) : (
+            placeholder
+          )}
+        </span>
+        <ChevronDown
+          className={`h-3.5 w-3.5 shrink-0 text-[var(--fg-2)] transition-transform ${open ? 'rotate-180' : ''}`}
+          aria-hidden="true"
+        />
+      </button>
+      {open && (
+        <ul
+          ref={listRef}
+          id={listId}
+          role="listbox"
+          aria-label={label}
+          tabIndex={-1}
+          aria-activedescendant={`${listId}-${cursor}`}
+          onKeyDown={onListKey}
+          className="absolute left-0 right-0 top-full z-50 mt-1 max-h-60 overflow-y-auto rounded-lg border border-[var(--line-glass)] p-1 shadow-xl outline-none backdrop-blur-xl"
+          style={{ backgroundColor: 'color-mix(in srgb, var(--bg) 92%, var(--fg) 8%)' }}
+        >
+          {releases.map((release, i) => (
+            <li
+              key={release.id}
+              id={`${listId}-${i}`}
+              role="option"
+              aria-selected={release.id === value}
+              onMouseEnter={() => setCursor(i)}
+              onClick={() => choose(i)}
+              className={`flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs transition-colors ${
+                i === cursor ? 'bg-[var(--acc)]/15 text-[var(--fg)]' : 'text-[var(--fg-2)]'
+              }`}
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-medium text-[var(--fg)]">{release.title}</span>
+                <span className="block truncate text-[11px] text-[var(--fg-2)]">{release.artist.name}</span>
+              </span>
+              {release.id === value && <Check className="h-3.5 w-3.5 shrink-0 text-[var(--acc)]" aria-hidden="true" />}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
 
 export function TrackSelector() {
   const t = useT();
@@ -46,31 +189,14 @@ export function TrackSelector() {
           </div>
         </div>
 
-        <div className="relative">
-          <select
-            aria-label={t('tracks.selectActive')}
-            value={activeRelease?.id ?? ''}
-            disabled={releasesQuery.isLoading || releases.length === 0}
-            onChange={(event) => selectTrack(event.target.value)}
-            className="w-full appearance-none rounded-lg border border-[var(--line-glass)] bg-[var(--glass)] py-1.5 pl-2.5 pr-7 text-xs font-medium text-[var(--fg)] transition-colors hover:border-[var(--acc)] focus:border-[var(--acc)] disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {releases.length === 0 ? (
-              <option value="">
-                {releasesQuery.isError ? t('tracks.loadError') : t('tracks.emptyTitle')}
-              </option>
-            ) : (
-              releases.map((release) => (
-                <option key={release.id} value={release.id}>
-                  {release.title} ({release.artist.name})
-                </option>
-              ))
-            )}
-          </select>
-          <ChevronDown
-            className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--fg-2)]"
-            aria-hidden="true"
-          />
-        </div>
+        <TrackListbox
+          label={t('tracks.selectActive')}
+          releases={releases}
+          value={activeRelease?.id ?? ''}
+          disabled={releasesQuery.isLoading || releases.length === 0}
+          placeholder={releasesQuery.isError ? t('tracks.loadError') : t('tracks.emptyTitle')}
+          onChange={selectTrack}
+        />
 
         <button
           type="button"

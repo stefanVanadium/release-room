@@ -1,6 +1,7 @@
 import type { ReleaseResponse } from '@rr/shared/types';
 import { AlertCircle, FileAudio, Loader2, Upload, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { useUploadRelease } from '../../api';
 import { useT } from '../../lib/i18n';
 import { validateAudioFileCode, type AudioFileErrorKey } from '../../lib/tracks';
@@ -131,7 +132,7 @@ export function UploadTrackModal({ open, onClose, onUploaded }: Props) {
   const canSubmit =
     Boolean(file) && !fileErrorKey && title.trim().length > 0 && releaseDate.trim().length > 0 && !isSubmitting;
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
       onClick={(event) => {
@@ -142,7 +143,8 @@ export function UploadTrackModal({ open, onClose, onUploaded }: Props) {
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="glass w-full max-w-md rounded-[18px] bg-[var(--bg)]/85 p-5 shadow-2xl"
+        aria-busy={isSubmitting}
+        className="glass relative w-full max-w-md overflow-hidden rounded-[18px] bg-[var(--bg)]/85 p-5 shadow-2xl"
       >
         <div className="flex items-center justify-between gap-3 border-b border-[var(--line-glass)] pb-3">
           <div className="flex items-center gap-2">
@@ -282,7 +284,18 @@ export function UploadTrackModal({ open, onClose, onUploaded }: Props) {
             </Button>
           </div>
         </form>
+
+        {isSubmitting && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 rounded-[18px] bg-[var(--bg)]/80 px-6 text-center backdrop-blur-sm"
+          >
+            <Loader2 className="h-7 w-7 animate-spin text-[var(--acc)]" aria-hidden="true" />
+            <p className="text-sm font-medium text-[var(--fg)]">{t('tracks.analyzingOverlay')}</p>
+          </div>
+        )}
       </div>
     </div>
-  );
+  , document.body);
 }

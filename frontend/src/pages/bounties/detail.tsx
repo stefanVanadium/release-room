@@ -13,7 +13,7 @@ import { Kpi } from '../../components/Kpi';
 import { Skeleton } from '../../components/Skeleton';
 import { Table, type Column } from '../../components/Table';
 
-import { fmtCompact, fmtDate, fmtMoney, fmtNumber } from '../../components/format';
+import { fmtCompact, fmtDate, fmtMoney, fmtNumber, fmtWindow } from '../../components/format';
 import { resolveBountySounds, resolveBySound, type BountySound, type BountyWithSounds, type SoundStat } from './sounds';
 import { SponsorBadge, sponsorSplit, type BountySponsor } from './sponsor';
 import { PLATFORM_LABEL } from './wizard/fields';
@@ -300,6 +300,37 @@ export function BountyDetailPage() {
         </div>
       )}
 
+      {b.youtubeUrl && (
+        <Card className="p-0">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              {release.data?.coverUrl && (
+                <img
+                  src={release.data.coverUrl}
+                  alt={release.data.title}
+                  className="h-12 w-12 shrink-0 rounded-lg border border-line object-cover"
+                />
+              )}
+              <div className="min-w-0">
+                <div className="truncate font-semibold text-[var(--fg)]">{release.data?.title ?? b.title}</div>
+                {release.data?.artist?.name && (
+                  <div className="truncate text-xs text-ink-muted">{release.data.artist.name}</div>
+                )}
+              </div>
+            </div>
+            <a
+              href={b.youtubeUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border border-line bg-[var(--glass-2)] px-3 text-sm font-medium text-[var(--fg)] transition hover:bg-[var(--glass)]"
+            >
+              <ExternalLink className="h-4 w-4" aria-hidden="true" />
+              {t('detail.listenOnYoutube')}
+            </a>
+          </div>
+        </Card>
+      )}
+
       <BountySoundsCard sounds={sounds} bySound={bySound} />
 
       {review.isError && <ErrorState message={review.error.message} onRetry={() => review.reset()} />}
@@ -396,16 +427,30 @@ function BountySoundsCard({
       setPlayingId(null);
       return;
     }
-    if (activeSrc !== sound.previewUrl) {
+    const startSec = sound.startSec ?? 0;
+    const srcChanged = activeSrc !== sound.previewUrl;
+    if (srcChanged) {
       setActiveSrc(sound.previewUrl);
       el.src = sound.previewUrl;
     }
-    if (lastSoundIdRef.current !== sound.id) {
-      el.currentTime = 0;
-      lastSoundIdRef.current = sound.id;
-    }
+    const needsSeek =
+      srcChanged ||
+      lastSoundIdRef.current !== sound.id ||
+      (sound.endSec != null && el.currentTime >= sound.endSec);
+    lastSoundIdRef.current = sound.id;
     setPlayingId(sound.id);
-    el.play().catch(() => setPlayingId(null));
+    if (needsSeek && (srcChanged || el.readyState < 1)) {
+      const onMeta = () => {
+        el.removeEventListener('loadedmetadata', onMeta);
+        el.currentTime = startSec;
+        el.play().catch(() => setPlayingId(null));
+      };
+      el.addEventListener('loadedmetadata', onMeta);
+      el.load();
+    } else {
+      if (needsSeek) el.currentTime = startSec;
+      el.play().catch(() => setPlayingId(null));
+    }
   };
 
   return (
@@ -419,7 +464,19 @@ function BountySoundsCard({
         </span>
       }
     >
-      <audio ref={audioRef} src={activeSrc} preload="none" onEnded={() => setPlayingId(null)} />
+      <audio
+        ref={audioRef}
+        src={activeSrc}
+        preload="none"
+        onEnded={() => setPlayingId(null)}
+        onTimeUpdate={(e) => {
+          const active = sounds.find((s) => s.id === playingId);
+          if (active?.endSec != null && e.currentTarget.currentTime >= active.endSec) {
+            e.currentTarget.pause();
+            setPlayingId(null);
+          }
+        }}
+      />
       {sounds.length === 0 ? (
         <EmptyState
           className="py-6"
@@ -449,7 +506,12 @@ function BountySoundsCard({
                   </Button>
                   <div className="min-w-0">
                     <div className="truncate font-medium text-[var(--fg)]">{sound.title}</div>
-                    <div className="truncate text-xs text-ink-muted">{sound.artist}</div>
+                    <div className="truncate text-xs text-ink-muted">
+                      {sound.artist}
+                      {sound.startSec != null && sound.endSec != null && (
+                        <> · <span className="font-mono tabular-nums">{fmtWindow(sound.startSec, sound.endSec)}</span></>
+                      )}
+                    </div>
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-4 text-xs tabular-nums">
