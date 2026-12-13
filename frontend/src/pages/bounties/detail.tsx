@@ -497,7 +497,7 @@ function BountySoundsCard({
                   <Button
                     type="button"
                     variant="secondary"
-                    className="h-8 w-8 shrink-0 rounded-full px-0"
+                    className="h-8 w-8 shrink-0 rounded-full !px-0"
                     onClick={() => togglePlay(sound)}
                     aria-label={isPlaying ? t('sounds.pause', { title: sound.title }) : t('sounds.play', { title: sound.title })}
                     aria-pressed={isPlaying}

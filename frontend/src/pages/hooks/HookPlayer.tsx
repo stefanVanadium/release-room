@@ -101,7 +101,7 @@ export function HookPlayer({
       <div className="min-w-0 flex-1 space-y-1.5">
         <div className="flex items-baseline justify-between gap-2 text-xs">
           <span className="truncate font-medium text-ink">
-            {hook ? `${hook.label} · “${hook.lyricLine}”` : t("hooks.pickAHookCardAboveTo")}
+            {hook ? (hook.lyricLine?.trim() ? `${hook.label} · “${hook.lyricLine}”` : hook.label) : t("hooks.pickAHookCardAboveTo")}
           </span>
           <span className="shrink-0 font-mono tabular-nums text-ink-muted">
             {hook ? `${fmtTime(elapsed)} / ${fmtTime(span)}` : '0:00 / 0:00'}

@@ -86,7 +86,7 @@ export function HooksPage() {
             }
           >
             <p className="text-sm text-ink-muted">
-              “{chosen.lyricLine}” — {t("hooks.score")} <span className="font-mono tabular-nums text-ink">{chosen.score}/100</span>
+              {chosen.lyricLine?.trim() && <>“{chosen.lyricLine}” — </>}{t("hooks.score")} <span className="font-mono tabular-nums text-ink">{chosen.score}/100</span>
             </p>
           </Card>
 

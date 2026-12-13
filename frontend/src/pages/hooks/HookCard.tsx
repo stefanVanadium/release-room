@@ -53,7 +53,7 @@ export function HookCard({
             <span className="font-mono text-xs tabular-nums text-ink-muted">{fmtWindow(hook.startSec, hook.endSec)}</span>
             {hook.chosen && <Badge tone="brand">{t("hooks.chosen")}</Badge>}
           </div>
-          <p className="mt-1 text-sm text-ink-muted">“{hook.lyricLine}”</p>
+          {hook.lyricLine?.trim() && <p className="mt-1 text-sm text-ink-muted">“{hook.lyricLine}”</p>}
         </div>
         <div className="shrink-0 text-right">
           <div className="font-mono text-2xl font-semibold tabular-nums">{hook.score}</div>
