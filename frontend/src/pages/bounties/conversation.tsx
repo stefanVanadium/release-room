@@ -67,9 +67,9 @@ export function BountyConversation({ bountyId }: { bountyId: string }) {
           </ul>
         )
       )}
-      <form className="mt-3 flex flex-wrap items-end gap-2" onSubmit={(event) => { event.preventDefault(); if (body.trim()) send.mutate(body.trim()); }}>
-        <label className="min-w-0 flex-1"><span className="sr-only">{ro ? 'Mesaj' : 'Message'}</span><textarea className={inputClass} rows={2} maxLength={2000} disabled={send.isPending} value={body} onChange={(event) => setBody(event.target.value)} placeholder={ro ? 'Scrie un mesaj…' : 'Write a message…'} /></label>
-        <Button type="submit" disabled={!body.trim() || send.isPending}>{send.isPending ? (ro ? 'Se trimite…' : 'Sending…') : (ro ? 'Trimite' : 'Send')}</Button>
+      <form className="mt-3 flex items-stretch gap-2" onSubmit={(event) => { event.preventDefault(); if (body.trim()) send.mutate(body.trim()); }}>
+        <label className="flex min-w-0 flex-1"><span className="sr-only">{ro ? 'Mesaj' : 'Message'}</span><textarea className={`${inputClass} block w-full`} rows={2} maxLength={2000} disabled={send.isPending} value={body} onChange={(event) => setBody(event.target.value)} placeholder={ro ? 'Scrie un mesaj…' : 'Write a message…'} /></label>
+        <Button type="submit" className="h-auto self-stretch px-5" disabled={!body.trim() || send.isPending}>{send.isPending ? (ro ? 'Se trimite…' : 'Sending…') : (ro ? 'Trimite' : 'Send')}</Button>
       </form>
       {send.isError && (
         <div className="mt-3">

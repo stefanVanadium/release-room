@@ -95,7 +95,7 @@ export function AppShell({ copilot }: { copilot?: ReactNode }) {
         { to: '/tracks', label: t('nav.tracks'), icon: Disc3, end: false },
         { to: '/hooks', label: t('nav.hooks'), icon: Sparkles, end: false },
         { to: '/bounties', label: t('nav.bounties'), icon: Megaphone, end: true },
-        { to: reportTarget ? `/bounties/${reportTarget.id}/report` : '/bounties', label: t('nav.report'), icon: BarChart3, end: false },
+        { to: reportTarget ? `/bounties/${reportTarget.id}/report` : '/bounties', label: t('nav.report'), icon: BarChart3, end: false, neverActive: !reportTarget },
       ],
     },
     {
@@ -153,7 +153,7 @@ export function AppShell({ copilot }: { copilot?: ReactNode }) {
           </button>
         </div>
 
-        <div className="side-hide mb-2 px-1">
+        <div className="side-hide relative z-20 mb-2 px-1">
           <TrackSelector />
         </div>
 
@@ -165,23 +165,25 @@ export function AppShell({ copilot }: { copilot?: ReactNode }) {
                   {group.label}
                 </div>
               )}
-              {group.items.map(({ to, label, icon: Icon, end }) => (
+              {group.items.map(({ to, label, icon: Icon, end, ...rest }) => { const neverActive = 'neverActive' in rest && rest.neverActive; return (
                 <NavLink
                   key={label}
                   to={to}
                   end={end}
-                  title={label}
-                  onClick={() => setMobileOpen(false)}
-                  className={({ isActive }) =>
+                  title={neverActive ? t('nav.reportNeedsBounty') : label}
+                  aria-disabled={neverActive || undefined}
+                  onClick={(e) => { if (neverActive) { e.preventDefault(); return; } setMobileOpen(false); }}
+                  className={({ isActive: active }) =>
                     cx(
                       'side-link flex items-center gap-2.5 rounded-lg px-3 py-[7px] text-[13px] font-medium transition-colors',
-                      isActive
+                      neverActive && 'cursor-not-allowed opacity-50',
+                      active && !neverActive
                         ? 'text-[var(--fg)]'
                         : 'text-[var(--fg)]/85 hover:bg-[var(--glass-2)] hover:text-[var(--fg)]',
                     )
                   }
-                  style={({ isActive }) =>
-                    isActive
+                  style={({ isActive: active }) =>
+                    active && !neverActive
                       ? {
                           background: 'color-mix(in srgb, var(--acc) 16%, transparent)',
                           boxShadow: 'inset 0 0 0 1px color-mix(in srgb, var(--acc) 22%, transparent)',
@@ -189,19 +191,19 @@ export function AppShell({ copilot }: { copilot?: ReactNode }) {
                       : undefined
                   }
                 >
-                  {({ isActive }) => (
+                  {({ isActive: active }) => (
                     <>
                       <Icon
                         className={cx(
                           'h-[15px] w-[15px] shrink-0',
-                          isActive ? 'text-[var(--acc)]' : 'text-[var(--fg-2)]',
+                          active && !neverActive ? 'text-[var(--acc)]' : 'text-[var(--fg-2)]',
                         )}
                       />
                       <span className="side-hide truncate">{label}</span>
                     </>
                   )}
                 </NavLink>
-              ))}
+              ); })}
             </div>
           ))}
         </nav>
