@@ -476,6 +476,7 @@ export const ro = {
   "radar.filterAll": "Toate",
   "radar.filterSounds": "Filtrează sunetele",
   "radar.growth7d": "creștere 7z",
+  "radar.map.aria": "Harta Europei cu orașele fierbinți: {cities}",
   "radar.launchCityBounty": "Lansează bounty local",
   "radar.rec.bookShow": "Programează un concert",
   "radar.rec.launchCityBounty": "Lansează bounty local",
