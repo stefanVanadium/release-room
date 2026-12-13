@@ -489,7 +489,7 @@ export function OverviewPage() {
               </span>
               <div className="ov-play-meta">
                 <b>Hook {fmtTime(chosen.startSec)}</b>
-                <span>„{chosen.lyricLine}”</span>
+                {chosen.lyricLine?.trim() && <span>„{chosen.lyricLine}”</span>}
               </div>
               <div className="ov-bars" data-paused={!playing} aria-hidden="true">
                 <i />

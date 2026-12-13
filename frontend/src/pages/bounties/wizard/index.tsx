@@ -265,7 +265,7 @@ export function BountyNewPage() {
                   {chosen.label} · <span className="font-mono">{fmtWindow(chosen.startSec, chosen.endSec)}</span> ·{' '}
                   <span className="font-mono font-semibold">{chosen.score}/100</span>
                 </div>
-                <p className="mt-1 italic text-ink-muted">“{chosen.lyricLine}”</p>
+                {chosen.lyricLine?.trim() && <p className="mt-1 italic text-ink-muted">“{chosen.lyricLine}”</p>}
               </div>
             </div>
           )}
