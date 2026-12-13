@@ -73,16 +73,18 @@ export function useUploadRelease() {
   });
 }
 
-export const useRelease = () => {
-  const releaseId = useActiveTrackId();
+export const useRelease = (id?: string) => {
+  const activeId = useActiveTrackId();
+  const releaseId = id || activeId;
   return useQuery({
     queryKey: ['release', releaseId],
     queryFn: () => get<ReleaseResponse>(`/releases/${encodeURIComponent(releaseId)}`),
   });
 };
 
-export const useHooks = () => {
-  const releaseId = useActiveTrackId();
+export const useHooks = (id?: string) => {
+  const activeId = useActiveTrackId();
+  const releaseId = id || activeId;
   return useQuery({
     queryKey: ['hooks', releaseId],
     queryFn: () => get<Hook[]>(`/releases/${encodeURIComponent(releaseId)}/hooks`),

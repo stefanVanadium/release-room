@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { AlertTriangle, ArrowLeft, Check, Copy, ExternalLink, Pause, Play, RotateCcw, X } from 'lucide-react';
 import type { BountyDetailResponse, SubmissionStatus, SubmissionWithClipper } from '@rr/shared/types';
-import { useBounty, useRelease, useReviewSubmission } from '../../api';
+import { useBounty, useHooks, useRelease, useReviewSubmission } from '../../api';
 import { Badge } from '../../components/Badge';
 import { Button, ButtonLink } from '../../components/Button';
 import { Card } from '../../components/Card';
@@ -14,7 +14,7 @@ import { Skeleton } from '../../components/Skeleton';
 import { Table, type Column } from '../../components/Table';
 
 import { fmtCompact, fmtDate, fmtMoney, fmtNumber, fmtWindow } from '../../components/format';
-import { resolveBountySounds, resolveBySound, type BountySound, type BountyWithSounds, type SoundStat } from './sounds';
+import { buildBountySoundsFromHooks, resolveBountySounds, resolveBySound, type BountySound, type BountyWithSounds, type SoundStat } from './sounds';
 import { SponsorBadge, sponsorSplit, type BountySponsor } from './sponsor';
 import { PLATFORM_LABEL } from './wizard/fields';
 import { BountyConversation, ClipFeedback } from './conversation';
@@ -35,7 +35,8 @@ export function BountyDetailPage() {
   const t = useT();
   const { id = '' } = useParams();
   const bounty = useBounty(id);
-  const release = useRelease();
+  const release = useRelease(bounty.data?.releaseId);
+  const hooks = useHooks(bounty.data?.releaseId);
   const review = useReviewSubmission();
   const [filter, setFilter] = useState<Filter>('all');
   const [copied, setCopied] = useState(false);
@@ -70,7 +71,11 @@ export function BountyDetailPage() {
   }
   const b = bounty.data as BountyDetailExtended;
   const split = b.sponsor ? sponsorSplit(b.budget, b.sponsor) : null;
-  const sounds = resolveBountySounds(b, release.data?.audioUrl);
+  // Bounties launched without sounds (e.g. from Copilot) fall back to the release's own hooks, not the demo mock.
+  const sameRelease = release.data?.id === b.releaseId;
+  // shortcut: bounties saved before 13.12 08:00 stored the Neon Hearts demo sounds for any track; treat those as missing.
+  const storedSounds = b.sounds?.length && !(release.data && b.sounds.every((s) => !s.title.startsWith(release.data.title))) ? b.sounds : undefined;
+  const sounds = storedSounds || !sameRelease ? resolveBountySounds(b, release.data?.audioUrl) : buildBountySoundsFromHooks(hooks.data, release.data);
   const bySound = resolveBySound(sounds, b.stats?.bySound);
 
   const approved = rows.filter((s) => s.status === 'approved');
