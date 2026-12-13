@@ -46,7 +46,7 @@ export function TracksPage() {
         </Button>
       </header>
 
-      <Card title={t('tracks.selectorPreview')}>
+      <Card title={t('tracks.selectorPreview')} className="!overflow-visible relative z-10">
         <div className="max-w-[232px]">
           <TrackSelector />
         </div>
