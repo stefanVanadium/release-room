@@ -507,6 +507,7 @@ export const en: typeof ro = {
   "sponsor.sponsoredBy": "Sponsored by {name}",
   "tracks.active": "Active",
   "tracks.analyzing": "Analyzing...",
+  "tracks.analyzingOverlay": "Analyzing track and extracting hooks…",
   "tracks.audioFile": "Audio file",
   "tracks.cancel": "Cancel",
   "tracks.closeModal": "Close modal",
