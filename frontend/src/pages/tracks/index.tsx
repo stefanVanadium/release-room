@@ -8,7 +8,6 @@ import { EmptyState } from '../../components/EmptyState';
 import { ErrorState } from '../../components/ErrorState';
 import { Skeleton } from '../../components/Skeleton';
 import { cx } from '../../components/cx';
-import { TrackSelector } from '../../components/tracks/TrackSelector';
 import { UploadTrackModal } from '../../components/tracks/UploadTrackModal';
 import { useT } from '../../lib/i18n';
 import { selectTrack, useActiveTrackId } from '../../lib/tracks';
@@ -46,11 +45,6 @@ export function TracksPage() {
         </Button>
       </header>
 
-      <Card title={t('tracks.selectorPreview')} className="!overflow-visible relative z-10">
-        <div className="max-w-[232px]">
-          <TrackSelector />
-        </div>
-      </Card>
 
       {releasesQuery.isLoading ? (
         <section className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3" aria-busy="true">
