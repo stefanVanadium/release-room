@@ -4,6 +4,7 @@ import { Heart, MessageSquare, Play, Square } from 'lucide-react';
 import { useParams, useSearchParams } from 'react-router';
 import type { Bounty, Hook, Submission, SubmissionComment } from '@rr/shared/types';
 import { useClipperHome, useClipperSubmissions, useHooks, useRelease, useSubmitClip } from '../../api';
+import { SponsorBadge } from '../bounties/sponsor';
 import { Badge } from '../../components/Badge';
 import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
@@ -238,11 +239,10 @@ export function ClipperPage() {
   const [searchParams] = useSearchParams();
   const home = useClipperHome(token);
   const subs = useClipperSubmissions(token);
-  const release = useRelease();
-  const hooks = useHooks();
-
   const bountyParam = searchParams.get('bounty');
   const bounty = (bountyParam ? home.data?.bounties.find((b) => b.id === bountyParam) : undefined) ?? home.data?.bounties[0];
+  const release = useRelease(bounty?.releaseId);
+  const hooks = useHooks(bounty?.releaseId);
   const mySubs = (subs.data ?? []).filter((sub) => !bounty || sub.bountyId === bounty.id);
   const hook = useMemo(
     () => hooks.data?.find((h) => h.id === bounty?.hookId) ?? hooks.data?.find((h) => h.chosen) ?? hooks.data?.[0],
@@ -318,6 +318,16 @@ export function ClipperPage() {
       {bounty ? (
         <Card title={bounty.title}>
           <p className="text-sm text-ink-muted">{bounty.brief}</p>
+          {bounty.sponsor && (
+            <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-line bg-[var(--glass-2)] px-3 py-2 text-xs">
+              <SponsorBadge sponsor={bounty.sponsor} />
+              {bounty.sponsor.requiredMention && (
+                <span className="text-ink-muted">
+                  {t('clipper.sponsorMention')} <span className="font-medium text-brand">{bounty.sponsor.requiredMention}</span>
+                </span>
+              )}
+            </div>
+          )}
           {bounty.rules.length > 0 && (
             <ul className="mt-3 list-inside list-disc space-y-1 text-xs text-ink-muted">
               {bounty.rules.map((rule) => (

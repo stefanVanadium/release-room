@@ -13,6 +13,7 @@ export const ro = {
   "bounties.platforms": "Platforme",
   "bounties.status": "Status",
   "clipper.approved": "Aprobat",
+  "clipper.sponsorMention": "Menționează obligatoriu în clip:",
   "clipper.artistBadge": "Artist",
   "clipper.clipOfWeek": "Clipul săptămânii",
   "clipper.clips": "Clipuri",

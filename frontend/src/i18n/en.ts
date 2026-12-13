@@ -15,6 +15,7 @@ export const en: typeof ro = {
   "bounties.platforms": "Platforms",
   "bounties.status": "Status",
   "clipper.approved": "Approved",
+  "clipper.sponsorMention": "Required mention in your clip:",
   "clipper.artistBadge": "Artist",
   "clipper.clipOfWeek": "Clip of the week",
   "clipper.clips": "Clips",
