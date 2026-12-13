@@ -9,12 +9,7 @@ import { Skeleton } from '../../components/Skeleton';
 import { fmtMoney, fmtPercent, fmtTime } from '../../components/format';
 import './overview.css';
 
-const CLIP_GRADIENTS = [
-  'radial-gradient(circle at 70% 20%, #f0a8d8, #7c3aed 55%, #1e1033)',
-  'radial-gradient(circle at 30% 30%, #c9a7ff, #4c1d95 60%, #120a22)',
-  'radial-gradient(circle at 60% 70%, #fbcfe8, #a855f7 50%, #1a0f2e)',
-  'radial-gradient(circle at 40% 20%, #e9d5ff, #6d28d9 55%, #0f0a1c)',
-];
+const CLIP_PHOTOS = Array.from({ length: 7 }, (_, i) => `/storage/photos/clip-${i + 1}.webp`);
 
 function daysSince(iso: string) {
   const ms = new Date().setHours(0, 0, 0, 0) - new Date(iso).setHours(0, 0, 0, 0);
@@ -160,14 +155,12 @@ function StatsBar({
 
 function TopClipsSection({
   bountyId,
-  coverUrl,
   report,
   loading,
   error,
   onRetry,
 }: {
   bountyId: string;
-  coverUrl: string;
   report: ReportResponse | undefined;
   loading: boolean;
   error: Error | null;
@@ -211,8 +204,8 @@ function TopClipsSection({
         <div className="ov-clips">
           {top.map((item, idx) => (
             <Link key={item.clipper.id} to={`/bounties/${bountyId}`} className="ov-clip">
-              <div className="ov-th" style={{ background: CLIP_GRADIENTS[idx % CLIP_GRADIENTS.length] }}>
-                <img src={coverUrl} alt="" className="ov-th-img" loading={idx < 2 ? "eager" : "lazy"} />
+              <div className="ov-th">
+                <img src={CLIP_PHOTOS[idx % CLIP_PHOTOS.length]} alt={`Concert crowd and stage lights, clip by ${item.clipper.handle}`} className="ov-th-img" loading={idx < 2 ? "eager" : "lazy"} />
                 <span className="ov-th-rk">#{idx + 1}</span>
                 <span className="ov-th-v">{fmtCompact(item.views)}</span>
               </div>
@@ -290,10 +283,8 @@ function TodaySection({ offset }: { offset: number }) {
 
 function ActiveCampaignSections({
   bounty,
-  coverUrl,
 }: {
   bounty: Bounty;
-  coverUrl: string;
 }) {
   const report = useReport(bounty.id);
 
@@ -308,7 +299,6 @@ function ActiveCampaignSections({
       />
       <TopClipsSection
         bountyId={bounty.id}
-        coverUrl={coverUrl}
         report={report.data}
         loading={report.isLoading}
         error={report.error}
@@ -503,7 +493,7 @@ export function OverviewPage() {
       </section>
 
       {active ? (
-        <ActiveCampaignSections bounty={active} coverUrl={release.data.coverUrl} />
+        <ActiveCampaignSections bounty={active} />
       ) : (
         <div className="mt-10">
           <EmptyState

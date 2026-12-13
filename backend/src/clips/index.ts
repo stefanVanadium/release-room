@@ -27,8 +27,8 @@ const rendering = new Map<string, Promise<void>>();
 
 // Only known public storage filenames are resolved; URLs and paths supplied by callers never reach FFmpeg.
 function asset(url: string) {
-  const match = /^\/storage\/([a-zA-Z0-9._-]+)$/.exec(url);
-  if (!match || match[1] === '.' || match[1] === '..') throw new HttpError(400, 'release asset unavailable');
+  const match = /^\/storage\/((?:photos\/)?([a-zA-Z0-9._-]+))$/.exec(url);
+  if (!match || match[2] === '.' || match[2] === '..') throw new HttpError(400, 'release asset unavailable');
   return join(storage, match[1]);
 }
 
