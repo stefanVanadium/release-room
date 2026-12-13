@@ -46,10 +46,10 @@ export function seed(db: Db) {
   const pick = (min: number, max: number) => min + rnd() * (max - min);
   const extraClipperRnd = mulberry32(20261213);
 
-  db.insert(schema.artists).values({ id: 'artist-1', name: 'Mara Vane', imageUrl: '/storage/mara-vane.jpg' }).run();
+  db.insert(schema.artists).values({ id: 'artist-1', name: 'Mara Vane', imageUrl: '/storage/photos/artist-mara-vane.webp' }).run();
   db.insert(schema.releases).values({
     id: 'release-1', artistId: 'artist-1', title: 'Neon Hearts', releaseDate: RELEASE_DATE,
-    coverUrl: '/storage/neon-hearts.jpg', audioUrl: '/storage/neon-hearts.mp3', lyrics: LYRICS,
+    coverUrl: '/storage/photos/cover-neon-hearts.webp', audioUrl: '/storage/neon-hearts.mp3', lyrics: LYRICS,
   }).run();
 
   const hookDefs = [
@@ -176,11 +176,11 @@ export function seed(db: Db) {
 
   // Additional campaigns keep the original demo IDs and its review queue intact.
   const extraReleases = [
-    { id: 'release-2', title: 'After Hours Ballroom — Live from București', releaseDate: '2026-09-04' },
-    { id: 'release-3', title: 'The Stars We Left Behind on the Longest Night of the Year ✨', releaseDate: '2027-01-22' },
+    { id: 'release-2', title: 'After Hours Ballroom — Live from București', releaseDate: '2026-09-04', coverUrl: '/storage/photos/cover-after-hours.webp' },
+    { id: 'release-3', title: 'The Stars We Left Behind on the Longest Night of the Year ✨', releaseDate: '2027-01-22', coverUrl: '/storage/photos/cover-the-stars.webp' },
   ];
   for (const release of extraReleases) {
-    db.insert(schema.releases).values({ ...release, artistId: 'artist-1', coverUrl: '/storage/neon-hearts.jpg', audioUrl: '/storage/neon-hearts.mp3', lyrics: LYRICS }).run();
+    db.insert(schema.releases).values({ ...release, artistId: 'artist-1', audioUrl: '/storage/neon-hearts.mp3', lyrics: LYRICS }).run();
   }
   const extraHooks = [
     { id: 'hook-5', releaseId: 'release-2', label: 'chorus' as const, lyricLine: 'Dansează până dimineață — déjà vu', chosen: true },

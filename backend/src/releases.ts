@@ -86,8 +86,8 @@ export function registerReleaseRoutes(api: FastifyInstance, db: Db, services: Re
       const { stdout } = await exec(process.env.AUDIO_PYTHON || 'python3', [worker, path, '--release-id', id], { timeout: 180000, maxBuffer: 1024 * 1024 }).catch(() => { throw new HttpError(422, 'audio analysis failed'); });
       const analyzed = z.array(hookSchema).min(1).max(4).parse(JSON.parse(stdout));
       if (analyzed.some((hook) => hook.releaseId !== id || hook.endSec <= hook.startSec)) throw new Error('invalid analysis result');
-      const artist = { id: artistId, name: input.artist, imageUrl: '/storage/mara-vane.jpg' };
-      const release = { id, artistId, title: input.title, releaseDate: input.releaseDate, coverUrl: '/storage/neon-hearts.jpg', audioUrl: `/api/releases/${id}/audio`, lyrics: '' };
+      const artist = { id: artistId, name: input.artist, imageUrl: '/storage/photos/artist-mara-vane.webp' };
+      const release = { id, artistId, title: input.title, releaseDate: input.releaseDate, coverUrl: '/storage/photos/cover-neon-hearts.webp', audioUrl: `/api/releases/${id}/audio`, lyrics: '' };
       db.transaction((tx) => {
         tx.insert(schema.artists).values(artist).run();
         tx.insert(schema.releases).values(release).run();
