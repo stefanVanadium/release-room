@@ -44,7 +44,7 @@ export function RadarPage() {
   const t = useT();
   const radar = useRadar();
   const release = useRelease();
-  const [filter, setFilter] = useState<'all' | 'mine'>('all');
+  const [filter, setFilter] = useState<'all' | 'mine' | 'track'>('all');
   const [showAll, setShowAll] = useState(false);
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
   const highlightTimer = useRef<number | null>(null);
@@ -64,7 +64,10 @@ export function RadarPage() {
   );
   const isMine = (artist: string) =>
     artist.trim().toLowerCase() === mineLabel.trim().toLowerCase();
-  const filteredSounds = filter === 'mine' ? sortedSounds.filter((s) => isMine(s.artist)) : sortedSounds;
+  const trackTitle = release.data?.title;
+  const isTrack = (name: string) => Boolean(trackTitle && name.toLowerCase().includes(trackTitle.toLowerCase()));
+  const filteredSounds =
+    filter === 'mine' ? sortedSounds.filter((s) => isMine(s.artist)) : filter === 'track' ? sortedSounds.filter((s) => isTrack(s.soundName)) : sortedSounds;
   const visibleSounds = showAll ? filteredSounds : filteredSounds.slice(0, 6);
   const highlights = sortedSounds.slice(0, 5);
 
@@ -120,10 +123,6 @@ export function RadarPage() {
         <EmptyState title={t("radar.noSoundsTracked")} description={t("radar.theRadarFillsInFromThe")} />
       ) : (
         <>
-          <SoundMap sounds={sortedSounds} currentArtist={currentArtist} onSelectSound={handleSelectSound} />
-
-          <WhereItsHotCard />
-
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div
               className="inline-flex items-center gap-1 rounded-full bg-[var(--glass-2)] p-1 ring-1 ring-inset ring-[var(--line-glass)]"
@@ -162,8 +161,31 @@ export function RadarPage() {
               >
                 {mineLabel}
               </button>
+{trackTitle && (
+              <button
+                type="button"
+                onClick={() => {
+                  setFilter('track');
+                  setShowAll(false);
+                }}
+                aria-pressed={filter === 'track'}
+                className={cx(
+                  'max-w-48 truncate rounded-full px-3 py-1 text-xs font-medium transition',
+                  filter === 'track'
+                    ? 'bg-[var(--acc)] text-[var(--onacc)]'
+                    : 'text-[var(--fg-2)] hover:text-[var(--fg)]',
+                )}
+              >
+                {trackTitle}
+              </button>
+)}
             </div>
           </div>
+
+          {filteredSounds.length > 0 && <SoundMap sounds={filteredSounds} currentArtist={currentArtist} onSelectSound={handleSelectSound} />}
+
+          <WhereItsHotCard />
+
 
           {filteredSounds.length === 0 ? (
             <EmptyState title={t("radar.noSoundsTracked")} description={t("radar.theRadarFillsInFromThe")} />

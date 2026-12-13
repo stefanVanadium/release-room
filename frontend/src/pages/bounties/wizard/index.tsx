@@ -18,7 +18,9 @@ import {
   DEFAULT_RATES, PLATFORM_LABEL, RULE_PRESETS, minPayout, validPlatformRow,
 } from './fields';
 
-const MIN_BUDGET = 50;
+const MIN_BUDGET = 10;
+const BUDGET_STEPS = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000];
+const budgetStepIndex = (v: number) => BUDGET_STEPS.reduce((best, s, i) => (Math.abs(s - v) < Math.abs(BUDGET_STEPS[best] - v) ? i : best), 0);
 const DEFAULT_BUDGET = 1000;
 const DEFAULT_CLIPPER_COUNT = 30;
 const DAY = 24 * 60 * 60 * 1000;
@@ -109,7 +111,6 @@ export function BountyNewPage() {
     maxPayout: rateInputs[r.platform]?.maxPayout ?? r.maxPayout,
   }));
   const maxPayout = Math.max(0, ...activePlatforms.map((p) => p.maxPayout));
-  const maxBudget = Math.max(MIN_BUDGET, maxPayout * clipperCount);
   const totalMin = activePlatforms.reduce((sum, p) => sum + minPayout(p), 0);
   // No views in the contract for a not-yet-run bounty; use a neutral mock like the seed does.
   const avgViews = 12000;
@@ -143,7 +144,7 @@ export function BountyNewPage() {
     if (pastStart) return t('wizard.pastStartError');
     if (step === 5 && (!startDate || !endDate || endDate < startDate)) return t('wizard.dateError');
     if (step === 5 && budget < MIN_BUDGET) return t('wizard.budgetError', { amount: MIN_BUDGET });
-    if (step === 5 && budget < maxPayout) return t('wizard.maxError');
+    if (step === 5 && budget < maxPayout) return t('wizard.maxError', { amount: maxPayout });
     if (step === 5 && activePlatforms.length > 0 && budget < totalMin) return t('wizard.minError');
     if (step === 5 && sponsorEnabled && !trimmedSponsorName) return t('wizard.sponsorNameError');
     if (step === 5 && sponsorEnabled && !sponsorBudgetValid) return t('wizard.sponsorBudgetError');
@@ -399,11 +400,12 @@ export function BountyNewPage() {
                   <input
                     type="range"
                     aria-label={t('wizard.budgetSlider')}
-                    min={MIN_BUDGET}
-                    max={maxBudget}
-                    step={0.01}
-                    value={Math.min(budget, maxBudget)}
-                    onChange={(e) => setBudgetInput(e.target.valueAsNumber)}
+                    min={0}
+                    max={BUDGET_STEPS.length - 1}
+                    step={1}
+                    value={budgetStepIndex(budget)}
+                    aria-valuetext={`${currencySymbol}${budget}`}
+                    onChange={(e) => setBudgetInput(BUDGET_STEPS[e.target.valueAsNumber])}
                     className="min-w-0 flex-1 accent-brand"
                   />
                   <div className="flex h-control items-center rounded-lg border border-line bg-[var(--glass-2)] px-3">
@@ -411,18 +413,18 @@ export function BountyNewPage() {
                     <input
                       type="number"
                       aria-label={t('wizard.budgetDollars')}
-                      inputMode="decimal"
+                      inputMode="numeric"
                       value={budgetInput ?? ''}
                       placeholder={String(DEFAULT_BUDGET)}
                       min={MIN_BUDGET}
-                      step={0.01}
-                      onChange={(e) => setBudgetInput(e.target.value ? e.target.valueAsNumber : undefined)}
+                      step={1}
+                      onChange={(e) => setBudgetInput(e.target.value ? Math.round(e.target.valueAsNumber) : undefined)}
                       className="w-24 bg-transparent text-right font-mono tabular-nums"
                     />
                   </div>
                 </div>
               </div>
-              {budget > maxBudget && <p className="text-sm text-ink-muted">{t('wizard.customAmount')}</p>}
+              {budget > BUDGET_STEPS[BUDGET_STEPS.length - 1] && <p className="text-sm text-ink-muted">{t('wizard.customAmount')}</p>}
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="space-y-1 text-sm font-medium">
                   <span className="block">{t('wizard.start')}</span>

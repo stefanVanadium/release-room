@@ -1,6 +1,7 @@
 import type { ReleaseResponse } from '@rr/shared/types';
 import { AlertCircle, FileAudio, Loader2, Upload, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { useUploadRelease } from '../../api';
 import { useT } from '../../lib/i18n';
 import { validateAudioFileCode, type AudioFileErrorKey } from '../../lib/tracks';
@@ -131,7 +132,7 @@ export function UploadTrackModal({ open, onClose, onUploaded }: Props) {
   const canSubmit =
     Boolean(file) && !fileErrorKey && title.trim().length > 0 && releaseDate.trim().length > 0 && !isSubmitting;
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
       onClick={(event) => {
@@ -284,5 +285,5 @@ export function UploadTrackModal({ open, onClose, onUploaded }: Props) {
         </form>
       </div>
     </div>
-  );
+  , document.body);
 }
