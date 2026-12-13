@@ -67,6 +67,7 @@ Set `AUDIO_PYTHON` when running the upload integration test so it invokes the sa
 ### Useful commands
 
 - `./dev reset` — deletes the local SQLite database (`backend/data/app.db`); it is re-seeded automatically on the next `./dev start`.
+- `DEMO_REPLAY=1 ./dev start` — starts the app with deterministic offline AI Copilot replay (no API key or internet required for demos/E2E).
 - `./dev check` — runs the demo smoke check against the backend.
 - `./dev hooks <file.mp3> [--release-id ID]` — runs local `librosa` audio analysis (`worker/hooks.py`) to detect candidate hook windows.
 
@@ -86,4 +87,4 @@ Each creator gets a private link (`/c/<token>`). Submitting a clip needs no acco
 | Dashboard & clipper flow | **Real** | React/Vite UI (Overview, Tracks, Hook Studio, Bounties + sponsor + 2–3 sounds, Campaign Report with `bySound` & sponsor, Timeline, Sound Radar with "Where it's hot", `/c/<token>` with messages, feedback & leaderboard; cross-OS Mac/Win/Linux). |
 | AI Copilot | **Real** | Tool-calling against the live SQLite DB with a mandatory `ConfirmCard` before any write action (including `draft_brief` and `post_bounty_message`). |
 | Audio hook analysis | **Real** | Local Python `librosa` worker (`worker/hooks.py`) extracts candidate hook windows from audio files. |
-| Views, bot scores, payouts & some UI states | **Mock / Simulated** | Deterministic seed data for the demo release; the `/tracks` UI upload and `/c/<token>` UI feed use local mocks ready to wire to the API routes; no live social API keys or real payments required. |
+| Views, bot scores & payouts | **Mock / Simulated** | Deterministic seed data for the demo release; `/tracks` upload and `/c/<token>` feed are wired to the live backend API; no live social API keys or real payments required. |
