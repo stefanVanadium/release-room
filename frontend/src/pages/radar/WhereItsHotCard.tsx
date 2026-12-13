@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { useNavigate } from 'react-router';
 import { MapPin, TrendingUp } from 'lucide-react';
 import type { CityInsight } from '@rr/shared/types';
@@ -9,6 +10,8 @@ import { EmptyState } from '../../components/EmptyState';
 import { ErrorState } from '../../components/ErrorState';
 import { Skeleton } from '../../components/Skeleton';
 import { locale, TranslationKey, useLang, useT } from '../../lib/i18n';
+
+const CityMap = lazy(() => import('./CityMap'));
 
 export type CityRecommendationKey =
   | 'radar.rec.bookShow'
@@ -54,6 +57,10 @@ export function WhereItsHotCard() {
       ) : cities.length === 0 ? (
         <EmptyState title={t('radar.city.empty')} description={t('radar.city.emptyDesc')} />
       ) : (
+        <div className="grid gap-6 md:grid-cols-2 md:items-start">
+        <Suspense fallback={<Skeleton className="aspect-[600/440] w-full" />}>
+          <CityMap cities={cities} />
+        </Suspense>
         <ul className="divide-y divide-[var(--line-glass)]">
           {cities.map((c) => {
             const recs = getCityRecommendations(c);
@@ -113,6 +120,7 @@ export function WhereItsHotCard() {
             );
           })}
         </ul>
+        </div>
       )}
     </Card>
   );

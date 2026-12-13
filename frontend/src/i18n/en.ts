@@ -478,6 +478,7 @@ export const en: typeof ro = {
   "radar.filterAll": "All",
   "radar.filterSounds": "Filter sounds",
   "radar.growth7d": "7d growth",
+  "radar.map.aria": "Map of Europe with hot cities: {cities}",
   "radar.launchCityBounty": "Launch city bounty",
   "radar.rec.bookShow": "Book a show",
   "radar.rec.launchCityBounty": "Launch city bounty",
