@@ -1,11 +1,7 @@
-import type { Bounty } from '@rr/shared/types';
+import type { Bounty, BountySound, Hook, ReleaseResponse } from '@rr/shared/types';
+import { fmtTime } from '../../components/format';
 
-export type BountySound = {
-  id: string;
-  title: string;
-  artist: string;
-  previewUrl: string;
-};
+export type { BountySound };
 
 export type SoundStat = {
   clips: number;
@@ -27,18 +23,24 @@ export const MOCK_BOUNTY_SOUNDS: BountySound[] = [
     title: 'Neon Hearts — Main Hook (0:42)',
     artist: 'Mara Vane',
     previewUrl: DEFAULT_PREVIEW_URL,
+    startSec: 42,
+    endSec: 57,
   },
   {
     id: 'snd-acoustic',
     title: 'Neon Hearts — Acoustic Bridge (1:18)',
     artist: 'Mara Vane',
     previewUrl: DEFAULT_PREVIEW_URL,
+    startSec: 78,
+    endSec: 93,
   },
   {
     id: 'snd-sped',
     title: 'Neon Hearts — Sped-Up Outro (2:04)',
     artist: 'Mara Vane',
     previewUrl: DEFAULT_PREVIEW_URL,
+    startSec: 124,
+    endSec: 139,
   },
 ];
 
@@ -47,6 +49,23 @@ export const MOCK_BY_SOUND: Record<string, SoundStat> = {
   'snd-acoustic': { clips: 9, views: 89400 },
   'snd-sped': { clips: 14, views: 156200 },
 };
+
+export function buildBountySoundsFromHooks(
+  hooks?: Hook[] | null,
+  release?: Pick<ReleaseResponse, 'title' | 'audioUrl' | 'artist'> | null,
+): BountySound[] {
+  if (hooks && hooks.length >= 2 && release) {
+    return hooks.slice(0, 3).map((hook) => ({
+      id: hook.id,
+      title: `${release.title} — ${hook.label} (${fmtTime(hook.startSec)})`,
+      artist: release.artist.name,
+      previewUrl: release.audioUrl,
+      startSec: hook.startSec,
+      endSec: hook.endSec,
+    }));
+  }
+  return resolveBountySounds(undefined, release?.audioUrl);
+}
 
 export function resolveBountySounds(
   bounty?: Pick<BountyWithSounds, 'sounds'> | null,

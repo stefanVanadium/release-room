@@ -42,7 +42,30 @@ export function registerReleaseRoutes(api: FastifyInstance, db: Db, services: Re
     if (!release) throw new HttpError(404, 'release not found');
     const path = resolveReleaseAudio(db, release);
     const file = await open(path, 'r').catch(() => { throw new HttpError(404, 'audio not found'); });
-    return reply.type(path.endsWith('.wav') ? 'audio/wav' : 'audio/mpeg').send(file.createReadStream());
+    const { size } = await file.stat();
+    const contentType = path.endsWith('.wav') ? 'audio/wav' : 'audio/mpeg';
+    reply.header('Accept-Ranges', 'bytes');
+    const range = req.headers.range;
+    if (!range) {
+      return reply.status(200).header('Content-Length', size).type(contentType).send(file.createReadStream());
+    }
+    const match = /^bytes=(\d+)-(\d*)$/.exec(range.trim());
+    if (!match) {
+      await file.close();
+      return reply.status(416).header('Content-Range', `bytes */${size}`).send();
+    }
+    const start = Number(match[1]);
+    const end = match[2] ? Number(match[2]) : size - 1;
+    if (!Number.isInteger(start) || !Number.isInteger(end) || start >= size || end >= size || start > end) {
+      await file.close();
+      return reply.status(416).header('Content-Range', `bytes */${size}`).send();
+    }
+    return reply
+      .status(206)
+      .header('Content-Range', `bytes ${start}-${end}/${size}`)
+      .header('Content-Length', end - start + 1)
+      .type(contentType)
+      .send(file.createReadStream({ start, end }));
   });
   api.post('/releases', { bodyLimit: MAX_AUDIO_BYTES }, async (req, reply) => {
     const input = releaseQuery.parse(req.query);

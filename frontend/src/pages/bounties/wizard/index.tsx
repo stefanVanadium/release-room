@@ -1,5 +1,5 @@
 import { locale, useLang, useT } from '../../../lib/i18n';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import type { CreateBountyBody, PlatformRate } from '@rr/shared/types';
@@ -12,7 +12,7 @@ import { ErrorState } from '../../../components/ErrorState';
 import { Skeleton } from '../../../components/Skeleton';
 import { cx } from '../../../components/cx';
 import { fmtMoney, fmtNumber, fmtWindow } from '../../../components/format';
-import { MOCK_BOUNTY_SOUNDS, resolveBountySounds, type BountySound } from '../sounds';
+import { buildBountySoundsFromHooks, type BountySound } from '../sounds';
 import { SponsorBadge, sponsorSplit, type BountySponsor } from '../sponsor';
 import {
   DEFAULT_RATES, PLATFORM_LABEL, RULE_PRESETS, minPayout, validPlatformRow,
@@ -52,7 +52,17 @@ export function BountyNewPage() {
   const [model, setModel] = useState<Model>('cpm');
   const [title, setTitle] = useState(() => (selectedCity ? t('wizard.cityBountyTitle', { city: selectedCity }) : ''));
   const [brief, setBrief] = useState('');
-  const [selectedSoundIds, setSelectedSoundIds] = useState<string[]>(() => MOCK_BOUNTY_SOUNDS.map((s) => s.id));
+  const soundPresets = useMemo(
+    () => buildBountySoundsFromHooks(hooks.data, release.data),
+    [hooks.data, release.data],
+  );
+  const presetKey = soundPresets.map((s) => s.id).join(',');
+  const [selectedSoundIds, setSelectedSoundIds] = useState<string[]>(() =>
+    soundPresets.slice(0, Math.min(3, soundPresets.length)).map((s) => s.id),
+  );
+  useEffect(() => {
+    setSelectedSoundIds(soundPresets.slice(0, Math.min(3, soundPresets.length)).map((s) => s.id));
+  }, [presetKey]);
   const [rateInputs, setRateInputs] = useState<Partial<Record<PlatformRate['platform'], Partial<RateFields>>>>({});
   const [enabled, setEnabled] = useState<Record<string, boolean>>({ tiktok: true, instagram: false, youtube: false });
   const [rules, setRules] = useState<string[]>([]);
@@ -95,10 +105,13 @@ export function BountyNewPage() {
   const track = release.data?.title ?? t('wizard.release');
   const windowStr = fmtWindow(chosen.startSec, chosen.endSec);
   const titleSuggestion = `${track} — ${chosen.label} ${windowStr}`.slice(0, 80);
-  const briefSuggestion = t('wizard.briefSuggestion', { label: chosen.label, window: windowStr, lyric: chosen.lyricLine }).slice(0, 400);
+  const lyric = chosen.lyricLine?.trim();
+  const briefSuggestion = (lyric
+    ? t('wizard.briefSuggestion', { label: chosen.label, window: windowStr, lyric })
+    : t('wizard.briefSuggestionNoLyric', { label: chosen.label, window: windowStr })
+  ).slice(0, 400);
   const effectiveTitle = title.trim() || titleSuggestion;
   const effectiveBrief = brief.trim() || briefSuggestion;
-  const soundPresets = resolveBountySounds(undefined, release.data?.audioUrl);
   const selectedSounds = soundPresets.filter((s) => selectedSoundIds.includes(s.id));
   const budget = budgetInput ?? DEFAULT_BUDGET;
   const clipperCount = clipperCountInput ?? DEFAULT_CLIPPER_COUNT;

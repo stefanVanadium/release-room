@@ -399,6 +399,7 @@ export const en: typeof ro = {
   "wizard.brief": "Brief",
   "wizard.briefError": "Brief must be 10–400 characters.",
   "wizard.briefSuggestion": "Use the official sound ({label}, {window}) around \"{lyric}\". Original vertical clip, official audio required.",
+  "wizard.briefSuggestionNoLyric": "Use the official sound ({label}, {window}). Original vertical clip, official audio required.",
   "wizard.budget": "Budget",
   "wizard.budgetDollars": "Total budget in dollars",
   "wizard.budgetError": "Budget must be at least ${amount}.",
