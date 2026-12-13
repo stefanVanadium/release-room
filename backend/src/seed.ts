@@ -103,7 +103,10 @@ export function seed(db: Db) {
   const spent = Math.round(subs.reduce((a, s) => a + (s.payout ?? 0), 0) * 100) / 100;
 
   db.insert(schema.bounties).values({
-    sounds: [{ id: 'neon-original', title: 'Neon Hearts', artist: 'Mara Vane', previewUrl: '/storage/neon-hearts.mp3' }, { id: 'neon-chorus', title: 'Neon Hearts (Chorus)', artist: 'Mara Vane', previewUrl: '/storage/neon-hearts.mp3' }],
+    sounds: [
+      { id: 'neon-original', title: 'Neon Hearts', artist: 'Mara Vane', previewUrl: '/storage/neon-hearts.mp3', startSec: 78, endSec: 93 },
+      { id: 'neon-chorus', title: 'Neon Hearts (Chorus)', artist: 'Mara Vane', previewUrl: '/storage/neon-hearts.mp3', startSec: 42, endSec: 57 },
+    ],
     id: 'bounty-1', releaseId: 'release-1', hookId: 'hook-1', title: 'Neon Hearts: chorus challenge',
     brief: 'Make a clip with the chorus of Neon Hearts (0:42-0:57). Show your city at night. Tag @maravane and use the official sound.',
     status: 'active', platforms: PLATFORMS,

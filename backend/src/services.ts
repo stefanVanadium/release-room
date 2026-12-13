@@ -14,7 +14,14 @@ const safePreviewUrl = (value: string) => {
   if (value.startsWith('/') && !value.startsWith('//') && !/[\\\x00-\x20\x7f]/.test(value)) return true;
   try { return ['http:', 'https:'].includes(new URL(value).protocol); } catch { return false; }
 };
-const sound = z.object({ id: z.string().trim().min(1), title: z.string().trim().min(1), artist: z.string().trim().min(1), previewUrl: z.string().refine(safePreviewUrl) });
+const sound = z.object({
+  id: z.string().trim().min(1),
+  title: z.string().trim().min(1),
+  artist: z.string().trim().min(1),
+  previewUrl: z.string().refine(safePreviewUrl),
+  startSec: z.number().finite().min(0).optional(),
+  endSec: z.number().finite().positive().optional(),
+}).refine((item) => item.startSec === undefined || item.endSec === undefined || item.endSec > item.startSec);
 const platformEnum = z.enum(['tiktok', 'instagram', 'youtube']);
 export const createBountyBody = z.object({
   releaseId: z.string(), hookId: z.string(), title: z.string().min(1), brief: z.string(),

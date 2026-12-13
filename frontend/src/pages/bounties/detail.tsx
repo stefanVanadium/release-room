@@ -13,7 +13,7 @@ import { Kpi } from '../../components/Kpi';
 import { Skeleton } from '../../components/Skeleton';
 import { Table, type Column } from '../../components/Table';
 
-import { fmtCompact, fmtDate, fmtMoney, fmtNumber } from '../../components/format';
+import { fmtCompact, fmtDate, fmtMoney, fmtNumber, fmtWindow } from '../../components/format';
 import { resolveBountySounds, resolveBySound, type BountySound, type BountyWithSounds, type SoundStat } from './sounds';
 import { SponsorBadge, sponsorSplit, type BountySponsor } from './sponsor';
 import { PLATFORM_LABEL } from './wizard/fields';
@@ -396,16 +396,30 @@ function BountySoundsCard({
       setPlayingId(null);
       return;
     }
-    if (activeSrc !== sound.previewUrl) {
+    const startSec = sound.startSec ?? 0;
+    const srcChanged = activeSrc !== sound.previewUrl;
+    if (srcChanged) {
       setActiveSrc(sound.previewUrl);
       el.src = sound.previewUrl;
     }
-    if (lastSoundIdRef.current !== sound.id) {
-      el.currentTime = 0;
-      lastSoundIdRef.current = sound.id;
-    }
+    const needsSeek =
+      srcChanged ||
+      lastSoundIdRef.current !== sound.id ||
+      (sound.endSec != null && el.currentTime >= sound.endSec);
+    lastSoundIdRef.current = sound.id;
     setPlayingId(sound.id);
-    el.play().catch(() => setPlayingId(null));
+    if (needsSeek && (srcChanged || el.readyState < 1)) {
+      const onMeta = () => {
+        el.removeEventListener('loadedmetadata', onMeta);
+        el.currentTime = startSec;
+        el.play().catch(() => setPlayingId(null));
+      };
+      el.addEventListener('loadedmetadata', onMeta);
+      el.load();
+    } else {
+      if (needsSeek) el.currentTime = startSec;
+      el.play().catch(() => setPlayingId(null));
+    }
   };
 
   return (
@@ -419,7 +433,19 @@ function BountySoundsCard({
         </span>
       }
     >
-      <audio ref={audioRef} src={activeSrc} preload="none" onEnded={() => setPlayingId(null)} />
+      <audio
+        ref={audioRef}
+        src={activeSrc}
+        preload="none"
+        onEnded={() => setPlayingId(null)}
+        onTimeUpdate={(e) => {
+          const active = sounds.find((s) => s.id === playingId);
+          if (active?.endSec != null && e.currentTarget.currentTime >= active.endSec) {
+            e.currentTarget.pause();
+            setPlayingId(null);
+          }
+        }}
+      />
       {sounds.length === 0 ? (
         <EmptyState
           className="py-6"
@@ -449,7 +475,12 @@ function BountySoundsCard({
                   </Button>
                   <div className="min-w-0">
                     <div className="truncate font-medium text-[var(--fg)]">{sound.title}</div>
-                    <div className="truncate text-xs text-ink-muted">{sound.artist}</div>
+                    <div className="truncate text-xs text-ink-muted">
+                      {sound.artist}
+                      {sound.startSec != null && sound.endSec != null && (
+                        <> · <span className="font-mono tabular-nums">{fmtWindow(sound.startSec, sound.endSec)}</span></>
+                      )}
+                    </div>
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-4 text-xs tabular-nums">

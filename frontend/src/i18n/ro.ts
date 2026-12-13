@@ -397,6 +397,7 @@ export const ro = {
   "wizard.brief": "Brief",
   "wizard.briefError": "Brief-ul trebuie să aibă 10–400 de caractere.",
   "wizard.briefSuggestion": "Folosește sunetul oficial ({label}, {window}) în jurul versului „{lyric}”. Clip vertical original, cu sunetul oficial obligatoriu.",
+  "wizard.briefSuggestionNoLyric": "Folosește sunetul oficial ({label}, {window}). Clip vertical original, cu sunetul oficial obligatoriu.",
   "wizard.budget": "Buget",
   "wizard.budgetDollars": "Buget total în dolari",
   "wizard.budgetError": "Bugetul trebuie să fie de minimum ${amount}.",
